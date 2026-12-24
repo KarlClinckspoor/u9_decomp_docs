@@ -117,7 +117,7 @@ The unused code was then decompiled as well: 1,423 functions in the final count.
 
 It is also some of the most interesting code: debugging keys, cut drawing functions, an older version of the moongate travel, parts of Microsoft's own DirectX samples.
 
-After that came a clean-up. Some matches relied on tricks, such as a condition that is never true. Fresh workers were asked what a person would have written, and natural forms were found for most of them. This also corrected the old claim about the inlining option. Large parts of the game *were* built with it (`/Ob2`); only the user interface library was not. More than 2,500 workaround lines could be deleted, and the compiled code stayed the same.
+After that came a clean-up. Some matches relied on tricks, such as a condition that is never true. Fresh workers were asked what a person would have written, and natural forms were found for most of them. This also corrected the old claim about the inlining option. Large parts of the game *were* built with it (`/Ob2`); the user interface library was not, and the conversations probably not. More than 2,500 workaround lines could be deleted, and the compiled code stayed the same.
 
 ## The last four
 

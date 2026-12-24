@@ -1051,7 +1051,7 @@ def compile_cpp(src, obj):
 
 def rowof(va):
     q = E.lookup(E.index_rows(), "%08x" % va)
-    if not q: raise SystemExit("no function %06X in index/functions.tsv" % va)
+    if not q: raise SystemExit("no function %06X in config/functions.tsv" % va)
     return dict(kind="func", name=q["name"], va=va, size=q["size"], cand="")
 
 def mutate(ctx, r, obj, n, q, k, seeds, secs, modes, t):

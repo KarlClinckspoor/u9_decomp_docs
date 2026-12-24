@@ -42,7 +42,7 @@ for lib in [a for a in sys.argv[1:] if not a.startswith('--')]:
             hit = [m.start() for m in re.finditer(pat, txt, re.S)]
             for h in hit[:6]: res[CRT_START + h].add((nm, len(hit), sum(mask)))
 print(os.path.basename(sys.argv[1]), 'CRT bytes', len(txt), 'identified', len(res))
-if '--save' in sys.argv:                 # index/crt_names.tsv: read by rowcheck.py
+if '--save' in sys.argv:                 # config/crt_names.tsv: read by rowcheck.py
     with open(os.path.join(HERE, 'config', 'crt_names.tsv'), 'w') as f:
         f.write('# address\tlibrary names with exactly this code (crtnames.py --save, VC5 SP3 LIBCMT)\n')
         for a in sorted(res): f.write(f"{a:08X}\t{' '.join(sorted(n for n, *_ in res[a]))}\n")

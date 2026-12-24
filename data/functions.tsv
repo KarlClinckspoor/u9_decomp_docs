@@ -501,7 +501,7 @@ address	bytes	name	class	kind	confidence	description
 00414350	5	-		C++, never used	L	Empty constructor that returns this.
 00414360	45	Combat_GetHitReactionAnim		C++, used by the game	H	Returns the animation of being hit for a weapon class and the side of the blow.
 00414390	45	Combat_GetKnockbackAnim		C++, used by the game	M	Returns the animation of the stronger reaction for a weapon class and the side.
-004143C0	1	Combat_LoadClassModeMatrix		C++, used by the game	H	Fills the multiplier matrices for weapon class and attack mode.
+004143C0	1	Combat_LoadClassModeMatrix		C++, used by the game	H	Empty; by its place it should fill the multiplier matrices for weapon class and attack mode.
 004143D0	20	Combat_GetClassModeMultiplier		C++, never used	H	Returns one value of the multiplier matrices.
 004143F0	5713	InitGlobal_ClassModeMatrix		C++, used by the game	H	Start-up code with the constants of all multiplier matrices.
 00415A50	340	SoundFile_Create		C++, used by the game	H	Creates the sound file object for the extension .wav, .uxa or .umt.
@@ -1260,7 +1260,7 @@ address	bytes	name	class	kind	confidence	description
 0043EFF0	250	IsTouchedBySphere	AI_Base	C++, used by the game	H	Returns 1 if a sphere touches the body cylinder of the creature.
 0043F0F0	733	OnDeath	AI_Base	C++, used by the game	H	Death: stops sounds or processes, sets the dead flag 0x20, stops movement, drops the inventory on the ground (objects with flag 0x80 are deleted instead) and adds the random loot of the type; not for the Avatar.
 0043F3D0	21	Object_GetUsecodeId		C++, used by the game	H	Returns the usecode id (class number) of the type of an object.
-0043F3F0	25	-	AI_Base	C++, used by the game	L	Sets a flag when it is called with the Avatar as argument; StartCombat clears the flag, nobody reads it.
+0043F3F0	25	-	AI_Base	C++, used by the game	L	Remembers that the Avatar has hit this creature in the present fight; StartCombat clears it. Until then people always flinch.
 0043F410	579	OnHit	AI_Base	C++, used by the game	H	Reaction to a hit: remembers the attacker as target, gives a short invulnerability time, starts blood drops (3-5 spurts) and blood on the ground.
 0043F660	3	OnBlockedHit	AI_Base	C++, used by the game	H	Notification that this creature blocked a hit (attacker, side, damage); empty in the base.
 0043F670	3	OnIncomingAttack	AI_Base	C++, used by the game	H	Warning that another creature starts an attack on this one; empty in the base, fighters use it to block or dodge.
@@ -2148,7 +2148,7 @@ address	bytes	name	class	kind	confidence	description
 0049C880	44	Command_ToggleMainUi		C++, used by the game	H	Shows the main panels in the next layout.
 0049C8B0	44	Command_ToggleEquipmentUi		C++, used by the game	H	Shows or hides the equipment panel.
 0049C8E0	102	Command_Examine		C++, used by the game	H	Shows the name labels as long as the key is held down.
-0049C950	53	Command_SendEventAround		C++, never used	M	Debug: sends usecode event 2 to all objects within 1000 units of the camera. Unused.
+0049C950	53	Command_SendEventAround		C++, never used	M	Debug: makes torches within 1000 units flicker. Unused.
 0049C990	177	Game_RecenterView		C++, used by the game	H	After a conversation or scene: puts the pointer in the middle and gives the control the present view direction.
 0049CA50	36	Command_ToggleBoundingSpheres		C++, never used	H	Debug: shows the circles of all models. Unused.
 0049CA80	36	Command_ToggleNpcCylinders		C++, never used	H	Debug: shows the cylinders of all NPCs. Unused.
@@ -4363,7 +4363,7 @@ address	bytes	name	class	kind	confidence	description
 005262A0	36	table_005262A0		Switch tables		
 005262D0	45	OnMoveEnded	AI_Skeleton	C++, used by the game	H	Ends the rising state, otherwise the humanoid reaction.
 00526300	70	OnIncomingAttack	AI_Skeleton	C++, used by the game	H	Queues a block in about 25 of 100 cases.
-00526350	1229	OnDeath	AI_Skeleton	C++, used by the game	H	Drops everything it wears and falls apart into eleven bones that keep their places and get a small random push.
+00526350	1229	OnDeath	AI_Skeleton	C++, used by the game	H	Deletes everything it wears and falls apart into eleven bones that keep their places and get a small random push.
 00526820	27	IsMoving	AI_Skeleton	C++, used by the game	H	Returns 1 while it rises from the ground or the humanoid moves.
 00526840	33	StartBlock	AI_Skeleton	C++, used by the game	H	Sets a random block time of 700 to 2000 ms and starts the block.
 00526870	40	RiseFromGround	AI_Skeleton	C++, used by the game	H	Starts the climb out of the ground (state 11) and turns the sight test on.
@@ -7153,7 +7153,7 @@ address	bytes	name	class	kind	confidence	description
 005D13D0	510	Draw	ManaBar	C++, used by the game	H	Draws the bar: length by the largest mana, filled part by the present mana.
 005D15D0	5	OnMouse	ManaBar	C++, used by the game	H	Ignores the mouse; returns 0.
 005D15E0	51	Flash	ManaBar	C++, used by the game	H	Starts the flash animation and raises the bar.
-005D1620	340	AirBar	AirBar	C++, used by the game	M	Constructor: bar for the air left under water (+B4) and its largest value (+B8); the panel never shows it.
+005D1620	340	AirBar	AirBar	C++, used by the game	M	Constructor: bar for the air left under water (+B4) and its largest value (+B8); shown under water.
 005D1780	99	~AirBar	AirBar	C++, used by the game	H	Destructor: frees the pictures.
 005D17F0	104	NeedsRedraw	AirBar	C++, used by the game	H	Returns 1 when one of the two values has changed.
 005D1860	228	Draw	AirBar	C++, used by the game	H	Draws the bar filled by the first value / second value.

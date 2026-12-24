@@ -108,9 +108,9 @@ These functions are complete, but no command name leads to them. Only a patch of
 | `Command_StepAvatarInSquare` | walks a square | 49B8F0 |
 | `Command_ToggleAvatarLight` | a light on the Avatar | 49B650 |
 | `Command_ChangeWalkSpeed` | "walkspeed_increase" and "walkspeed_decrease"; by mistake it changes the speed of the mouse | 49C060 |
-| `Command_SendEventAround` | sends the trigger event to everything within 1000 units | 49C950 |
+| `Command_SendEventAround` | sends an event to all torches (type 0x240) within 1000 units; the function for it is called `Light_FlickerInRadius` (628570) | 49C950 |
 | `KeyCommand_CycleWeather`, `Command_ChangeSunColor`, `Command_AnimateTestFog` | weather, color of the sun, fog | 5BE7B0, 49C520, 49B410 |
-| `Command_SetLightQuality` | 57 combinations of light settings | 49C3E0 |
+| `Command_SetLightQuality` | four levels of light quality, from "lowest_light_quality" to "high_light_quality". Two of them are rows of a table with 57 combinations of settings | 49C3E0 |
 | `Command_CycleFillMode` | textured, solid, wireframe | 49B3D0 |
 | `Command_ToggleBoundingSpheres` and three more | circles around models, cylinders of NPCs, places of hits, field of view of NPCs | 49CA50, 49CA80, 49CAB0, 49CAE0 |
 | `Spaces_KeyToggle`, `Spaces_KeyTogglePortals` | switch off the hiding of rooms | 53D500, 53D540 |
@@ -129,8 +129,6 @@ Ordered by how far they had come.
 **Using a key on a lock** (`UseKeyProcess`, 63D070 to 63D2E0). You used the key first; the game asked "Use key on?", and you chose a door or a chest. The key could lock as well as unlock. The list of types contains five kinds of chest. So chests were to have keys of their own [M]. Today the door itself looks for the key. The old code has an error: with a double door, it locks one half and unlocks the other.
 
 **Drinking** (`DrinkPotionProcess::PlayDrinkAnimation`, 62C920). Four animations for drinking a potion are named in the code. A value that is always 0 switches them off, so potions work at once.
-
-**Air bar** (5D1620). The interface panel has a part for the air left under water. The panel makes it at the start and never shows it. The breath of the Avatar is still counted; the player only cannot see it [M].
 
 **Fireball trap** (`FireBallProcess`, 634DA0 to 6351F0). It shot a fireball 2000 units far, which turned away by 135 degrees at a hit. It can be saved and loaded, but no item creates it. Other traps shoot by another way.
 
@@ -180,7 +178,7 @@ Smaller remains:
 - A straight walk without a path search exists for creatures. The switch for it is never set (AE7C9C).
 - Zhah throws eggs in a straight line. The height of the arc is in the code, with the factor 0 (4A2980).
 - The chicken has methods for pecking and for a walk near its home that are not used in this form (437DF0, 437F50).
-- The four movement controllers of fish share a function that plays a random animation and changes to walking: 5413F0. It has no caller, and its list of animations is never filled. Perhaps a fish on dry land [L].
+- The movement controllers of the fish and of the sea serpent share a function that plays a random animation and changes to walking: 5413F0. It stands in their tables of functions, but no call of it was found, and its list of animations is never filled. Perhaps a fish on dry land [L].
 - `ByteStat` (4F01E0 to 4F0360) is a class for small values with a maximum. It would suit attributes of a role-playing game. Nothing uses it [M].
 - A table with a multiplier for each weapon class and each kind of attack is in the program. Its reader has no caller (`Combat_GetClassModeMultiplier`, 4143D0).
 
@@ -211,7 +209,7 @@ The developers had a second, monochrome monitor for text. Several pages exist th
 | labels of the movement page | 583C60 |
 | labels of the animation page | 55BA60 |
 
-**Debug drawings.** `DebugDraw_OnKeyCommand` (44C190) switches five kinds of lines: collision, physics, fast areas, walls, path search. The drawing is still called in each frame, but nobody adds a line. Circles, cylinders and axes around creatures are computed, but their drawing functions are empty (438740 to 438E30).
+**Debug drawings.** `DebugDraw_OnKeyCommand` (44C190) switches five kinds of lines: collision, physics, fast areas, walls, path search. The drawing is still called in each frame, but nobody adds a line. The functions that compute circles, cylinders, boxes and axes around creatures (438540 to 438E30) have no caller, and their drawing functions are empty.
 
 **Places of hits.** Every blow that is tested is still put into a list and kept for ten seconds, in the finished game too (`StrikeZoneDebug`, 4F5610, 4F5720). Nothing was found that draws the list [M].
 

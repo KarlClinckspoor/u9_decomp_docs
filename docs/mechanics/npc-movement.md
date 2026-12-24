@@ -30,8 +30,8 @@ dragon `DragonMovementController::DragonMovementController` (4524E0); swan `Swan
 high: `Avatar_EquipArmor` (413A50).
 
 **Steps.** A blocked step is tried straight ahead, then 15 degrees to each side, then again with shorter
-steps (people halve them up to four times), so a body glides along walls by
-itself: `UAMovementCon::ExecuteStep` (57FD10), `UAMovementCon::CanMoveTo` (580280).
+steps, so a body glides along walls by
+itself: `UAMovementCon::ExecuteStep` (57FD10), `UAMovementCon::CanMoveTo` (580280). People and the Avatar try four lengths, each half of the one before; all others three, each a third of the one before.
 
 **Slopes.** On ground steeper than the limit a body slides at 400 units per second: `UAMovementCon::UpdatePosition` (582090). While it slides, a drop may be
 five times as deep as usual before it counts as a fall: `UAMovementCon::CheckTravelTypeChange` (5805A0).
@@ -39,8 +39,8 @@ five times as deep as usual before it counts as a fall: `UAMovementCon::CheckTra
 **Climbing.** The ledge is looked for 30, 15 and 7.5 units in front. It must be higher than a normal step and need no more than the
 limit, and there must be room for the body above. It works from walking, running, treading water and jumping: `UAMovementCon::ExecuteClimb` (57EF00).
 
-**Jumping** works only from walking or running, and to a place at most 100 units lower. The program tests the path in two straight halves with the middle 35 units
-higher; if the body would touch something, there is no jump: `UAMovementCon::ExecuteJump` (57F310). Levitation Boots turn the jump key into a
+**Jumping** works only from walking or running, and the goal is moved up if it lies more than the "step down" limit lower (100 units; Avatar 150, people 50). The program tests the path in two straight halves with the middle 35 units
+higher; if the body would touch something, the jump ends at the last free point. Only if the very first piece is blocked there is no jump: `UAMovementCon::ExecuteJump` (57F310). Levitation Boots turn the jump key into a
 switch for hovering, on maps 40 and 58 only: `AvatarMovementCon::ExecuteJump` (4193A0), `AvatarMovementCon::SetFlyCheat` (419420).
 
 **Turning first.** If the goal of a turn-and-go order is more than 90 degrees off, the body turns until it is 81 degrees off, and
@@ -48,7 +48,7 @@ only then starts to walk: `UAMovementCon::TurnIfBehind` (57C530).
 
 **Stuck bodies.** A body put near a point is tried at the point, then in five square rings around it, and at last by force: `UAMovementCon::TeleportNear` (57D330). An
 NPC that is stuck goes back to the place in its record if that is nearer than 1000 units, otherwise to a free place
-nearby. The Avatar gets no such help: `UAMovementCon::FixUpPosition` (5809C0).
+nearby. For the Avatar it is always a free place nearby: `UAMovementCon::FixUpPosition` (5809C0).
 
 The ground under a standing body is checked only every 500 ms, under a swimming one every 200 ms (the Avatar: every frame): `UAMovementCon::SetTravelType` (57D740).
 

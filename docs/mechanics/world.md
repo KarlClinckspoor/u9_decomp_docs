@@ -118,17 +118,18 @@ here; no damage was found in the weather code. **[M]**
 
 ### Wind
 
-The wind comes in gusts and turns slowly at random: `Weather::UpdateWind` (5BB040). A gust grows for a moment, then fades. Growth and fading are counted per
-frame, so on a fast computer gusts are stronger and shorter.
+The wind comes in gusts and turns slowly at random: `Weather::UpdateWind` (5BB040). A gust grows for a moment, then fades. Growth and fading go
+in steps, one every 5 game seconds (0.75 s). There is a step in every frame only while the storm is being moved by a script or spell, or while the
+darkness or the colour under water changes. `Weather::Update` (5B8BA0)
 
-| Stage | Pause between gusts | Gust grows for | Growth per frame (at most 255) |
+| Stage | Pause between gusts | Gust grows for | Growth per step (at most 255) |
 |---|---|---|---|
 | 0 | 3 to 11 s | 50 ms | 8 |
 | 1, 2 | 8 to 16 s | 50 ms | 10 |
 | 3 | 5 to 8 s | 0.25 to 0.4 s | 25 |
 | 4 | 2 to 7 s | 1 to 2 s | 26 to 50 |
 
-It fades by 1 per frame, by 10 in stage 4. In calm weather a pause is sometimes 3 to 13 s longer. The wind only plays sounds and moves hanging things (section 9). It does not push
+A gust shorter than a step still grows once. It fades by 1 per step, by 10 in stage 4. In calm weather a pause is sometimes 3 to 13 s longer. The wind only plays sounds and moves hanging things (section 9). It does not push
 people, arrows or the ship. **[M]**
 
 ### Fog
@@ -177,7 +178,7 @@ The Avatar has 100 points of breath. All in `AvatarMovementCon::Run` (418B80):
 | Situation | What happens |
 |---|---|
 | under water | −1 every 300 ms: 30 seconds of air |
-| head above water | +1 every 20 ms: full after 2 s |
+| head above water | +1 every 20 ms, but at most 1 per frame: full after 2 s at 50 frames per second or more, 3.3 s at 30 |
 | no breath left | after 100 ms 1 damage **per frame**: 30 a second at 30 frames per second, 60 at 60 |
 | map 14 | no loss |
 | levitating with the head under water | counts as under water |
@@ -203,11 +204,12 @@ is the invisible fence around the continent: `AvatarMovementCon::Run` (418B80).
 |---|---|---|
 | 200 | 3 | 2 |
 | 500 | 8 | 5 |
-| 1,000 | 16 | 9 |
-| 2,000 | 31 | 14 |
+| 1,000 | 16 | 8 |
+| 2,000 | 31 | 13 |
 | 7,800 and more | 122 | 30 |
 
-  The heights are computed from the numbers above. A healthy Avatar does not die from any fall in the game. **[M]**
+  The heights are computed from the numbers above. A new Avatar has 30 health, so only a fall of more than
+  about 7,800 units kills a healthy one. **[M]**
 - After a hard landing the character cannot act for 1.4 s: `UAMovementCon::PlayLandingAnimation` (57FC00).
 
 ## 9. Loose, hanging and pushed things
@@ -274,8 +276,9 @@ At the end or at each marker they run script event 2, at an obstacle event 3.
 
 When the Avatar lies down in a bed the clock runs 200 times as fast: `PlayerControl::LieDown` (524D80). Eight hours pass in about 22 s.
 - After 8 game hours, health and mana are full. This works only on Britannia (map 9) and only once in 24 game hours: `PlayerControl::RestInBed` (525000).
-- Only the clock, the weather and loose things get the higher speed, not the people: `GameWindow::RunFrame` (49F610). NPCs with clock times get
-  their new orders, but nobody walks faster, and a change that lasts only one game minute can be missed ([npc-schedules.md](npc-schedules.md#3-the-schedule-file-staticactivityflx)).
+- Everything that counts game time gets the higher speed (`GameWindow::RunFrame` (49F610), `Clock_SetFrameTime` (42F250)): the clock, the weather, loose things,
+  running spells, poison, and the waiting times of NPCs. Poison takes at most one point per frame (`NpcManager::UpdatePoison` (4F9920)). Walking uses
+  real time (`UAMovementCon::Run` (57DEF0)). NPCs with clock times get their new orders, but nobody walks faster, and a change that lasts only one game minute can be missed ([npc-schedules.md](npc-schedules.md#3-the-schedule-file-staticactivityflx)).
 - Getting up takes 1.5 s: `PlayerControl::LeaveSeatOrBed` (5248B0). The bed is not reached if the walk to it ends more than 50 units away (35 for a chair) or 16 in height: `PlayerControl::OnPathFinished` (524100).
 
 ## 13. Going to another map
@@ -290,13 +293,12 @@ The clock does not move on. Weather belongs to all maps together; indoor maps ju
 
 ## 14. For editing
 
-- Things counted **per frame** change with the computer: drowning damage, damage of the deep sea, gusts, attractors, braking in water. Their values were surely chosen at 20 to 30 frames per second **[L]**.
+- Things counted **per frame** change with the computer: drowning damage, damage of the deep sea, attractors, braking in water. Their values were surely chosen at 20 to 30 frames per second **[L]**.
 - Water needs no terrain work: place a "Water" object with option 0x8000 and property 0x60.
 - To stop drowning for a whole map would need map number 14; that number also switches off fall damage and the moons.
 - A lift or platform needs a gap: it is blocked by anything solid in its way.
 
 ## 15. Open
 
-- The exact use of the higher speed in the bed for spells and poison was not followed.
 - Whether acid rain hurts through a script of the map.
 - What sets the rocking flag of the ship.

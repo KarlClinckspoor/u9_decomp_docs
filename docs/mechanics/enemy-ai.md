@@ -207,8 +207,8 @@ function there. The address is the version of the class in the heading. **[H]**
 | 114, 11C, 120 | `UpdateInRange` 43E8D0, `CanAct` 43CC50, `UpdatesWhenDead` 416B10 | may the brain run? `CanAct` is false when dead, held or stunned |
 | 124 | `CanAttack` 416B20 | returns 1; a class can say no |
 | 128, 12C | `SelectTarget` 43CF30, `GetBestCandidate` 43CEF0 | choice of the target |
-| 134, 138 | `ClearEnemyLists` 43CC30, `LeaveCombatForGood` 43EFD0 | forget enemies; never fight again |
-| 13C, 140 | `BuildCandidateList` 43CD30, `WeightCandidates` 43CE60 | who is in range, who counts most |
+| 134, 138 | `ClearEnemyLists` 43CC30, `SuspendCombat` 43EFD0 | forget enemies; end the fight and notice nobody any more (no caller found) |
+| 13C, 140 | `BuildCandidateList` 43CD30, `WeightCandidates` 43CE60 | who is in range or has attacked it, who counts most |
 | 144, 14C | `ExpireAttachments` 43E9A0, `AddTimedAttachment` 43E870 | things that hang on the creature for a while |
 | 148, 150 | `NoticeEnemies` 43EAB0, `Update` 43CCA0 | notice test, brain |
 | 154, 15C | `IsTouchedBySphere`, `IsTouchingNpc` 43D5D0 | contact tests |
@@ -229,7 +229,7 @@ function there. The address is the version of the class in the heading. **[H]**
 | 19C, 1A0 | `DrawWeapon` 4B8720, `SheatheWeapon` 4B8840 | |
 | 1A4 | `StopBlock` 4B8B60 | |
 | 1A8, 1AC | `KnockDown` 4B8B90, `StartGetUp` 4B8F70 | |
-| 1B0, 1B4, 1B8 | `IsBusy` 4BA510, `IsWeaponDrawn` 4BA680, `CanAttack` 4BA740 | |
+| 1B0, 1B4, 1B8 | `IsBusy` 4BA510, `IsWeaponDrawn` 4BA680, `IsReadyToAttack` 4BA740 | |
 | 1BC | `ShootArrow` 4B9520 | looses the arrow of a bow |
 | 1C0 to 1CC | `StartWeaponTrail` 4B91C0, `StopWeaponTrail` 4B9330, `StartBloodTrail` 4B9370, `StopBloodTrail` 4B94E0 | |
 | 0B0 | `OnAnimEvent` 4BAD10 | at the hit moment: weapon blow, arrow, or fist, foot and head |
@@ -318,13 +318,14 @@ charmer is an enemy again. The Guardian (160) is immune. **[H]**
 
 `AI_Base::SelectTarget` (43CF30) runs again and again during a fight. **[H]**
 
-* Everybody in range who is not a friend gets a score, the distance. The dead do not count.
+* Everybody in range who is not a friend gets a score, the distance. Those who have attacked it count at any distance. The dead do
+  not count. `AI_Base::BuildCandidateList` (43CD30)
 * The score is multiplied by 0.5 for those who have attacked it, by 0.075 for those who have chosen it as their target,
   and by 0.5 for the present target. The lowest score wins. In practice a creature stays with whoever fights it.
 * A creature that is not aggressive accepts only targets from these two lists.
 * The class can refuse a target through slot 0x160.
 * No sight test here. A creature that has started keeps its target behind a wall; many classes test sight before a blow.
-* Nobody left in range: the fight ends. There is no general timer for giving up.
+* Nobody left in range and no attacker left: the fight ends. There is no general timer for giving up.
 
 ### Calling for help
 
@@ -338,8 +339,8 @@ charmer is an enemy again. The Guardian (160) is immune. **[H]**
 
 ### Being hit
 
-* After a hit the creature cannot be hurt for the time at record +0xAC. Most records have 0, some strong ones (Demon, Slasher Demon)
-  one second. **[H]**
+* After a hit the creature cannot be hurt for the time at record +0xAC. 320 of the 352 records have 0.
+  29 have one second: the Avatar, bats, spiders, the vulture, the Goblin Grunt, some demons and others. The Liche has 0.5 s, the Blue Dragon 0.2 s. **[H]**
   `AI_Base::OnHit` (43F410)
 * Three to five spurts of blood; half of the time a stain on the ground. **[H]** same function
 * One attack hits each creature only once, but it can hit several. **[H]** `AI_Base::StartAttack` (43DC80)
@@ -374,9 +375,9 @@ damage is random between the two values; property 0x76 of the placed object repl
 | row | damage | who | extra |
 |---|---|---|---|
 | 0, 1, 2 | by Strength | people without a weapon: fist, foot, head | |
-| 4 | 1-5 | default of fish and flyers | |
+| 4 | 1-5 | dog; default of fish and flyers | |
 | 5 | 8-15 | giant rat | poison |
-| 6 | 25-30 | wolf, dog, vulture | |
+| 6 | 25-30 | wolf, vulture | |
 | 7 | 40-50 | zombie, Leggy, Torsoid | poison |
 | 9 | 20-25 | predatory fish | |
 | 10, 11 | 25-30 | Crusty, left and right claw | |
@@ -422,8 +423,8 @@ damage is random between the two values; property 0x76 of the placed object repl
 * **Attack modes** 0, 1 and 2 are different swings with different damage. Most fighters use mode 0 in half of the
   attacks, 1 and 2 in a quarter each. **[H]**
 * **Shield**: the chance to block is the mean shield value in percent. **[H]** `AI_Humanoid::BlocksWeaponAttack` (4B8CF0)
-* **Reaction to a hit** (`AI_Humanoid::OnHit`, 4BA7C0): a normal hit makes them flinch; in a fight only half of the time,
-  unless it is critical. Special hits knock down (1 s), push back two body radii, or stun (3 s). **[H]**
+* **Reaction to a hit** (`AI_Humanoid::OnHit`, 4BA7C0): a normal hit makes them flinch. Once the Avatar has
+  hit them in the present fight it is only half of the time, unless the hit is critical. Special hits knock down (1 s), push back two body radii, or stun (3 s). **[H]**
 
 | fighter | standard weapon | pause between attacks | ranged |
 |---|---|---|---|
@@ -482,14 +483,14 @@ cases, else wait 0.25 to 3 s. Against a stunned target they use mode 1, the kick
 * Pause: 1 s plus 4 s x distance / range of the bow. Near enemies are shot at more often. **[H]** same function
 * Nearer than 500 units the archer steps back 256 to 640 units. The direction gets wilder with each failed try. Object flag
   0x4000 means "hold the position": no stepping back. **[H]** `AI_Archer::FightStep` (51C930), `AI_Archer::Retreat` (51CBC0)
-* The free line of sight is tested before a shot only with object flag 0x8000. Others shoot at walls. **[H]**
-  `AI_Archer::CanAttack` (51CB40)
+* Like every fighter with weapons an archer attacks only when it sees the target; this is tested every fifth frame. Object flag 0x8000
+  adds a second test of the free line right before the shot. **[H]** `AI_Humanoid::IsReadyToAttack` (4BA740), `AI_Archer::IsReadyToAttack` (51CB40)
 
 ### Mages (kind 39) and the Guardian (56)
 
 * Properties 0x72 and 0x73 of the placed object hold the known spells, one bit each. **[H]** `AI_Mage::InitSpells` (4DD000)
 * The choice (`AI_Mage::ChooseSpell`, 4DD940) rates four groups: attack (better from far), control (better from near), healing
-  (better the lower the health) and movement (only when the enemy is nearer than half of R; full weight nearer than an
+  (better the lower the health, but no healing spell is ever cast, because spells are compared by their damage) and movement (only when the enemy is nearer than half of R; full weight nearer than an
   eighth). Details in [spells.md](spells.md). **[H]**
 * A movement spell takes the mage to a point 66 to 80 % of R from the enemy, 45 to 135 degrees to one side. **[H]**
   `AI_Mage::ChooseTeleportPoint` (4DD800)
@@ -504,12 +505,13 @@ cases, else wait 0.25 to 3 s. Against a stunned target they use mode 1, the kick
 
 * One attack only, every 4 to 7 s. **Each blow that lands knocks the victim down.** **[H]** `AI_Brute::StartAttack` (42F680),
   `AI_Brute::OnHitLanded` (42F8C0)
-* One time in three it threatens instead. Its steps shake the picture, less with distance. **[H]** `AI_Brute::Threaten` (42FA20)
+* After one in three blows that land it threatens. Its steps shake the picture, less with distance. **[H]** `AI_Brute::OnHitLanded` (42F8C0),
+  `AI_Brute::Threaten` (42FA20)
 
 ### Goblins
 
-* **Grunt** (kind 14): strikes within 70 units, up to four times in a row (each further one with a chance of two in three),
-  then steps back and waits 1 to 1.2 s. Between attacks it circles, taunts and charges. **[H]** `AI_GoblinGrunt::Update` (4ABBD0),
+* **Grunt** (kind 14): strikes within 70 units, up to five times in a row, one blow every 1 to 1.2 s. Each further blow has a chance of two in three.
+  If the second blow does not come it circles, later it steps back. Between attacks it circles, taunts and charges. **[H]** `AI_GoblinGrunt::Update` (4ABBD0),
   `AI_GoblinGrunt::ChooseState` (4AC060)
 * **Captain** (kind 15), the only fighter with morale. `AI_GoblinCaptain::TacticalMove` (4ACEE0), `AI_GoblinCaptain::GetHealthLevel` (4ACF20) **[H]**
 
@@ -539,8 +541,8 @@ cases, else wait 0.25 to 3 s. Against a stunned target they use mode 1, the kick
 * It goes home when more than 1600 units away. **[H]** `AI_Wolf::Init` (5BEDA0)
 * **A hit widens its notice range for 20 s**, to 1.5 times the distance of the attacker. An arrow from far away does wake
   it. **[H]** `AI_Wolf::OnHit` (5BFCA0)
-* A **dog** warns first. It comes near or barks. The first hit makes it angry and it bites like a wolf; a second hit sends it
-  home. **[H]** `AI_Dog::OnHit` (44C7D0), `AI_Dog::StartAttack` (44C600)
+* A **dog** warns first. It comes near or barks. The first hit makes it angry and it bites, but only for 1 to 5 damage (row 4); a second hit sends it
+  home. **[H]** `AI_Dog::OnHit` (44C7D0), `AI_Dog::StartAttack` (44C600), `AI_Dog::OnAnimEvent` (44C9F0)
 
 ### Hellhound (27) and ice hound (44)
 
@@ -554,8 +556,8 @@ Both move like wolves and cast from up to 768 units.
 | mana | filled up before each cast | the same |
 | special | object flag 0x4000: only one spell | half transparent |
 
-`AI_Hellhound::StartAttack` (4AFE40), `AI_IceHound::StartAttack` (4BC860) **[H]**. After each hellhound attack a coin decides
-whether it next wants to bite or to cast. The ice hound should wait 200 s for its next spell, but the time already
+`AI_Hellhound::StartAttack` (4AFE40), `AI_IceHound::StartAttack` (4BC860) **[H]**. After each spell of the hellhound a coin decides
+whether it next wants to bite or to cast; after a bite it may always cast. The ice hound should wait 200 s for its next spell, but the time already
 gone is subtracted again in every frame. At 60 frames per second that ends after about 2.6 s, so only the pause of 5 s counts.
 **[M]** `AI_IceHound::Update` (4BC810)
 
@@ -626,7 +628,7 @@ gems. **[H]** `AI_ChestMimic::WakeUp` (4373A0), `AI_ChestMimic::StartAttack` (43
 * Slow. Reach 20 units, row 7 with poison, 2 to 4 s between blows. About half of the hits stagger it and stop its attack.
   **[H]** `AI_Zombie::StartAttack` (5C1A50), `AI_Zombie::OnHit` (5C18C0)
 * A dead zombie falls into **two new creatures**, legs and upper half, and both fight on in the same way. The parts of a
-  charmed zombie are charmed too. That charm is the only spell a zombie has to do with. **[H]** `AI_Zombie::SplitIntoParts` (5C14B0)
+  charmed zombie are charmed too. **[H]** `AI_Zombie::SplitIntoParts` (5C14B0)
 
 ### Liche (46)
 
@@ -646,7 +648,7 @@ gems. **[H]** `AI_ChestMimic::WakeUp` (4373A0), `AI_ChestMimic::StartAttack` (43
 * It calls a **hellhound**, one time in 21 a **goat**. While the helper lives, and for at least 8 s, the demon **cannot be hurt**.
   The Demon Triumvirate (107) never has this protection. **[H]** `AI_Demon::SummonMinion` (448E50), `AI_Demon::UpdateMinions` (448D20)
 * The next call comes after 30 s at the earliest. With a helper it taunts or steps aside, without one it fights: within 50 units,
-  row 20. After more than two lost helpers it mostly fights itself. **[H]** `AI_Demon::ChooseAttack` (4486A0), `AI_Demon::FightMelee` (4492F0)
+  row 20. From the third lost helper on it fights itself in half of its turns, with each further one more often. **[H]** `AI_Demon::ChooseAttack` (4486A0), `AI_Demon::FightMelee` (4492F0)
 * It gives up when it is more than R from home, blocked, or has lost sight. **[H]** `AI_Demon::ShouldKeepApproaching` (449820)
 
 ### Slasher Demon (6)
@@ -681,11 +683,11 @@ misses, it aims again. It aims at least one second, so stepping behind something
 
 ### Gargoyle drone (9)
 
-A staff fighter like the ninja. One time in five it starts a series of three to five blows, 35 % faster. **[H]** `AI_GargoyleDrone::StartAttack` (4A15B0)
+A staff fighter like the ninja. One time in five it starts a series: this blow and three to five more, 35 % faster. **[H]** `AI_GargoyleDrone::StartAttack` (4A15B0)
 
 ### Winged gargoyle (10)
 
-* Comes to 500 units and throws fire balls, 20 degrees around its front. With object flag 0x4000 it wants to be within 100 units
+* Comes to 500 units and throws balls that look like fire but do no fire damage, 20 degrees around its front. With object flag 0x4000 it wants to be within 100 units
   and lands again when there is no enemy. **[H]** `AI_WingedGargoyle::ChooseState` (4A37B0), `AI_WingedGargoyle::OnEffectEvent` (4A41D0)
 * On the ground with a target it takes off at once. It has a blow for the ground, but that does no damage and is hardly ever
   seen. **[M]** `AI_WingedGargoyle::Update` (4A3180)
@@ -700,9 +702,9 @@ A staff fighter like the ninja. One time in five it starts a series of three to 
 |---|---|---|
 | 0 | flying about | 6 when near; else one time in five to 1 |
 | 1 | resting on the ground | 7 when near, 10 when in warn range |
-| 10 | warning, on the ground | 7 when near |
+| 10 | warning, on the ground | 7 when near, 1 when the Avatar leaves the warn range |
 | 7 | taking off | 6 |
-| 6 | manoeuvring | 2 when near and in sight |
+| 6 | manoeuvring | 2 when near; 1 when the Avatar has left or after 1 to 2 s |
 | 2 | attacking | 6 when the Avatar leaves |
 
 * **Fire**: a ball of fire, 35 to 55 damage in a radius of 70, at most every 6 s. In between it changes place now and
@@ -736,7 +738,7 @@ more often the farther away they are.
 | Predatory fish (32) | attacks within 640 units: some seconds straight at the prey, some at random; bites what it bumps into (row 9). `AI_PredatoryFish::ChooseState` (516AF0), `AI_Fish::StartAttack` (540970) |
 | Sea monster (45) | comes to the surface, spits from the head (20 to 35 damage, at most every 6 s), dives and comes up elsewhere. `AI_SeaMonster::StartAttack` (522E00), `AI_SeaMonster::OnEffectEvent` (522D50) |
 
-The sea monster's "near" test compares the distance with 0.8 x R **squared**, so it is practically always true. **[H]**
+The sea monster's "near" test compares squares: the squared distance with 0.8 x R squared. "Near" is therefore inside 0.89 R. A second test in the same function compares the squared distance with the plain R, so it is true only within about 35 units. `AI_SeaMonster::Update` (5226E0) **[H]**
 `AI_SeaMonster::Update` (5226E0)
 
 ### Ships

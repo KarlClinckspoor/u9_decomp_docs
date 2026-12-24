@@ -43,14 +43,14 @@ A **flag** is one byte in a table of 1024 bytes, so it can hold a number and not
 | Range | Who uses it |
 |---|---|
 | 0 to 480 | conversations, scripts and the program. They have names in a table in the program (0x7A35F0) |
-| 481 to 511 | no names; conversations; map scripts could reach them |
+| 481 to 511 | no names; conversations, a few map scripts and the program |
 | 512 to 769 | only conversations. Most just remember "this entry is already in the journal" |
 | the rest | free |
 
 * Conversations use `ConversationProcess::IsFlagSet` (61A7F0), `ConversationProcess::SetFlag` (61A830) and `ConversationProcess::ClearFlag` (61A810).
   `ConversationProcess::AddJournalEntryOnce` (61E160) writes a journal entry and sets its flag, so the entry comes only once.
 * Map scripts have a command to set a flag and two to test one. The number has nine bits there: scripts reach only flags 0 to 511 and values 0 to 127.
-* The start character file can set the named flags by name (`CharacterFile_Load` (554160)).
+* The start character file can set the named flags 0 to 479 by name (`CharacterFile_Load` (554160)).
 
 **Flags worth knowing** (the rest are in the sections below)
 
@@ -84,8 +84,8 @@ This gives a test for lost scenes: if no script and no function starts a number,
 * In the other direction a conversation runs a script that hangs on the person (`ConversationProcess::RunTriggerOfNpc` (61AFE0)). So doors open and people walk away after a talk.
 * Hawkwind is also the voice for events: scripts let him speak wherever you are.
 * **The time of day does not matter.** Eight characters test the hour, but they compare 0 to 23 with numbers like 1700. The test always gives the same answer. **[H]**
-* Rain does: 14 people have a line for it.
-* The place counts for about 15 people: they speak differently at work, at home or in a cell.
+* Rain does: 15 people have a line for it.
+* The place counts in 29 conversations: people speak differently at work, at home or in a cell.
 
 ## 4. The eight virtue quests
 
@@ -132,8 +132,7 @@ When Meribeth is free (5, 114), her father gives the Heart. The shrine is cleans
 **Raven.** She saves you from an ambush by Blackthorn (90). Before she takes you to Buccaneer's Den she wants to see a rune as proof (89).
 
 **Buccaneer's Den and Humility.** Samhayne wants the Codex (197, 13). He sends you to New Magincia; the way leads through a tunnel with a
-password (387, 200). There Katrina needs help with wolves and vultures. The shrine follows (164). Raven asks for sea charts (199); Keagan sells them (312). With the charts on board the
-Guild makes its offer through Raven in her fine dress (201): accept (338) or refuse (339).
+password (387, 200). There Katrina needs help with wolves and vultures. The shrine follows (164).
 
 **Moonglow and Honesty.** You are taken prisoner and lose your goods (378). Free again, you meet Raven in Moonglow; she has betrayed you, explains herself, and offers Moonglow, Minoc and the way to Yew (304, 305, 315). Batista
 lost his Mage Shield (47) and gives the Writ for it. Tydus wants the Heartstone and speaks of the Staff of Wisdom (39), which opens the Lyceum (176) with the Oracle. Then the shrine (49).
@@ -145,7 +144,8 @@ Eustus tests you with questions about justice (335 to 337). After the shrine (24
 **Minoc and Sacrifice.** The gypsies are to blame for everything, people say. Morganna knows the mantra (374). Raxos gives the key that frees Nicodemus (83). Laszlo gets back his
 crystal ball, gives his key and then dies for the others (235). The shrine (236) brings peace and lower prices.
 
-**Terfin.** A voyage goes wrong: whatever harbor you choose, the ship is drawn to Terfin (12; script 4093 changes the destination). The Guardian kills Samhayne and tells that Raven is his daughter (319, 280). Back in Britain the false Avatar, Evidious, is unmasked (11, 409, 481).
+**Terfin.** A voyage goes wrong: whatever harbor you choose, the ship is drawn to Terfin (12; script 4093 changes the destination). The Guardian kills Samhayne and tells that Raven is his daughter (319, 280). Raven asks for sea charts (199); Keagan sells them (312). With the charts in hand the
+Guild makes its offer through Raven in her fine dress (201): accept (338) or refuse (339). Then she offers Valoria and Trinsic. Back in Britain the false Avatar, Evidious, is unmasked (11, 409, 481).
 
 **Valoria and Valor.** Sergeant Lambert does not believe that you are the Avatar and wants a dragon's head (106, 101), which lies in Destard (227, 232, 144). Talk to Sir Eris, Sir Artos and
 Meranthon (109, 108, 96) and the traitors show themselves (104). With the tome (97, 103), Lambert and Artos agree to fight (98, 107), and the three demons fall (93). Then the shrine (123).
@@ -169,7 +169,8 @@ You face the ghosts of the bastion (125). When all three deeds are done, even Vi
 | You want | You need |
 |---|---|
 | Raven's first trip | show her a rune (89) |
-| the offer of the Guild, later the trips to Valoria and Trinsic | the sea charts (312, 250 gold from Keagan; scripts 2729 and 4721) |
+| the offer of the Guild | the first voyage to Terfin (12) and the sea charts (312, 250 gold from Keagan; scripts 2729 and 4721) |
+| Raven's trips to Valoria and Trinsic | your answer to the Guild, yes or no (338, 339) |
 | New Magincia | the password (200); you must first be looking for it (387) |
 | a better stock at Olwyn's in Britain | the voyage to Terfin (12) |
 | Hayley's shop | Compassion (2) |
@@ -215,11 +216,11 @@ not there already. Your choice goes into flag 292; a script does the voyage. The
 | 1 | Buccaneer's Den | 303 | Raven, after you showed a rune |
 | 2 | Moonglow | 304 | Raven, in the talk about her betrayal |
 | 3 | Minoc | 305 | the same talk |
-| 4 | Terfin | 306 | Lord British's farewell |
-| 5 | Valoria | 321 | Raven, once the sea charts are there |
+| 4 | Terfin | 306 | Raven, after Lord British's farewell (255) |
+| 5 | Valoria | 321 | Raven, after your answer to the Guild |
 | 6 | Trinsic | 308 | the same talk |
 | 7 | Skara Brae | 309 | Raven, after Valor and Honor |
-| 8 | Isle of the Avatar | 310 | map scripts 6467 and 7043 |
+| 8 | Isle of the Avatar | 310 | map scripts 4119, 6467 and 7043 |
 
 * Yew has a flag as well (315), but it opens no harbor. You walk there.
 * When you are taken prisoner, all your goods except enchantments go into Raven's record. She gives them back (`Trigger_SpecialFunction` (548900), functions 12 and 13). The same functions
@@ -333,7 +334,7 @@ below 20, up to 40, above 40. She reads the *present* mana, so she misjudges any
 | 41 | Myrea | calling Dupre |
 | 42 | Shamino's voice | bell, book and candle |
 | 43 | Malchir | Pyros |
-| 44, 45 | Hawkwind, states 189 and 190 | the last two. No script starts these states, so nobody teaches them in a talk |
+| 44, 45 | Hawkwind, states 189 and 190 | Barrier of Life and Armageddon. No script starts these states, so nobody teaches them in a talk |
 
 **Tolls, prices and rewards in gold** are in [economy.md](economy.md#7-other-ways-to-spend-gold).
 
@@ -420,7 +421,7 @@ are short summaries **[M]**; flags and things are **[H]**.
 | Flann | 700C50 | 100 | Serpentwyne +1 (once, 427) and news of his son +1 (429) largest mana. | 427, 428, 429 |
 | GenericGargoyle | 668B20 | 330 | Hostile, fights at once after the talk. | – |
 | GenericGargoyleGuard | 668680 | 61 | Two moods, by 189 (queen helped); may fight. | – |
-| GenericGuard | 68C2D0 | 302 | Town guard; text by hour, Compassion (2) and first audience (78). | – |
+| GenericGuard | 68C2D0 | 302 | Town guard; text by Compassion (2) and first audience (78). His test of the hour does not work (section 3). | – |
 | GenericMiner | 68B890 | 254 | Text by 232 (Wyrmguard). | – |
 | GenericMinocGuard | 6D1F10 | 81 | Gate guard: bribe of 10, later 15 gold (380, 467, 735). | 380, 467 |
 | GenericPeasantFemale | 68B250 | 303 | Talk only. | – |
@@ -626,4 +627,4 @@ Three more lock themselves: Kimberly (61), Orson (52) and Tyson (756) set a flag
 
 Inside normal talks there are more dead ends: states that no answer leads to, for example in the conversations of Raven (64, 75, 76), Batista (8, 35, 40, 41, 48), Markus (5, 7 to 10), Samhayne (6, 7, 18, 20), Tydus (16, 41), Castro (11, 13) and Rupert (9, 26).
 
-**The other way round:** ten times a map starts a scene that was never written, and nothing happens: Hawkwind 119, Guardian 104, Blackthorn 103, Barny 101, and state 100 of Lyssa, Lindonia, Joshua, Herzog, Margery and Amoranth.
+**The other way round:** twelve times a map starts a scene that was never written, and nothing happens: Hawkwind 119, Guardian 104, Blackthorn 103, Barny 101, GenericPeasantFemale 100 and 101, and state 100 of Lyssa, Lindonia, Joshua, Herzog, Margery and Amoranth.

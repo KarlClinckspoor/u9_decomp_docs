@@ -4,7 +4,7 @@ Evaluated on 2026-12-24, on the matched source of version 1.19f and with tests o
 
 > **Update, same day: it runs.** The way recommended below was tried, in a simple form. A small Linux program (`port/linux`, 83 KB of C) loads the player's own `u9.exe` and stands in for Windows; a new OpenGL renderer (`port/glide`) stands in for Glide. The game plays without Wine: opening, open world, journal, armor, fights, spells, conversations, movies, saving and loading. Saved games can be exchanged with the Windows version. The same loader runs the hybrid program, with 9,561 of 10,029 functions compiled by clang.
 >
-> So far all tests ran on an invisible screen, with a software OpenGL driver and without audible sound. **Not tested yet:** a real graphics card, real sound, hours of play. See [State](#state-of-the-port).
+> So far all tests ran on an invisible screen, with a software OpenGL driver and without audible sound. **Not tested yet:** a real graphics card, real sound, hours of play. See [State](#state-of-the-port). The sections before it are the evaluation made beforehand; where the port went another way, a note says so.
 
 **Yes, as a 32-bit program that uses the player's own copy of the game.** Nothing found rules it out. A 64-bit port is a different, much larger project. Playing on Linux through Wine already works today.
 
@@ -27,6 +27,8 @@ The hybrid matters for a port because it shows that the source compiled by a mod
 
 Of 10,132 functions, **502 call Windows directly**. 192 of these only ask for the time. Outside the window library OFC, the game uses 155 different Windows functions.
 
+The column "Replacement" is the plan. In the port, sound is mixed by a mixer of our own over SDL2 instead of OpenAL, and the new renderer stands behind Glide.
+
 | Part | Used for | Replacement | Size of the job |
 |---|---|---|---|
 | Time (`GetTickCount`, `timeGetTime`) | everywhere | one function | trivial |
@@ -42,7 +44,7 @@ Of 10,132 functions, **502 call Windows directly**. 192 of these only ask for th
 
 ### The renderer
 
-This is easier than usual. The program computes movement, light and projection itself, and hands finished triangles on the screen to a class called `Rasterizer`. Four renderers already share this interface: Direct3D 6, Direct3D 7, Glide and software. About 17 of its functions are empty or trivial in the base class and are filled in by each renderer: textures, materials, triangles, lines, begin and end of a frame, screenshot. A fifth renderer for OpenGL would sit beside them, and the rest of the game would not notice.
+This is easier than usual. The program computes movement, light and projection itself, and hands finished triangles on the screen to a class called `Rasterizer`. Four renderers already share this interface: Direct3D 6, Direct3D 7, Glide and software. About 17 of its functions are empty or trivial in the base class and are filled in by each renderer: textures, materials, triangles, lines, begin and end of a frame, screenshot. A fifth renderer for OpenGL would sit beside them, and the rest of the game would not notice. (The port took a shorter way: it keeps the Glide renderer of the game and replaces the Glide library below it.)
 
 ## What ties the source to the old compiler
 
@@ -66,6 +68,8 @@ Way 2 does not waste anything for way 3.
 
 ## Proposed order for way 2
 
+This was the plan. The port did not wait for the end of steps 1 and 2: the loader starts the original program as well as the hybrid. Step 4 is still to do.
+
 1. Finish the hybrid: compare all functions in the emulator, play a longer test, and remove the differences found.
 2. Write the new parts **inside the hybrid, still in Wine**, one at a time: first the OpenGL renderer, then sound, movies, input. The original parts stay available for comparison.
 3. When nothing calls Direct3D, DirectSound or DirectShow any more, replace the remaining Windows calls and the run-time library, and start the image with a small Linux loader.
@@ -87,11 +91,11 @@ Step 2 already helps Windows players: a modern renderer without wrappers.
 | Loader: files, threads, time, settings, window, mouse, keyboard | works |
 | Renderer | works. The same scene drawn by nGlide and by the new renderer differs by 1.8 of 255 on average, moving clouds included |
 | Movies | work, with the free decoder pl_mpeg (MIT license): start, skip, end, and return to the game |
-| Sound | mixed and handed to SDL; only tested with a silent output |
+| Sound | mixed and handed to SDL; only tested with a silent output. Without Doppler effect and EAX reverb |
 | Saving and loading | works, both ways between Windows and Linux; tested by calling the functions, not by clicking through the journal |
 | Changed tables, texts and conversations | work (`port/mods`) |
 | Dialog windows of Windows, file windows | missing. The game needs them only for debugging and for error messages |
 | Clean-up after a fault through the Windows mechanism | missing; no use of it was seen |
 | 64 bits, other processors | not planned |
 
-Needed on the computer: 32-bit SDL2 and 32-bit OpenGL drivers.
+Needed on the computer: 32-bit SDL2 and 32-bit OpenGL drivers. The renderer setting in `Options.ini` does not matter; the loader always answers with Glide.

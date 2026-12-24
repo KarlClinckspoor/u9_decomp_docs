@@ -20,7 +20,7 @@ DIFF (some seed disagrees; the first difference is printed), UNTESTED (agree but
 returns too low), ERROR (candidate could not be located/relocated).
 This is a test, not a proof. It never counts as a byte match.
 
-Usage (run from match/):
+Usage (run from the project folder):
   uv run python equiv.py <manifest name> [more names]       build outputs (candidate.exe, obj/)
   uv run python equiv.py --try <name> [--rows extra.tsv]    try.py outputs (build/try/cand.exe, build/try/*.obj)
   options: --seeds N (64)  --min-cov F (0.9)  --exe X --map X.map --objdir D --manifest M  -v  --json
@@ -407,7 +407,7 @@ class Ctx:
                            if not s["exec"] and not s["write"]]
 
     def global_names(self):
-        """sorted (va, size, name): manifest rows first, then index/globals.tsv."""
+        """sorted (va, size, name): manifest rows first, then config/globals.tsv."""
         if getattr(self, "_gn", None) is None:
             d = {}
             gp = os.path.join(HERE, 'config', "globals.tsv")

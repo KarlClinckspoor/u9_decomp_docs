@@ -48,7 +48,7 @@ Most bodies then fade out. Many creatures leave blood, a skull or entrails (type
 decoration: vultures eat them. `AI_Base::SpawnDeathDebris` (43D700) **[H]**
 
 A standard weapon that the game made for an unarmed fighter ([enemy-ai.md](enemy-ai.md#7-people-and-other-weapon-users)) is a
-real object in its inventory, so it falls too. **[M]**
+real object in its inventory, so it falls too. **[M]** Skeletons are the exception: see [section 4](#4-creatures-with-an-ending-of-their-own).
 
 ---
 
@@ -110,7 +110,7 @@ Numbers without a percent sign mean "always".
 | Torsoid 205 | | rotten cabbage; ruby 50 % |
 | ghosts 66, 69 | 90 %: 100-150 | black potion 25 % |
 | spirit 210 | | black potion 90 % |
-| Liche 300 | 80 %: 150-250 (half transparent) | scrolls: Lightning Bolt 90 %, Invisibility 60 % |
+| Liche 300 | 80 %: 150-250 (marked as not drawn, so you may not see it **[M]**) | scrolls: Lightning Bolt 90 %, Invisibility 60 % |
 
 ### Demons, gargoyles, dragons
 
@@ -136,7 +136,7 @@ people with a name. They give only what they carry, or what the next section say
 |---|---|---|
 | Chest Mimic | a real chest with 30-50 gold, amethyst 40 %, ruby 40 %, sapphire 20 % | `AI_ChestMimic::ReplaceWithChest` (436F60) **[H]** |
 | Zombie | two living enemies, Leggy and Torsoid. The loot is theirs, so fight on | `AI_Zombie::SplitIntoParts` (5C14B0) **[H]** |
-| Skeleton | what it wore, and eleven bones (types 71A to 724) | `AI_Skeleton::OnDeath` (526350) **[H]** |
+| Skeleton | eleven bones (types 71A to 724). What it wore or held is deleted, not dropped | `AI_Skeleton::OnDeath` (526350) **[H]** |
 | Hellhound | two remains (types 10C2 and EAD) that fade in over 2 and 3 s | `AI_Hellhound::SpawnDeathObjects` (4B0240) **[H]** |
 
 The chest of the mimic fades away: it gets a fade-out with a delay of 30 s when it is made. Take the things soon; they lie in the same

@@ -109,7 +109,7 @@ Food, torches, buckets and flasks bring 1 to 4 gold.
 | each magic piece (Arms of the Magi, Chest of the Troll, Gauntlets of Fury, Helm of Radiance, Leggings of Sentri) | 10 | 5 | – |
 | Swamp Boots | 10 | 5 | 1 |
 
-The rare magic pieces bring almost nothing. Ordinary weapons bring 3 to 40. Daggers cannot be sold to a smith; that line is switched off in the list, as are Ginwoo and four magic weapons.
+The rare magic pieces bring almost nothing. Ordinary weapons bring 3 to 40. Daggers cannot be sold to a smith; that line is switched off in the list, as are Ginwoo and four magic weapons. Olwyn, Rupert and Vaclav do not take pirate clothes either.
 
 **Magic**
 
@@ -249,10 +249,10 @@ All of this follows from the lists and the code. **[H]** The effect in the game 
   necklace you get two lines. Choose both and both are paid, but only one necklace is taken: `Shop_SellItems` (431000) does not notice that the second is missing.
   Cameron pays 40 + 50 for it. At Grond the same happens with Yellow Potions, Garlic, Ginseng and flasks. A real Jade Ring has no buyer.
 * **The Sextant without a price.** In the list of James and Lorence the second line for the Sextant has a quotation mark in place of the dollar sign. The
-  reader runs on to the next dollar sign, so this Sextant costs 30, the price of the cannonball after it, and cannonballs cannot be sold there at all. One Sextant can be sold through both lines for 80.
-* **Phillipa's "Cure Potion"** for 40 is the Black Potion, like her "Invisibility Potion" for 75. Take the cheaper one. Grond pays 50 for a Black Potion.
+  reader runs on to the next dollar sign, so this line pays 30, the price of the cannonball after it, and cannonballs cannot be sold there at all. One Sextant can be sold through both lines for 80.
+* **Phillipa's "Cure Potion"** for 40 is the Black Potion, like her "Invisibility Potion" for 75. Take the cheaper one. Nicodemus, Grond, and Elena once Sacrifice is cleansed, pay 50 for a Black Potion.
 * **Oil Flasks** cost 8 at Irene's (12 before Sacrifice) and bring 16 at James' or Lorence's.
 * **Grond** offers 0 gold for the Silver and Gold Bracelet, which others buy for 75.
-* **Peg Leg Joe** has a second answer that was meant to lower your goodness if you lie about having no money. It looks for the wrong type of thing (1 instead of
+* **Peg Leg Joe** has a second answer that was meant to take 1 largest mana from you if you lie about having no money. It looks for the wrong type of thing (1 instead of
   gold) and never works.
 * **Rupert** wants a day for the sword, but the test of the clock is wrong: the sword is ready at once, except between midnight and one o'clock.

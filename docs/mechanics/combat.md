@@ -33,7 +33,7 @@ Words used below:
 * **Kind**: a number in the record (+0x44) that says which behaviour a creature has.
 * **Mode**: which of the four attacks of a weapon is used, 0 to 3.
 * **Special**: a number attached to an attack that adds an effect such as a knock-down.
-* **random(a, b)**: a whole number from a to b, all equally likely (`Random_Range`, 5E88A0).
+* **random(a, b)**: a whole number from a to b, all about equally likely (`Random_Range`, 5E88A0).
 * **Unit**: the length unit of the maps.
 
 ## 1. The short version
@@ -79,7 +79,7 @@ Some of these are not what one would expect: [H]
 * **Mode 1 of a staff ignores the staff.** It is a kick with fixed damage 1 to 8 (natural attack 13), whatever staff is held. The effects of a magic staff do not work with it. (`AI_Humanoid::OnAnimEvent`, 4BAD10)
 * **Two-handed axes and hammers thrust.** Every two-handed attack counts as thrust, also that of the Warhammer.
 
-**Bare hands** depend only on strength, and it counts twice: once in the base damage (punch 2, 4, 6, 8 for strength 0 to 3; kick 3, 6, 9, 12; headbutt 4, 8, 12, 16) and again as the bonus of section 5 (0, 2, 4, 8). Before armour that makes punch 2, 6, 10, 16; kick 3, 8, 13, 20; headbutt 4, 10, 16, 24. `NpcManager::ApplyNaturalDamage` (4F82F0) [H]
+**Bare hands** depend only on strength, and it counts twice: once in the base damage (punch 2, 4, 6, 8 for strength 0 to 3; kick 3, 6, 9, 12; headbutt 4, 8, 12, 16) and again as the strength bonus of [section 6](#6-the-damage-formula) (0, 2, 4, 8). Before armour, against a victim with a blunt multiplier of 1.0, that makes punch 2, 6, 10, 16; kick 3, 8, 13, 20; headbutt 4, 10, 16, 24. The victim's multiplier changes only the base damage, not the bonus. `NpcManager::ApplyNaturalDamage` (4F82F0), `AI_Avatar::GetDamageBonus` (418590) [H]
 
 **Holding a swing.** While the attack button stays down, the swing stops at its highest point (`AI_Avatar::OnAnimLoop`, 416B40). The option `AttackHoldDuration` sets the limit; the shipped file has 2000 ms. The swing can also be taken back, which plays the animation backwards (`AI_Avatar::RetractAttack`, 417880). Holding it adds no damage. [H]
 
@@ -254,7 +254,7 @@ These are the reactions of humanoids (`AI_Humanoid::OnHit`, 4BA7C0). A humanoid 
 
 | Reaction | What happens |
 |---|---|
-| Flinch | after a normal hit, about half the time; always after a critical hit |
+| Flinch | after a normal hit, about half the time; always after a critical hit, and always until the Avatar has hit this victim once in the present fight |
 | Push back | moved back by two body radii |
 | Knock-down | falls, stunned for 1000 ms |
 | Stun | can do nothing for 3000 ms |
@@ -279,7 +279,7 @@ These are the reactions of humanoids (`AI_Humanoid::OnHit`, 4BA7C0). A humanoid 
 | 0 | normal | 1 arrow | the bow's | none |
 | 1 | three, spread out | arrows | the bow's | none |
 | 2 | flame | an oil flask; without one a normal arrow | 30 fire and blunt | 30, radius 64 |
-| 3 | mana | 20 mana, 10 with Iolo's bow | 45 | 45, radius 128 |
+| 3 | mana | 20 mana, 10 with Iolo's bow. You need more than that: if nothing is left over, the mana is gone and a normal arrow flies | 45 | 45, radius 128 |
 
 * The direct damage of flame and mana arrows ignores armour and resistance. That of the explosion does not. (`NpcManager::ArrowHit` (4FA350), `Arrow_ExplodeFire` (517040), `Arrow_ExplodeMana` (517160)) [H]
 * The explosion spares nobody, not even the shooter. [H]
@@ -314,13 +314,13 @@ The source says whether resistance and armour count. Area spells and explosions 
 | Full Heal (`SpellFullHeal::Run`, 64BEB0), Serpentwyne | all |
 | Healer | up to 255 (`ConversationProcess::HealNpc`, 61B050) |
 | Shrine | all, also all mana, and ends poison (`ManaRecoverRitual::Run`, 65D580) |
-| Chest armour of the Troll set | 1 every 10 seconds (`BreastplateOfRegeneration::Update`, 414220) |
+| Chest armour of the Troll set | 1 every 10 seconds (`BreastplateOfRegeneration::Run`, 414220) |
 | A certain bed on map 9, after 8 game hours, once in 24 | healed by the rest (`PlayerControl::RestInBed`, 525000) |
 
 ## 13. Death and return
 
 * **A creature** gets the "dead" flag (record +0x48, 0x20), drops what it carries and may leave loot. `AI_Base::OnDeath` (43F0F0), `Loot_DropForCreature` (546610) [H]
-* **The Avatar** falls, and after 10 seconds the menu to load a game opens. `AI_Avatar::OnDeath` (417940), `AvatarDeathProcess::Update` (4186D0) [H]
+* **The Avatar** falls, and after 10 seconds the menu to load a game opens. `AI_Avatar::OnDeath` (417940), `AvatarDeathProcess::Run` (4186D0) [H]
 * After a kill the Avatar gives a cry of victory one time in four. `AI_Avatar::OnKill` (417B00) [H]
 * The game has a ready function to raise a character (`NpcRecord::Resurrect`, 4F3600), but nothing uses it. [H]
 * Some do come back by their own rules: skeletons put themselves together again (`SkeletonReform::SkeletonReform` (526DE0), `SkeletonReform::Run` (527210)), and zombies can split (`AI_Zombie::SplitIntoParts`, 5C14B0). [H]

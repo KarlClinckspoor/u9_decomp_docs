@@ -25,7 +25,7 @@ So "matched" means: all bytes that the compiler decides are the same, and all ad
 - *Is the logic right?* `behave.py` and `equiv.py` run the original function and ours in an emulator, with the same made-up inputs. They compare the results, the writes to memory and the calls. The answer is `EQUIV` (no difference found), `DIFF`, or `UNTESTED` (the inputs did not reach enough of the code). This is a test, not a proof, and it never counts as a match.
 - *Why did the compiler do something else?* That is what the tools in `tools/c2trace/` are for. The rules we learned are in [COMPILER.md](COMPILER.md).
 
-**8. The full build.** `build.py` compiles all files, links them and checks every function again. A new match can break an old one, for example through a shared header. Nothing is saved if a function is lost. `progress.py` then calculates the totals.
+**8. The full build.** `build.py` compiles all files, links them and checks every function again. A new match can break an old one, for example through a shared header. `progress.py` then calculates the totals, and `progress.py --check` fails if a function was lost. A group with a loss is not saved.
 
 ## `tools/`: building and checking
 
@@ -57,6 +57,8 @@ Tools that were only needed during the matching work, such as `pool.py`, `nearmi
 | `famgen.py` | Takes one matched function and makes its near-identical relatives |
 | `tumap.py`, `oaflags.py` | Guess the borders of the original source files and their compiler options |
 | `crtnames.py` | Recognises functions of the compiler's own library |
+| `join.py` | Joins the files of a class where that changes no byte |
+| `truncated.py`, `vftsize.py` | Find entries of the list that end too early, and tables of virtual functions that are too long |
 | `asmgen.py` | Writes an assembly source for the hand-written software renderer, and checks it |
 | `deadgen.py` | Did the same for code nobody calls, until that was decompiled too |
 | `place.py`, `extract_data.py` | Early helpers: a rough placement test, and a copy of data tables (the second is not published) |
@@ -111,8 +113,8 @@ Some are described here but **not published**, because they are tied to our mach
 | `equiv_open.py`, `equiv_nearmiss.py`, `nearmiss_collect.py`, `nearjobs.py` | Test and sort the unfinished functions |
 | `patterns.py`, `shapescan.py`, `quirk_*.py` | Look for one known cause in all near misses |
 | `flag_sweep.py`, `padsweep.py`, `respell_sweep.py` | Try options, declarations or rewrites on all near misses |
-| `deadfn.py`, `truncated.py`, `vftsize.py`, `strcase.py` | Checks of the function list and of special cases |
-| `progress_page.py` | Makes the progress page |
+| `deadfn.py`, `strcase.py` | Checks of the function list and of special cases |
+| `progress_page.py`, `tree.py` (both in `tools/public/`) | Make the progress page and the list of source files |
 | `score*.py`, `lean_agent.py`, `kimi_*.py`, `codex_*`, `run_qwen.sh`, `lane_*.sh` | Compare other AI models on the same tasks |
 | `milestone.sh`, `ci.sh`, `sysmon.sh` | Save the state, watch the machine |
 

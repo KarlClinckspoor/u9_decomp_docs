@@ -195,7 +195,7 @@ No shop hours were found. Shopkeepers have no timed schedule and no hours. **[M]
   plus one eighth. Half of the looks go to the Avatar for 2 to 12 s, the others to another NPC in clear view. In combat
   it looks at the Avatar for 1 to 3 s: `ActivityManager::StartRandomHeadTurn` (403FA0). A head turns at most 90 degrees to the side and 30 up or down: `HeadTurn_LookAtPoint` (4AF2F0).
 - **Freezing off screen.** An activity stands still while its NPC is off screen and within 500 units of the
-  Avatar, or more than 500 units above or below: `ActivityBase::Update` (4021F0). Camera scenes are the exception. An activity that is told to
+  Avatar, or more than 500 units above or below: `ActivityBase::Run` (4021F0). Camera scenes are the exception. An activity that is told to
   stop has 20 s to finish, for example to get up from a chair.
 - **Muttering.** While idling some NPCs make sounds. This needs bit 0x100 in the record; the chance rises
   the longer they were silent: `Npc_PlayLoiterSound` (410630).
@@ -226,8 +226,9 @@ A blocked patrol makes a side step like a traveller. The detour may cost 1.2 tim
   The book on the table is hidden and another one appears in the hand: `ActivityReadBook::Perform` (4088A0), `ActivityReadBook::OnAnimEvent` (408BC0).
 - **Beggar** (`MasterActivityBeggar::StartActivity` (40D2A0)): looks every 3 to 6 s for the nearest being closer than 640 units and begs from it for 30 to 60 s. Any
   NPC will do, not just the Avatar. The last victim is spared for 10 to 30 s. In between the beggar loiters, makes gestures or leans on a wall:
-  `MasterActivityBeggar::UpdateRunning` (40D100). Begging starts at 256 units, the first time with trigger code 99, and ends when the victim is farther than
-  256 units or out of a cone of 30 degrees to each side: `ActivityBeg::ActivityBeg` (406F10), `ActivityBeg::Perform` (407040).
+  `MasterActivityBeggar::UpdateRunning` (40D100). Begging starts at 256 units, the first time with trigger code 99, and ends after 6 to 15 gestures. If the
+  victim is farther than 256 units or out of a cone of 30 degrees to each side, the beggar walks after it, and gives up after 15 such tries:
+  `ActivityBeg::ActivityBeg` (406F10), `ActivityBeg::Perform` (407040), `ActivityBeg::OnAnimEnd` (4072A0).
 
 ### Mixed idling of a person (13 and 38)
 
@@ -246,7 +247,8 @@ Every 10 to 20 s the NPC also looks at such a marker for 8 to 11 s: `MasterActiv
 
 ### Sitting and sleeping
 
-The NPC looks for the nearest free piece of furniture within 320 units and 100 in height, and reserves it, so that no two
+The NPC looks for the nearest free piece of furniture of each type within 320 units and 100 in height, picks one of these at random
+(`Object_FindRandomOfTypes` (40FED0)) and reserves it, so that no two
 share a chair: `ActivitySitInChair::ActivitySitInChair` (40A840), `ActivitySleepInBed::ActivitySleepInBed` (40B150). If the way is blocked it tries again up to 5 times, 3 to 6 s apart. Getting up takes 1.5 s:
 `ActivitySitInChair::WindDown` (40AE20), `ActivitySleepInBed::WindDown` (40B8B0). Sleeping bags count as beds and have their own animations. "Dying" (37) is the bed activity with a
 mark that lets nobody get up again.

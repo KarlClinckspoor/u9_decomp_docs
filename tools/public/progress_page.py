@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""progress_page.py -> model_eval/work/progress_page/index.html   (2026-12-17, maintainer request)
+"""progress_page.py -> build/progress_page/index.html   (2026-12-17, maintainer request)
 
 One self-contained HTML progress page for the u9.exe decomp, rebuilt from the last full build
 (match/results.json via match/progress.compute) after every post:
@@ -240,6 +240,6 @@ for(const m of maps){{
 </script>
 </body></html>
 """
-out = f"{ME}/work/progress_page"; os.makedirs(out, exist_ok=True)
+out = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "build", "progress_page"); os.makedirs(out, exist_ok=True)
 open(f"{out}/index.html", "w").write(page)
 print(f"{out}/index.html  {len(page):,} B  ({len(fc)} tiles, {len(open_f)} open functions, {len(cb)} open classes)")

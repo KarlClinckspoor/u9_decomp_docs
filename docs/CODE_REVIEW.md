@@ -1,6 +1,6 @@
 # Code review of the original program (u9.exe)
 
-Reviewed on 2026-12-23. Nothing in the code was changed. **Nothing was tried in the running game**: what the player sees is worked out from the code and the game data.
+Reviewed on 2026-12-23; [UR-157](#ur-157) and UR-158 were added on 2026-12-24. Nothing in the code was changed. **Nothing was tried in the running game**, with one exception (UR-157): what the player sees is worked out from the code and the game data.
 
 Contents: [1 What was reviewed](#1-what-was-reviewed) · [2 How](#2-how) · [3 Limits](#3-limits) · [4 Summary](#4-summary) · [5 Findings](#5-findings) · [6 Systematic causes](#6-systematic-causes) · [7 Checked and dropped](#7-checked-and-dropped) · [8 Fragile spots of the reconstruction](#8-fragile-spots-of-the-reconstruction) · [9 Recommendations](#9-recommendations)
 
@@ -31,13 +31,13 @@ While the functions were named, notes were written about everything that looked 
 
 ## 3. Limits
 
-* No run of the game. Effects such as "crash" mean: the program reads or writes at an address that is not valid.
+* No run of the game, except for [UR-157](#ur-157). Effects such as "crash" mean: the program reads or writes at an address that is not valid.
 * **Frame rate.** The main loop, `GameTick::Run` (49CEF0), waits until `GetTickCount` has changed. On Windows NT and its successors that clock normally moves in steps of 10 to 16 ms, so the game runs at no more than about 64 to 100 frames per second there. Faults that need more than 100 or 200 frames per second appear only where the clock is finer (another system, a compatibility layer, a port). Numbers "per frame" below name the frame rate they are meant for.
 * Which objects, links and scripts the maps contain was not searched. Where this decides whether a fault appears, the entry says so.
 
 ## 4. Summary
 
-2 critical, 15 high, 61 medium and 80 low findings. Nine claims did not hold as written ([section 7](#7-checked-and-dropped)).
+2 critical, 15 high, 60 medium and 80 low findings. Ten claims did not hold as written ([section 7](#7-checked-and-dropped)). The number UR-072 is no longer used.
 
 | Id | Severity | Where | What | Confidence |
 |---|---|---|---|---|
@@ -78,11 +78,11 @@ The medium findings are in [5.3](#53-medium), the low ones in [5.4](#54-low).
 <a id="ur-002"></a>
 **UR-002: Loading with a locked target leaves a pointer to a deleted model**
 
-* **What happens:** The game can crash at the second load, or when it is closed.
-* **When:** A game is loaded while a target is locked, and no new target is locked before the next load or the end of the game. A new lock repairs the pointer.
-* **Why:** Shutdown deletes the model of the target marker but keeps its pointer. Neither it nor `NpcManager::Init` (4F5CC0) sets the pointer to 0; only the constructor does. The next Shutdown deletes the same model again.
-* **Where:** `NpcManager::Shutdown` (4F5D60); called by `SaveGame::LoadWorld` (51EFA0) at each load and at the end.
-* **How sure:** The double delete is confirmed in the machine code. That it crashes every time is not certain, since the freed memory may still look valid.
+* **What happens:** The game can crash soon after the load, at the next load, or when it is closed.
+* **When:** A game is loaded while a target is locked. From then on the deleted model is used in every frame, until a new target is locked. A new lock repairs the pointer.
+* **Why:** Shutdown deletes the model of the target marker but keeps its pointer. Neither it nor `NpcManager::Init` (4F5CC0) sets the pointer to 0; only the constructor does. `NpcManager::Update` (4F72F0) turns and moves the marker in every frame if the pointer is not 0; it does not ask whether a target is locked. The next Shutdown deletes the same model again.
+* **Where:** `NpcManager::Shutdown` (4F5D60); called by `SaveGame::LoadWorld` (51EFA0) at each load and at the end. The use in every frame: 4F74CB.
+* **How sure:** The use after the delete and the double delete are confirmed in the machine code. That it crashes every time is not certain, since the freed memory may still look valid.
 * **Repair:** Set the pointer to 0 after deleting.
 
 ### 5.2 High
@@ -259,7 +259,7 @@ Fixes are given in a few words. C = confidence: c confirmed, l likely, p possibl
 | UR-029 | `AI_Wolf::Update` (5BEEF0), `AI_Wolf::UpdateBlockedTimer` (5C0380) | Wolves and dogs: the 5 s wait at a blocked way ends after about two frames, because the whole clock is taken off. | compare with the clock | c |
 | UR-030 | `AI_Chicken::UpdateIdleAction` (437A00), `AI_Dragonfly::FlyToRandomPoint` (451E90), `AI_Swan::OnMoveEnded` (53FB30) | Chicken, dragonfly and swan: degrees added to radians. They turn to nearly fixed directions of the world. | convert the turn alone | c |
 | UR-031 | `AI_Avatar::GetAimPitch` (4181D0) | Aiming: "within 45 degrees" is asked with 45, but `AI_Base::IsFacingNpc` (43DDB0) expects radians. The test always passes. | 0.785 instead of 45 | c |
-| UR-032 | `AI_SeaMonster::Update` (5226E0) | Sea monster: "near" compares the distance with 0.8 x R x R instead of 0.8 x R. It is practically always "near". | leave out one factor | c |
+| UR-032 | `AI_SeaMonster::Update` (5226E0) | Sea monster: the second of two tests for "near" compares the **squared** distance with the plain radius R (normally 1200). It is true only within about 35 units instead of 1200. The first test, squared distance against 0.8 x R x R, is right. | square the radius | c |
 | UR-033 | `HighwayManager::MoveAlongHighway` (4B5E50) | Travellers on roads outside the loaded area: the shorter axis is scaled with the already cut longer one. They leave the road for a while. | keep the uncut value | c |
 | UR-034 | `BruteMoveCon::OnFootstep` (4300A0) | The shaking caused by a brute's steps grows again beyond 3000 units, since the strength becomes negative. | stop at 0 | c |
 
@@ -273,18 +273,18 @@ Fixes are given in a few words. C = confidence: c confirmed, l likely, p possibl
 | UR-038 | `StaticFlameThrower::Run` (64BA30) | Static flame thrower: a flame with a new damage roll in every frame. | add a timer | l |
 | UR-039 | `SpellFog::Save` (64FDC0), `SpellFog::Load` (64FDE0) | Fog does not save the old storm. After loading, the end of the spell moves the storm to a chance place. | save the fields | c |
 | UR-040 | `SpellFog::Run` (64FE90) | Fog cast from an item has no time limit; all other lasting spells have one. | add one | p |
-| UR-041 | `SpellCrystalBarrier::CanCastAt` (640690) | Crystal Barrier: the first object found decides if the place is free. | test all | c |
+| UR-041 | `SpellCrystalBarrier::CanCastAt` (640690) | Crystal Barrier: the first barrier or creature found decides if the place is free; others are not looked at. | test all | c |
 | UR-042 | `SpellManager::FindSpellNode` (5F0060) | The marks "caster fits" and "target fits" stay set from one spell to the next in the list. Spells of two creatures can be mixed up. | clear them for each entry | c |
 | UR-043 | `SpellCharm::~SpellCharm` (64C720) | A second Charm on the same creature: the end of the first frees it although the second still works. | test who charms | l |
 | UR-044 | `SpellLightningStorm::Run` (646E60), `SpellAcidRain::Run` (648070), `SpellFlameThrower::~SpellFlameThrower` (64B590) | Lightning Storm, Searing Rain and Bolt of Flame use a target or process without testing if it still exists. A crash is possible if it vanishes at that moment. | test first | l |
 | UR-045 | `SpellCreateReagents::ChooseReagent` (6508D0) | Create Reagents: the ground texture is an index into 58 entries without a limit. Other textures read what follows. | test the limit | c |
-| UR-046 | `CreeperGrowProcess::Update` (4421F0) | The creeper plant grows in about 1 s instead of 24 s. | move the start time on | c |
+| UR-046 | `CreeperGrowProcess::Run` (4421F0) | The creeper plant grows in about 1 s instead of 24 s. | move the start time on | c |
 
 **Doors, traps, items**
 
 | Id | Where | What | Repair | C |
 |---|---|---|---|---|
-| UR-047 | `GameObject::CanTakeItem` (4C0F60) | Containers without an entry in the table of limits get -1 from `Container_GetItemLimit` (4401D0), but the test asks for at least 1. Boxes and chests (types 0x24E, 0x4C5, 0x75F) refuse everything; only the bag (9 places) and the Avatar have an entry. -1 may have meant "no limit", or chests were not to be filled. | treat -1 as no limit, if wanted | p |
+| UR-047 | `GameObject::CanTakeItem` (4C0F60) | Containers without an entry in the table of limits get -1 from `Container_GetItemLimit` (4401D0), but the test asks for at least 1. Boxes and chests (types 0x24E, 0x4C5, 0x75F) refuse everything; only the bag (9 places), the Avatar (20) and type 0xB9 (0) have an entry. -1 may have meant "no limit", or chests were not to be filled. | treat -1 as no limit, if wanted | p |
 | UR-048 | `LeverAnimationProcess::Run` (632940) | Levers: the turn per frame is cut to whole degrees twice. At 100 to 200 frames per second a lever sticks at 2 degrees in one direction; above that it does not move and its script never runs. Hidden by the frame clock ([section 3](#3-limits)). | keep the angle as a fraction | c |
 | UR-049 | `StoneBlockProcess::Init` (633D30) | A stone block with order 2 and no marker near returns before its speed and goal are set and sinks. Needs such a block on the map. | set defaults first | l |
 | UR-050 | `BlowItems::Run` (643C80) | Blowing items: 128 places without a limit test. With a certain marker near, the process never ends and runs a script in each frame. | limit; end the process | l |
@@ -319,7 +319,6 @@ Fixes are given in a few words. C = confidence: c confirmed, l likely, p possibl
 | UR-069 | `DirectX6Rasterizer::Wake` (58CD30), `DirectX7Rasterizer::Wake` (5975F0) | Coming back with Alt+Tab: a failed reopening of DirectDraw is ignored and the null pointer used. | test and wait | l |
 | UR-070 | `DirectX7Rasterizer::EmitTriangle` (5989E0), `DirectX6Rasterizer::EmitTriangle` (58F1C0), `GlideRasterizer::EmitTriangle` (5A0840) | Translucent polygons are counted twice, once when the place is taken and once when queued. Only half of the pool (25,000 points in DirectX) is usable; water, smoke or glass can be missing in very full scenes. | count once | c |
 | UR-071 | `SoundBuffer::SetPaused` (5337B0) | Pausing a sound that is already paused starts it again. Two pauses in a row (`SoundManager::SetPaused` (5350C0)) let the sounds play. | look at the argument | c |
-| UR-072 | `KeyCommand_ZoomIn` (433690) | Zooming in has no limit. The picture is broken or mirrored until the zoom is reset. | add a lower limit | c |
 | UR-073 | `LightManager::LightMeshUniform` (4DB2C0) | Cheap lighting: the light is multiplied with the colour of each face in turn and never reset. Faces get darker along the list. | start anew for each face | c |
 | UR-074 | `ActivitySitInChair::Perform` (40A980), `ActivitySleepInBed::Perform` (40B310), `ActivityLeanOnWall::OnMoveFailed` (405560), `ActivityWalkToMarker::Perform` (40C5B0) | Sitting, sleeping, leaning, walking: if the chair, bed or marker is gone, the null object is used. A crash is possible. | end the activity | l |
 | UR-075 | `CameraMove::OrbitObject` (547D60), `CameraMove::SpiralAway` (5484F0) | Camera moves around an object use it before the test if it exists. | test first | l |
@@ -384,7 +383,7 @@ One line each. ✓ = checked again for this review.
 | UR-120 | `WinMain` (4DEEC0), `Options::BuildPaths` (4FB670) |  | command line and program path are copied into 260 bytes |
 | UR-121 | `NpcObjectTable::NpcObjectTable` (4F1F30) |  | an unreadable creature file is reported as a success |
 | UR-122 | `SoundManager::GetDistanceVolume` (53A6F0) |  | option Falloff2D = 10 divides by zero |
-| UR-123 | `Rasterizer::SetMaterial` (585C90) |  | above 1024 materials faces get the texture used before |
+| UR-123 | `Rasterizer::SetMaterial` (585C90) |  | above 1024 materials, or 256 translucent ones, faces get the texture used before |
 | UR-124 | `Poof::Run` (50B0B0) |  | below 15 frames per second particle effects run slower |
 | UR-125 | `HandleTable_AddReference` (4C39B0) |  | too many nearby items end the game with a message |
 | UR-126 | `ActiveChunk::SetDetailLevel` (52B770) |  | the replacement for a mesh that cannot be built can itself be missing when memory is full |
@@ -416,6 +415,13 @@ One line each. ✓ = checked again for this review.
 | UR-147 | `LightManager::Save` (4DC570) |  | one light setting is saved twice |
 | UR-148 | `InvulnerabilityProcess::InvulnerabilityProcess` (63AD90) |  | processes that are not saved share type 0, so the search for the running potion can find another |
 
+**Added on 2026-12-24**
+
+| Id | Where | ✓ | What |
+|---|---|---|---|
+| <a id="ur-157"></a>UR-157 | `Game_RecenterView` (49C990), `ConversationProcess::LeaveConversationMode` (61DBE0) | ✓ | closing the program during a conversation crashes: the interface is deleted before the conversation, which then still uses it. Seen in the running original |
+| UR-158 | `Combat_GetHitReactionAnim` (414360), `Combat_GetKnockbackAnim` (414390) | ✓ | only 28 of the 32 rows of each table are searched; the four for a light in the hand are never found |
+
 **Unused code**
 
 | Id | Where | ✓ | What |
@@ -428,8 +434,6 @@ One line each. ✓ = checked again for this review.
 | UR-154 | `BeeLinePathFind::Save` (4B4220), `BeeLinePathFind::Load` (4B4400), `WaitToHurl::Save` (4B37D0) | ✓ | save and load do not fit together; no shipped way creates these processes |
 | UR-155 | `UseKeyProcess::Run` (63D2E0) |  | locking one half of a double door unlocks the other |
 | UR-156 | `UAAnimCon::Attach` (558020) |  | a test with two limits exchanged can never be true |
-| UR-157 | `Game_RecenterView` (49C990), `ConversationProcess::LeaveConversationMode` (61DBE0) | ✓ | closing the program during a conversation crashes: the interface is deleted before the conversation, which then still uses it. Seen in the running original |
-| UR-158 | `Combat_GetKnockbackAnim` (414390) and the table of hit reactions |  | only 28 of the 32 rows are searched; the four for a light in the hand are never used |
 
 ## 6. Systematic causes
 
@@ -441,7 +445,7 @@ Most findings come from a few habits. Whoever repairs or ports the program shoul
 
 **Degrees mixed with radians.** A random turn in degrees is added to a heading in radians and the sum is converted: chicken, dragonfly, swan. The aim test of the Avatar passes 45 to a function that expects radians. The effect is always the same: the old direction almost vanishes, or the test always passes.
 
-**Two scales for one value.** Evening is 1700 for the writers of the conversations and 17 for the clock ([UR-014](#ur-014)); the vampire bat compares a ratio with 25 instead of 0.25; the sea monster compares a distance with a square.
+**Two scales for one value.** Evening is 1700 for the writers of the conversations and 17 for the clock ([UR-014](#ur-014)); the vampire bat compares a ratio with 25 instead of 0.25; the sea monster compares a squared distance with a plain one ([section 5.3](#53-medium), UR-032).
 
 **Too small a number type.** Damage is cut to a signed byte *before* the test "more than 255": explosions ([UR-010](#ur-010)), spikes, fire traps, fire missiles. The test can never be true.
 
@@ -472,6 +476,7 @@ These claims did not hold, or not as they were written:
 | A saved creature outside the area shifts the whole file | Saving writes only the creatures of the loaded area. Kept as low. |
 | Faults above 200 or 250 frames per second hit every fast computer | The clock limits the frame rate, see [section 3](#3-limits). |
 | The chest left by a mimic vanishes after 30 s; resting heals only on one map | The code does this, but it looks like design. |
+| Zooming in has no limit (`KeyCommand_ZoomIn` (433690)), once UR-072 | The function that sets the angle of view, `Camera::SetFieldOfView` (55EC20), keeps it between 20 and 160 degrees. |
 
 ## 8. Fragile spots of the reconstruction
 
@@ -485,7 +490,7 @@ This section is about the recovered source, not about the original. It compiles 
 * **Volatile**: about 70 places in about 50 files. Few are real. One that is: the record of the mesh loader, `MeshResource::Load` (4E3870), which a background thread shares. Most others only force a second read and should go in a cleaned version; the shared record must keep its protection, in a modern program by proper synchronisation and not by `volatile`.
 * **Padding declarations**: about 80 files carry 50 or more unused type definitions, some more than 60,000. The old compiler picks registers partly by the number of names it has seen. They mean nothing. Adding a declaration to a shared header can break the match of such a file, though not its behaviour.
 * **Macros and odd local blocks**, orders of declarations, inline twins of one function: chosen for register or frame layout. Examples: `LightManager::LightMeshUniform` (4DB2C0), `UAMovementCon::MoveToFacing` (57B9D0), `GumpDispatcher::RunModal` (5C4280), `UAMovementCon::ExecuteClimb` (57EF00).
-* **Compiler options.** Not all files were built alike. The user interface library (5C5000 to 5D5640) and two groups of file and stream functions need `/Oa`, "assume no aliasing"; about 160 files are marked so. A few need other options, and the flags are part of the source.
+* **Compiler options.** Not all files were built alike. The user interface library (5C5000 to 5D5640) and two groups of file and stream functions need `/Oa`, "assume no aliasing"; about 110 files are marked so. A few need other options, and the flags are part of the source.
 
 ### 8.2 Things that are written twice
 
@@ -505,7 +510,7 @@ This section is about the recovered source, not about the original. It compiles 
 * **Reads of values that were never set.** A new compiler gives other leftovers, or removes the test altogether. Those that matter in play: `SpellDeath::SpellDeath` (63DA70) (Death), `AutomaticDoorTimer::Run` (63CC30) (double doors), `PoisonCamCon::Load` (507DA0) (elapsed time), `SpellInferno::SpellInferno` (647350) (Inferno), `SpellSummonDeamon::SpellSummonDeamon` (649890) (Summon Daemon), `SpellFullHeal::SpellFullHeal` (64BCF0) (Full Heal after loading), `AI_WingedGargoyle::OnHit` (4A3450) (gargoyle flinch), `BookSavePicture::Draw` (41FA30) (picture of a saved game), `Spit_StartTurning` (6553D0) (spit), `WeaponTrail::EnableFadeOut` (4E7C90) (weapon trail), `UAMovementCon::StartClimbAnimation` (5836C0) and `UAMovementCon::StartJumpAnimation` (583870) (jump and climb). Others in rare or unused code: `CharacterFile_SaveGoldAndArrows` (555760), `ListBox::OnKey` (5D3030), `AI_Wolf::OnHit` (5BFCA0), `SpellManager::ConsumeScrollInUse` (5F0900), `Door_GetCurrentAngle` (63B360). Give each a fixed value.
 * **The poison edge must be repaired in a port.** `PoisonCamCon::Load` (507DA0) works most of the time only because the old C library accepts a write to a file opened for reading. Another library reports an error, and then *every* such saved game fails.
 * **Calls on a null object.** The old compiler calls a method of a null object without trouble as long as the method does not touch it, and a few functions test `this` for null. A modern compiler may delete such tests.
-* **Return values that nobody declared.** 28 functions are declared without a result, or with a shorter one, while a caller elsewhere uses the full register. It worked because the right value happened to be left in `eax`, for example in `EffectDef_Create`. A modern compiler leaves something else there, and the game crashes. Found by comparing all declarations with the definitions, then repaired in the modern build.
+* **Return values that nobody declared.** 28 functions are declared without a result, or with a shorter one, while a caller elsewhere uses the full register. It worked because the right value happened to be left in `eax`, for example in `EffectDef_Create` (512640). A modern compiler leaves something else there, and the game crashes. Found by comparing all declarations with the definitions, then repaired in the modern build.
 * **Arguments of two sizes.** `FadeOutItem_Start` (4B2A20) takes an `int`, but 23 callers declare a `short`. The old compiler filled the whole register all the same. With a modern one the special value -1 is not recognised, and dead creatures fade out wrongly. It is the only function where this matters.
 * **Arrays of objects with a virtual destructor.** The old compiler frees them through the table of the first object, others do not. Three places depend on it.
 * **Memory that is expected to be zero.** Loading a saved game reads fields that were never set. It works because Windows hands out empty memory at first.

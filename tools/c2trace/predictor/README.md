@@ -31,6 +31,6 @@ The highest key becomes the base register / the two-address destination.
 ## Declaration costs (symbol numbers per declaration before the function)
 typedef, extern variable, global, `struct S;` 1 each; function prototype 1 + params; empty struct or data-only struct 7;
 +1 per member function (+1 more if virtual); enum 1 + enumerators; #define, struct data members, name length 0.
-Each distinct #include'd header before the function +1, plus 1 on returning to the .cpp.
+Each distinct #include'd header before the function +1 (measured: nothing more on returning to the .cpp).
 
 model.py: the empirical unit-cost table and a no-compile probe set (`python3 model.py probe`, `python3 model.py units FILE [LINE]`).

@@ -137,7 +137,7 @@ Blackrock is the best armour by numbers and has no other effect. A shield adds a
 | Gauntlets of Fury | +5 melee damage |
 | Legs of Sentri | higher and longer jumps |
 | Arms of the Magi | mana costs a quarter, at least 1 (`SpellManager::SpendMana`, 5F0ED0) |
-| Chest of the Troll | 1 hit point every 10 seconds (`BreastplateOfRegeneration::Update`, 414220) |
+| Chest of the Troll | 1 hit point every 10 seconds (`BreastplateOfRegeneration::Run`, 414220) |
 | Swamp Boots | poisonous water does no harm |
 
 The Boots of Levitation (level 11) let the Avatar float, but only on maps 40 and 58. The Kiran Shield gives +5 largest mana while worn (`NpcRecord::ApplyEquipEffect` (4F42F0), `NpcRecord::RemoveEquipEffect` (4F4910)). [H]

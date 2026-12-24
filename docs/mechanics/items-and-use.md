@@ -65,7 +65,7 @@ A thing with no use handler can still be usable: if it has property 0x3E (a trig
 | 0x10 | loaded and active |
 | 0x200 | lies in an inventory |
 | 0x400 | temporary, vanishes when the area is unloaded |
-| 0x1000 | hidden, can be shown by Ethereal Sight |
+| 0x1000 | translucent; property 0x20 says how much. With 0xFF there it is invisible, and Ethereal Sight can show it (`Object_GetTranslucency` (54D1E0), `SpellEtherealSight::Run` (64CFC0)) |
 | 0x4000 | on, open or running (chest, lever, valve, torch) |
 | 0x8000 | locked, or a second state |
 | 0x10000 | an option, different for each class |
@@ -195,8 +195,8 @@ A sink fills the first empty flask or bucket within 64 units (`Usecode_UseSink` 
   refills it; the oil flask has an empty one (`Usecode_UseOilFlask` (623040)).
 * Two lights side by side do not make a place brighter than one; lights are averaged **[M]** *(from the notes, not read again)*.
 
-**Lights in the world.** Fire or lightning lights them, cold puts them out (`Usecode_DamageLight` (624CE0)). Only the torches 0x240 and 0x3B7 have a
-limit of 240 s; all others burn for ever (`Light_GetTypeInfo` (624D60)). Orders from scripts: 0 change, 1 off, 2 on, 4 flicker for
+**Lights in the world.** Fire or lightning lights them, cold puts them out (`Usecode_DamageLight` (624CE0)). The torches 0x240 and 0x3B7 have a
+limit of 240 s, and a lantern that has burned before (flag 0x20000) one of 600 s; all others burn for ever (`Light_GetTypeInfo` (624D60)). Orders from scripts: 0 change, 1 off, 2 on, 4 flicker for
 750 ms, 8 burned out, 16 new fuel (`Usecode_TriggerLight` (6247D0)).
 
 | Light | Radius (`Light_CreateForItem` (626780)) |
@@ -226,8 +226,8 @@ could even lock doors, but nothing starts it.
 * Using runs the thing's script first, then opens or closes it. The lid takes 500 ms (`UseContainerProcess::Run` (6589F0)).
 * Locked is flag 0x8000. Without the key you get a message.
 
-**Crates and barrels** (0x75A, 0x75C, 0x75E, 0x216, 0x217) break at any hit of slash, blunt, 0x4, 0x200 or lightning type, however weak; fire and cold do
-nothing. Fixed ones do not break. Up to seven pieces fly off (`Usecode_BreakContainer` (658BE0)).
+**Crates and barrels** (0x75A, 0x75C, 0x75E, 0x216, 0x217) break at any hit of slash, blunt, thrust, 0x200 or lightning type, however weak; pure fire, cold or
+magic does nothing. Fixed ones do not break. Up to seven pieces fly off (`Usecode_BreakContainer` (658BE0)).
 
 **Doors** (`Usecode_UseDoor` (63B8E0), `Usecode_TriggerDoor` (63BD30))
 

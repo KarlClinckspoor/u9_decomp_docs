@@ -83,23 +83,22 @@ At the start it also deletes the files `nonfixed.0` to `nonfixed.255` in the fol
 4. Start a waiting movie (`Movie_StartPending`, 585540).
 5. Draw one random number and throw it away. So the course of chance depends on how many frames were drawn.
 
-There is no fixed frame rate. A process called `GameTick` (`GameTick::Run`, 49CEF0) measures how long the last frame took and passes the time on. Many bugs of the game at high frame rates come from code that counts frames, or that cuts a small time to a whole number.
+There is no fixed frame rate. A process called `GameTick` (`GameTick::Run`, 49CEF0) measures how long the last frame took and passes the time on. In the same turn the physics moves, the map loader works, the windows are drawn into their pictures, and the areas around the Avatar are checked (`GameWindow::RunFrame`, 49F610). Many bugs of the game at high frame rates come from code that counts frames, or that cuts a small time to a whole number.
 
 `Game_UpdateWorld` works through a fixed list:
 
 | Order | Work |
 |---|---|
 | 1 | loader threads get their orders for this frame |
-| 2 | map: which chunks are needed, which can go |
-| 3 | travelers on highways, daily plans (`ActivityManager::Update`, 403CB0) |
-| 4 | text windows that belong to objects |
-| 5 | brains of the NPCs (`NpcManager::Update`, 4F72F0) |
-| 6 | control of the Avatar (5B0E10) |
-| 7 | sound (`SoundManager::Update`, 5351B0) |
-| 8 | ships and lifts, afterimages, ribbons behind weapons |
-| 9 | a waiting load or save |
-| 10 | view behind the Avatar (434390), weather (5B8BA0), lights (4D7850) |
-| 11 | the picture (`GameWindow::DrawFrame`, 4A09F0) |
+| 2 | travelers on highways, daily plans (`ActivityManager::Update`, 403CB0) |
+| 3 | text windows that belong to objects |
+| 4 | brains of the NPCs, then afterimages (`NpcManager::Update`, 4F72F0) |
+| 5 | control of the Avatar (5B0E10) |
+| 6 | sound (`SoundManager::Update`, 5351B0) |
+| 7 | ships and lifts (4EA990), flashes on things that come into sight (4B6F70) |
+| 8 | a waiting load or save |
+| 9 | view behind the Avatar and the chunks it needs (`AvatarView_Update`, 434390), weather (5B8BA0), lights (4D7850) |
+| 10 | the picture (`GameWindow::DrawFrame`, 4A09F0) |
 
 ### Clocks
 
@@ -248,7 +247,7 @@ English is the default. French and German have their own files and their own spe
 
 `start.dat` remembers the last slot. Slot 0 is "New game": the program makes it itself.
 
-The world part (`SaveGame::SaveWorld`, 51EC10) contains, in this order: 1024 story flags of one byte each, 512 NPC records, the Avatar's place, clocks, maps, **all running processes**, the list of loaded chunks, NPC brains, interface, lights, weather, spells, physics, ships and lifts, travelers, journal and sound.
+The world part (`SaveGame::SaveWorld`, 51EC10) contains, in this order: two version numbers, 1024 story flags of one byte each, 512 NPC records, the Avatar's place and armor, clocks, maps, the camera, **all running processes**, the list of loaded chunks, tables of the NPCs, interface, lights, weather, spells, physics, ships and lifts, travelers, NPC brains, the last page read in each book, and the music.
 
 Because all processes are saved, the game continues in the middle of a sword stroke. The loader (`SaveGame::LoadWorld`, 51EFA0) reads a type number, makes an empty object of that class, and lets it read its own data. At the end each process is called once more so that it can find its partners.
 
@@ -315,7 +314,7 @@ An NPC consists of four layers:
 
 A model (`Appearance`) is a tree of parts (`ElementInstance`). Each part has a name such as HEAD, a mesh for each level of detail and a rotation. There is no skin that bends over joints: a body is made of stiff pieces.
 
-An animation in `anim.flx` has frames per second, a track for each bone and a list of events with their times. A key holds rotation, position and scale. Only rotations are used, except for the root of the body. Scale is stored but ignored (55D750).
+An animation in `anim.flx` has frames per second, a track for each bone and a list of events with their times. A key holds rotation, position and scale. Only rotations are used, except for the root and the hips, which also take the position (`UAAnimCon::PoseBones`, 55A8B0). Scale is stored but ignored (`Animation::GetBonePose`, 557270).
 
 The controller `UAAnimCon` plays on two halves of the body at once. Two lists of bones divide it, so the legs can walk while the arms strike. For each half there is a present and an incoming animation, and the two are blended (`UAAnimCon::UpdateTracks`, 559CA0). When an animation ends and nothing follows, an idle animation takes over. Loaded animations stay in a cache that starts with 256 places (`AnimationCache::Get`, 410E10).
 
@@ -383,7 +382,7 @@ The two DirectX classes are nearly line by line copies. DirectX 7 has one real g
 
 **Texture memory with DirectX.** 15 tables stand for 15 ages. A texture that is used moves to the first table. At the end of a frame all tables move on by one, and the last is emptied. So a texture not seen for 15 frames goes out. Its memory is not freed but kept in a spare list for the next texture of the same size, because making new ones was slow (5AA800).
 
-**Texture memory with Glide.** Here the game must manage the memory of the card itself. It divides it into 14 classes of size, and never lets a block cross a border of 2 MB. Busy classes take room from quiet ones (5AB9E0, 5ACC70). An unused function tests the whole structure in 16 ways, so it was probably hard to get right [L].
+**Texture memory with Glide.** Here the game must manage the memory of the card itself. It divides it into 14 classes of size, and never lets a block cross a border of 2 MB. Busy classes take room from quiet ones (5AB9E0, 5ACC70). An unused function tests the whole structure and knows 18 different faults (5AD320), so it was probably hard to get right [L].
 
 **Lost screen.** When you switch to another program, the renderer goes to sleep: all is released, and every call returns at once. When you return it is built again.
 
@@ -443,7 +442,7 @@ If a map script starts a talk, it can name the step to begin with: 2 when the Av
 
 What the game remembers are the story flags, one byte each. Names for 480 of them are still in the program. Trigger scripts can only reach flags below 512; the higher ones mostly note that a text was already written into the journal. The names also show old plans; see [UNUSED.md](UNUSED.md#traces-in-the-data).
 
-The camera of a talk is chosen by chance. If the same person goes on, the shot is mostly kept. Else it is a view of both, a close view, or a slow pan or zoom. If something stands in the way, the other side is tried (61D210, 61CD80).
+The camera of a talk is chosen by chance. If the same person goes on, the shot is mostly kept. Else it is a view of both, a close view, or a slow pan or zoom. If something stands in the way, a near place 30 degrees to one side is tried, then to the other side, then the opposite one (61D210, 61CD80).
 
 Speech comes in one of three forms: plain samples, EA-XA (15 bytes become 28 samples), or MicroTalk (432 samples per frame, for the voice only). The mouth moves while the sound plays, but it does not follow the sound (`LipMonitorProcess`, 619330).
 

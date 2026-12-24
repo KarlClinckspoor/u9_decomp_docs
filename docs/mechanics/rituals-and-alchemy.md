@@ -196,8 +196,10 @@ A potion is a one-time item. Drinking it leaves an empty flask (0x31E), serpent 
   of the health you have then, as magic damage (`SerpVenomEffect::~SerpVenomEffect` (6386F0)). Story flag 483 is set
   meanwhile, so people in the world can react to it **[M]**. **[H]** for the rest.
 * **White** is of little use: see Infernal Armor in [spells.md](spells.md#circle-2).
-* **Two purple potions** in a row are worse than one. The first is made longer, but the second, no longer needed, ends and
-  takes the protection away with it (`InvulnerabilityProcess::InvulnerabilityProcess` (63AD90)). **[H]**
+* **Two purple potions** in a row can be worse than one. The first is made longer, but the second, no longer needed, ends and
+  takes the protection away with it (`InvulnerabilityProcess::InvulnerabilityProcess` (63AD90)). The first gives it back in its next
+  step, but only if no other state flag is set on you, for example poisoned, invisible or charmed
+  (`InvulnerabilityProcess::Run` (63AF60)). So it matters only then. **[M]**
 
 **Poison** is a stock of points. Every 8 s one point is used up and does 1 damage, so poison of strength 10 costs 10 health in 80 s,
 unless it is cured. New poison is added to the old, but never above the present health. Armor does not help. The time
@@ -242,7 +244,7 @@ Each virtue has a shrine, a **glyph** (the rune from the column) and a **sigil**
 (`Usecode_TouchTriggerArea` (632C40)). One of them alone runs script 3 of the area, both together script 2. The script starts
 the scene (`ShrineCleansing_Start` (630EC0), `ShrineCleansing::Run` (62FF00)). Taking a thing away again undoes its half. **[H]**
 
-**The reward** (the shrine conversations, for example `ShrineCompassion` at 6E74D0) **[H]**
+**The reward** (the shrine conversations, for example `ShrineCompassionConversationProcess::Run` (6E74D0)) **[H]**
 
 * +10 maximum mana and +10 maximum health, and
 * one more point of Strength, Dexterity or Intelligence, as you choose. No attribute goes above 3. If all three are at 3 you get
