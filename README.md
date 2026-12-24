@@ -6,7 +6,7 @@
 
 ![Matched functions over time, and the share of the game code matched from C++](docs/img/progress.svg)
 
-## Where it stands (23 December 2026)
+## Where it stands (24 December 2026)
 
 | Part of the program | Bytes | Matched |
 |---|---:|---:|
@@ -21,7 +21,7 @@ One function of more than 10,000 is still open: 369 bytes, with 3 of its 114 ins
 ![Map of all functions: one tile per function, coloured by category](docs/img/functions.svg)
 
 **What "matched" means.** Every function is compiled with the 1997 compiler and compared with the original, byte by byte. Addresses of other functions and of data are checked against a list of names, because our program is not laid out like the original. So this is a proof
-for each function, not a complete rebuilt `u9.exe`. The C++ and C run-time libraries are not part of the goal. A match also doesn't prove that the source looks like the authors' source: names are ours, and a few functions need odd-looking code that nobody would write on
+for each function, not a complete rebuilt `u9.exe`. The C++ and C run-time libraries are not part of the goal. A match also doesn't prove that the source looks like the authors' source: most names are ours, and a few functions need odd-looking code that nobody would write on
 purpose.
 
 **Which version.** The target is the unofficial patch 1.19f from January 2000. The program GOG sells today is that version plus about ten later edits, which are kept as a separate variant.
@@ -34,9 +34,12 @@ purpose.
 | [Lessons](docs/LESSONS.md) | what another decompilation project can use: method, checks, working with AI, cost |
 | [The compiler](docs/COMPILER.md) | how Visual C++ 5 turns C++ into machine code, sorted by what you see when it doesn't match |
 | [The tools](docs/TOOLING.md) | the way from the program to a checked match, and what each script does |
-| [Game mechanics](docs/mechanics/README.md) | how magic, creature AI and movement work, with numbers |
+| [Game mechanics](docs/mechanics/README.md) | twelve pages: combat, the Avatar's growth, spells, rituals, items, prices, quests (spoilers), creature AI, loot, daily life, movement, the world |
+| [The engine](docs/ENGINE.md) | how the program is built: its parts and the technology behind them |
+| [Unused code](docs/UNUSED.md) | what lies in the program but is never used |
+| [Code review](docs/CODE_REVIEW.md) | bugs and fragile spots of the original program, sorted by how serious they are |
 | [Research notes](docs/EXE-RESEARCH.md) | combat tables, dialogue files, fonts, trigger scripts |
-| [data/functions.tsv](data/functions.tsv) | every function: address, size, our name, class, kind |
+| [data/functions.tsv](data/functions.tsv) | every function: address, size, our name, class, kind, how sure we are of the name (H high, M medium, L low), and one line on what it does |
 
 ## How it was done
 

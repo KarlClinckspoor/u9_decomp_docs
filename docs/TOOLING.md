@@ -120,6 +120,20 @@ Some functions are long but regular: they fill a table, save a list of fields, o
 
 A generated source is checked like any other. Generators that contain pieces of reconstructed game code are described here but **not published**.
 
+## `naming/`: names for functions and classes
+
+The names were proposed by AI workers who read the finished source, and then written into it by script.
+
+| Tool | What it does |
+|---|---|
+| `mkdb.py`, `mklanes.py`, `view.py` | Collect what is known about each function, cut the work into groups, show one function with its callers and texts |
+| `check.py`, `harmonize.py`, `mknames.py` | Check the proposals, make them agree with each other, write one table |
+| `apply.py` | Writes the names into source, headers and the list of names. It resolves clashes: base and derived class, variables with the same name, two functions with one linker symbol |
+| `virt.py`, `rounds.sh`, `trial.py` | Give virtual functions their names, class by class, with a trial build each time |
+| `symcheck.py` | Compares the names in the source with the list of names |
+
+Some of the virtual functions were finished by hand, so these scripts can't repeat the whole step.
+
 ## `versions/`
 
 `versions.py` keeps the known versions of the program apart. The comparison target is the unofficial patch 1.19f. The program sold today differs from it by about ten later edits. The script stores such a version as a list of edits, can apply them to your own copy, and checks the result with a checksum. The edit lists and the programs are not part of this repository.

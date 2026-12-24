@@ -1,65 +1,46 @@
 # Ultima IX game mechanics
 
 How Ultima IX: Ascension works, read out of the GOG `u9.exe` (4,593,152 bytes, SHA-256 `83915175...`) and cross-checked
-against the game data. These documents describe; they do not contain decompiled code. The audited low-level findings
-(file formats of the exe tables, combat tables, dialogue files) are in [`../EXE-RESEARCH.md`](../EXE-RESEARCH.md); these
-documents build on it and do not repeat it.
+against the game data. These documents describe; they do not contain decompiled code. How the program itself is built is in
+[`../ENGINE.md`](../ENGINE.md), what lies unused in it in [`../UNUSED.md`](../UNUSED.md). The low-level findings
+(file formats, combat tables, dialogue files) are in [`../EXE-RESEARCH.md`](../EXE-RESEARCH.md).
 
 ## Documents
 
-| file | what it covers |
+| File | What it covers |
 |---|---|
-| [spells.md](spells.md) | The magic system: all 47 table entries (number, name, mantra, circle, cost, damage, drain, class), how a spell is defined and cast, the spell classes and their virtual methods, damage and resistance, how the Avatar learns and casts (spellbook, Bind ritual, scrolls, wands, potions), how creatures cast, and what is data versus code |
-| [enemy-ai.md](enemy-ai.md) | Creature and NPC AI: kind to AI class for all 64 kinds, the class hierarchy and `AI_Base` methods, perception ranges, target choice, wandering, attack choice, spell use, the dragon, winged gargoyle, Slasher Demon, Zhah and Liche attacks, and what can be changed through NPC.FLX and object properties |
+| [combat.md](combat.md) | A fight from start to end: choice of target, attack modes, when a blow counts, blocking, the damage formula, bows, poison, death |
+| [avatar-progression.md](avatar-progression.md) | The Avatar's growth: attributes, health and mana, skills and trainers, armour, recovery, breath, the start character file |
+| [spells.md](spells.md) | The magic system: every spell with number, circle, cost and damage, how spells are cast, damage and resistance, how creatures cast |
+| [rituals-and-alchemy.md](rituals-and-alchemy.md) | Reagents, binding spells, the nine rituals, potions and the alchemy lab, shrines, moongates, fountains |
+| [items-and-use.md](items-and-use.md) | What things do when used: carrying, trade, food, light, containers, doors and keys, levers, traps; the table of all object properties |
+| [economy.md](economy.md) | Gold and its limit, all shops with goods and prices, what traders pay, donations and tolls, what can be earned |
+| [quests-and-characters.md](quests-and-characters.md) | **Spoilers.** Story flags, the eight virtue quests, the story line, Raven's ship, goodness, the endings, a table of all characters |
+| [enemy-ai.md](enemy-ai.md) | Creatures and people as opponents: what they notice, whom they attack, how each kind fights |
+| [loot-and-spawning.md](loot-and-spawning.md) | What creatures leave behind, monster generators, areas that fill themselves, things that grow back |
+| [npc-schedules.md](npc-schedules.md) | Daily life: the schedule file, travel between places, what people do with their time |
+| [npc-movement.md](npc-movement.md) | How bodies move and find their way: steps, climbing, swimming, path search, the road network |
+| [world.md](world.md) | Clock, day and night, moons, weather, water, falling, platforms, the ship, sleep, changing maps |
 
 ## Conventions
 
-* **Addresses** are virtual addresses as the game sees them, in hexadecimal. A function is written as
-  `Name_ADDRESS` when the decompile has a name (for example `Spell_BuildTable_005ECE90`), as `Class::vfNNN_ADDRESS` for a
-  virtual method (`NNN` is the byte offset of the slot in the vtable, so `vf150` is slot 0x150), and as `FUN_xxxxxxxx`
-  when the decompile has no name. Data addresses are written as plain VAs (`0x78F640`). Object offsets such as "+0x54"
-  are byte offsets inside the structure named in the sentence (an NPC record, an AI object, a spell object).
-* **NPC record** means one 316-byte record of `runtime/NPC.FLX`, record 0 (see `EXE-RESEARCH.md`); "record +0x54" is
-  byte 0x54 of it. **Kind** is the u32 at record +0x44.
-* **Numbers**: `0x` prefix for hex; times are milliseconds unless the text says seconds; `random(a, b)` is the uniform
-  integer from a to b (`Random_Range_005E88A0`, as in `EXE-RESEARCH.md`); "radius" is in world units as used by the maps.
-* **Confidence tags:** **[H]** the statement was read directly in code or data at the address given; **[M]** it was read,
-  but the meaning is an inference from context (names, how values are used); **[L]** a guess. In running text,
-  *(unsure)* means the statement is plausible but not read, and *(inference)* means it follows from other facts that
-  were read. Anything with no tag in a bullet that names its function is a direct reading.
-* **Sources.** The decompile is a private working tree (`analysis/u9exe`, not in the repository). Cross-checks use the game
-  data under `gamedata/` (`runtime/NPC.FLX`, `static/misctext.flx`, `static/TYPENAME.FLX`). The statements about spell
-  names, circle headings and ritual text come from `misctext.flx`.
-* **What was not done.** No claim here was verified by running the game. A reviewer should treat every **[M]**, **[L]**
-  and *(unsure)* as open.
+* **Names.** A function is written `Class::Name` or `Name`, followed by its address: `SpellManager::CastSpell` (5ED950). Most names are ours,
+  chosen from what the code does. A few come from texts inside the program.
+* **Addresses** are virtual addresses as the program sees them, in hexadecimal, sometimes with `0x` in front. Offsets such as "+0x54" are bytes inside the
+  structure named in the sentence.
+* **NPC record** means one record of 316 bytes for a person or creature; record 0 is the Avatar's. **Kind** is the number at +0x44 of it, which decides the behavior.
+* **Type** is the number of a kind of object, **property** a numbered value attached to one object, **story flag** a number the game remembers for the
+  story ([explained here](quests-and-characters.md#2-story-flags-and-where-they-live)).
+* **random(a, b)** is a whole number from a to b, all about equally likely (`Random_Range` (5E88A0)). Once in 32,768 calls it gives b + 1.
+* **Units.** Times are real time unless the text says game time. One minute of game time is 9000 clock units, which is 9 seconds. 128 world units are one terrain tile.
+* **Confidence.** **[H]** read directly in code or data at the address given; **[M]** read, but the meaning is inferred; **[L]** a guess. A statement that names its function
+  and has no tag is a direct reading. *(unsure)* and *(inference)* mark single statements in some documents.
+* **What was not done.** Nothing here was tried in the running game. Treat every **[M]** and **[L]** as open.
 
-## Further mechanics documents worth writing
+## Still worth writing
 
-What the decompile already shows for each, in one line.
-
-1. **combat.md** (hit rolls and the animation-event model): damage comes from tables and a few functions that are already
-   audited (`EXE-RESEARCH.md`); still open is the hit-sphere test and blocking (`Combat_WeaponHit_004F9BE0`,
-   `FUN_004F9FD0`, the humanoid controller `Class_007483E8::vf1BC_004B9520`), arrow flight, and the Avatar's attack
-   modes in `Class_00741CA8`.
-2. **npc-schedules.md** (activities and daily life): about 22 `Activity...` classes under `ActivityBase`, about 24
-   `MasterActivity...` coordinators, property 0x44 "Default Activity", and the global highway manager that moves
-   NPCs between towns. The activities aren't read yet; how NPCs find their way (the per-move A* search, the highway
-   network in `static/highway.dat`, scripted marker routes) is in [npc-movement.md](npc-movement.md).
-3. **rituals.md** (the nine rituals): spells 37-45 have no costs; `BindRitual` (vtable 0x65DE90, reagent bits, pentagram
-   object type 0xB60, typed incantation), the Moongate ritual (orb in a circle of stones), Sanctify, Restoration and
-   Armageddon each have their own process or conversation script; the circle gate `FUN_004F4240` counts eight global flags.
-4. **effects-and-particles.md**: `Effect_Factory_0060CBE0` (32 KB switch, ids 1-0x24 follow the spells, 0x3E9-0x3F2 are
-   creature effects), `FUN_005F5CB0` (45 KB), the effect classes `Class_007550C0` ... `Class_00755878`, and the fog and weather
-   calls that Fog, Frost Storm and Searing Rain make on the renderer.
-5. **items-and-use.md**: item type classes (0x1592 scroll, 0x1593 enchantment) and the usecode-style classes
-   (`DrinkPotionProcess`, `UseValveProcess`, `FloatingItemProcess`, `HangingItem`), equipping (`Npc_Equip_004F0530`,
-   properties 0x70 and 0x74), breakable items (property 0x10, `Item_GetBreakableHP_00623B60`) and the item property table.
-6. **avatar-progression.md**: the Avatar's NPC record (mana 10 at the start, a byte at +0x25, a known-spell mask at +0x118,
-   the armour-level array `AvatarArmourLevels_00837EF0` that triggers the Arms of the Magi mana discount), the eight
-   virtue-quest flags that free circles, regeneration properties 0x54 and 0x55, and the shrine and meditation code.
-7. **conversation-engine.md**: about 246 `...ConversationProcess` classes (state machines) that also grant spells
-   (`FUN_004F3740`), give items and set global flags; `EXE-RESEARCH.md` covers only the text files.
-8. **save-format.md**: how processes are saved (`Spell::vf008_005F23B0` version 4, `AI_Base::vf0DC_0043C440` version 5, the
-   512 NPC records and the TYPES table), which fields are rebuilt on load, and what a mod can change safely.
-9. **world-time-and-weather.md**: the game clock (`DAT_0083D39C` versus the frame time `DAT_0083D3A0`, used by Time Stop),
-   the Day spell, fog and storm spells, and the global flag table `DAT_01333E64` (`FUN_006159D0`) that scripts and spells share.
+1. **Effects and particles**: the large switch that builds the effects of spells and creatures, and the particle classes. A first overview is in
+   [`../ENGINE.md`](../ENGINE.md#16-particle-effects).
+2. **The conversation engine**: how a talk is played (voice, gestures, camera, choices). The outline is in [`../ENGINE.md`](../ENGINE.md#18-conversations-and-speech); what the
+   people do with it is in [quests-and-characters.md](quests-and-characters.md).
+3. **The dungeons one by one**: which map number is which place, and what the scripts of each puzzle do. So far only the scripts that touch the story were read.
