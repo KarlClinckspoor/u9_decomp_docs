@@ -79,7 +79,7 @@ Some of these are not what one would expect: [H]
 * **Mode 1 of a staff ignores the staff.** It is a kick with fixed damage 1 to 8 (natural attack 13), whatever staff is held. The effects of a magic staff do not work with it. (`AI_Humanoid::OnAnimEvent`, 4BAD10)
 * **Two-handed axes and hammers thrust.** Every two-handed attack counts as thrust, also that of the Warhammer.
 
-**Bare hands** depend only on strength: punch 2, 4, 6, 8 for strength 0 to 3; kick 3, 6, 9, 12; headbutt 4, 8, 12, 16. `NpcManager::ApplyNaturalDamage` (4F82F0) [H]
+**Bare hands** depend only on strength, and it counts twice: once in the base damage (punch 2, 4, 6, 8 for strength 0 to 3; kick 3, 6, 9, 12; headbutt 4, 8, 12, 16) and again as the bonus of section 5 (0, 2, 4, 8). Before armour that makes punch 2, 6, 10, 16; kick 3, 8, 13, 20; headbutt 4, 10, 16, 24. `NpcManager::ApplyNaturalDamage` (4F82F0) [H]
 
 **Holding a swing.** While the attack button stays down, the swing stops at its highest point (`AI_Avatar::OnAnimLoop`, 416B40). The option `AttackHoldDuration` sets the limit; the shipped file has 2000 ms. The swing can also be taken back, which plays the animation backwards (`AI_Avatar::RetractAttack`, 417880). Holding it adds no damage. [H]
 
@@ -161,7 +161,7 @@ The other functions differ as follows. [H]
 
 | | Weapon | Natural | Arrow | Surroundings |
 |---|---|---|---|---|
-| Strength of the Avatar | yes | in the fist damage | no | no |
+| Strength of the Avatar | yes | yes, and also in the base damage of bare hands | no | no |
 | Serpent venom × 1.1 | yes | yes | no | no |
 | Block | yes | some rows | no | no |
 | Multiplier and armour | yes | yes | yes | only if the source asks for it |

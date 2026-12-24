@@ -39,6 +39,7 @@ purpose.
 | [The engine](docs/ENGINE.md) | how the program is built: its parts and the technology behind them |
 | [Unused code](docs/UNUSED.md) | what lies in the program but is never used |
 | [Code review](docs/CODE_REVIEW.md) | bugs and fragile spots of the original program, sorted by how serious they are |
+| [Linux port](docs/LINUX_PORT.md) | what ties the game to Windows, and how it runs on Linux without Wine. The port itself (`port/`) is not in this repository |
 | [Research notes](docs/EXE-RESEARCH.md) | combat tables, dialogue files, fonts, trigger scripts |
 | [data/source_tree.txt](data/source_tree.txt) | the names of all source files, as a tree |
 | [data/functions.tsv](data/functions.tsv) | every function: address, size, our name, class, kind, how sure we are of the name (H high, M medium, L low), and one line on what it does |

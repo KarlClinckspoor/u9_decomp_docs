@@ -37,7 +37,7 @@ While the functions were named, notes were written about everything that looked 
 
 ## 4. Summary
 
-2 critical, 15 high, 61 medium and 78 low findings. Nine claims did not hold as written ([section 7](#7-checked-and-dropped)).
+2 critical, 15 high, 61 medium and 80 low findings. Nine claims did not hold as written ([section 7](#7-checked-and-dropped)).
 
 | Id | Severity | Where | What | Confidence |
 |---|---|---|---|---|
@@ -428,6 +428,8 @@ One line each. ✓ = checked again for this review.
 | UR-154 | `BeeLinePathFind::Save` (4B4220), `BeeLinePathFind::Load` (4B4400), `WaitToHurl::Save` (4B37D0) | ✓ | save and load do not fit together; no shipped way creates these processes |
 | UR-155 | `UseKeyProcess::Run` (63D2E0) |  | locking one half of a double door unlocks the other |
 | UR-156 | `UAAnimCon::Attach` (558020) |  | a test with two limits exchanged can never be true |
+| UR-157 | `Game_RecenterView` (49C990), `ConversationProcess::LeaveConversationMode` (61DBE0) | ✓ | closing the program during a conversation crashes: the interface is deleted before the conversation, which then still uses it. Seen in the running original |
+| UR-158 | `Combat_GetKnockbackAnim` (414390) and the table of hit reactions |  | only 28 of the 32 rows are searched; the four for a light in the hand are never used |
 
 ## 6. Systematic causes
 
@@ -503,6 +505,10 @@ This section is about the recovered source, not about the original. It compiles 
 * **Reads of values that were never set.** A new compiler gives other leftovers, or removes the test altogether. Those that matter in play: `SpellDeath::SpellDeath` (63DA70) (Death), `AutomaticDoorTimer::Run` (63CC30) (double doors), `PoisonCamCon::Load` (507DA0) (elapsed time), `SpellInferno::SpellInferno` (647350) (Inferno), `SpellSummonDeamon::SpellSummonDeamon` (649890) (Summon Daemon), `SpellFullHeal::SpellFullHeal` (64BCF0) (Full Heal after loading), `AI_WingedGargoyle::OnHit` (4A3450) (gargoyle flinch), `BookSavePicture::Draw` (41FA30) (picture of a saved game), `Spit_StartTurning` (6553D0) (spit), `WeaponTrail::EnableFadeOut` (4E7C90) (weapon trail), `UAMovementCon::StartClimbAnimation` (5836C0) and `UAMovementCon::StartJumpAnimation` (583870) (jump and climb). Others in rare or unused code: `CharacterFile_SaveGoldAndArrows` (555760), `ListBox::OnKey` (5D3030), `AI_Wolf::OnHit` (5BFCA0), `SpellManager::ConsumeScrollInUse` (5F0900), `Door_GetCurrentAngle` (63B360). Give each a fixed value.
 * **The poison edge must be repaired in a port.** `PoisonCamCon::Load` (507DA0) works most of the time only because the old C library accepts a write to a file opened for reading. Another library reports an error, and then *every* such saved game fails.
 * **Calls on a null object.** The old compiler calls a method of a null object without trouble as long as the method does not touch it, and a few functions test `this` for null. A modern compiler may delete such tests.
+* **Return values that nobody declared.** 28 functions are declared without a result, or with a shorter one, while a caller elsewhere uses the full register. It worked because the right value happened to be left in `eax`, for example in `EffectDef_Create`. A modern compiler leaves something else there, and the game crashes. Found by comparing all declarations with the definitions, then repaired in the modern build.
+* **Arguments of two sizes.** `FadeOutItem_Start` (4B2A20) takes an `int`, but 23 callers declare a `short`. The old compiler filled the whole register all the same. With a modern one the special value -1 is not recognised, and dead creatures fade out wrongly. It is the only function where this matters.
+* **Arrays of objects with a virtual destructor.** The old compiler frees them through the table of the first object, others do not. Three places depend on it.
+* **Memory that is expected to be zero.** Loading a saved game reads fields that were never set. It works because Windows hands out empty memory at first.
 * **Memory layout is part of the file format.** Objects, creature records and processes are written as blocks of memory: 32-bit pointers and `long`, the packing of Visual C++ 5, bit fields from the lowest bit. Handles and pointers are also stored in integers. A 64-bit build needs explicit read and write functions.
 * **Table neighbours.** Where an index leaves its table, the original reads a certain neighbour. A new linker places another one there. See the entries on limits in [5.4](#54-low).
 * **Order of evaluation.** Several arguments of one call draw random numbers or change counters. The order is that of Visual C++ 5; the standard does not fix it. Two builds then give different random sequences.
