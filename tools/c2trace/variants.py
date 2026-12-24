@@ -1,7 +1,7 @@
 """variants.py BASE.cpp HEX  : read w/V_*.cpp? -> compile each given file with trace; print picks for named LR count and a diff count vs the original."""
 import sys,re,subprocess,difflib
 import ctrace as t, capstone
-sys.path.insert(0,t.H+'/../match'); import mcheck
+sys.path.insert(0,t.H+'/..'); import mcheck
 import os
 # review Dec 15 T1: compare addresses as ORIGINAL addresses instead of masking them all. Candidate relocations become
 # markers that map (via manifest + extra .tsv rows) to the original VA of their symbol; the original keeps its literal
@@ -16,7 +16,7 @@ def add_rows(paths):
         if q and os.path.exists(q) and q not in EXTRA: EXTRA.append(q); _R.clear()
 def _rows():
     if not _R:
-        man='manifest.tsv' if os.path.exists('manifest.tsv') else t.H+'/../match/manifest.tsv'
+        man='manifest.tsv' if os.path.exists('manifest.tsv') else t.H+'/../../config/manifest.tsv'
         s2v={}; ent=[]
         for f in EXTRA+[man]:
             for l in open(f,errors='replace'):

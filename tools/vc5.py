@@ -11,20 +11,14 @@ ensure_wineserver() starts one persistent server with its output sent to
 import tempfile
 import os, subprocess, shutil, hashlib, re
 
-ROOT = os.path.dirname(os.path.abspath(__file__))
-U9 = os.path.dirname(ROOT)
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+U9 = ROOT
 TC = os.path.join(U9, "toolchain")
 CL = os.path.join(TC, "msvc5-sp3", "BIN", "CL.EXE")
 LINK = os.path.join(TC, "vc5link", "link.exe")
 ORIG_EXE = os.path.join(U9, "u9.exe")
 
 BASE_FLAGS = ["/O2", "/GX"]
-# Per-TU flag heterogeneity in the GOG rebuild (LESSONS: /Og- avatar cluster).
-# Appended after BASE_FLAGS. Keyed by source basename.
-PER_FILE_FLAGS = {
-    "avatar_npc.cpp": ["/Og-"],
-    "avatar_vf.cpp": ["/Og-"],
-}
 
 ENV = dict(os.environ,
            WINEPREFIX=os.path.join(TC, "wineprefix"),
@@ -75,6 +69,12 @@ def run(cmd, extra_env=None, cwd=ROOT):
                           stdin=subprocess.DEVNULL)
 
 
+def sources():
+    """every C++ file of the program (src/**) and the placeholder files (stubs/), sorted by file name: the order of linking"""
+    import glob
+    return sorted(glob.glob(os.path.join(ROOT, "src", "**", "*.cpp"), recursive=True) + glob.glob(os.path.join(ROOT, "stubs", "*.cpp")), key=os.path.basename)
+
+
 def _marker_flags(src):
     """Flags from a '// vc5flags: /Od ...' line in the first 5 lines of src."""
     try:
@@ -90,8 +90,7 @@ def _marker_flags(src):
 
 
 def flags_for(src, extra=None):
-    return (BASE_FLAGS + PER_FILE_FLAGS.get(os.path.basename(src), []) +
-            _marker_flags(src) + list(extra or []))
+    return (BASE_FLAGS + _marker_flags(src) + list(extra or []))
 
 
 def compile_one(src, obj, extra_flags=None, include="include", cwd=ROOT):
@@ -100,7 +99,7 @@ def compile_one(src, obj, extra_flags=None, include="include", cwd=ROOT):
                ["/I" + include, src, "/Fo" + obj], cwd=cwd)
 
 
-ABS_OBJ = os.path.join(ROOT, "obj", "_abssyms.obj")
+ABS_OBJ = os.path.join(ROOT, 'build', 'obj', "_abssyms.obj")
 # CRT absolute symbols (value, not address). /GX frames read the SEH chain head as
 # `mov eax,fs:__except_list`; the CRT defines it `equ 0`. A C variable would give a
 # real address, so it is emitted here as an IMAGE_SYM_ABSOLUTE symbol instead.
@@ -127,7 +126,7 @@ def _write_abs_obj(path):
             f.write(blob)
 
 
-CODE_OBJ = os.path.join(ROOT, "obj", "_crtcode.obj")
+CODE_OBJ = os.path.join(ROOT, 'build', 'obj', "_crtcode.obj")
 # Compiler-generated CRT helpers that VC5 calls by name but that our /nodefaultlib link lacks
 # (the VC5 linker rejects /alternatename). Each is a bare `ret N` here; a stub row maps the
 # name to the original CRT address, so mcheck compares calls to it like any mapped callee.

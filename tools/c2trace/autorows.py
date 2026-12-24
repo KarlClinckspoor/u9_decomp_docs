@@ -34,7 +34,7 @@ def decode(code):
 def at(m, o): return m.get(o) if m.get(o) == m.get(o + 3) else None
 
 def known_starts():
-    s = set(); f = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'index', 'functions.tsv')
+    s = set(); f = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'config', 'functions.tsv')
     for p in (f, 'manifest.tsv'):
         if os.path.exists(p):
             for l in open(p): s |= {int(c, 16) for c in l.rstrip('\n').split('\t')[:4] if re.fullmatch(r'(0x)?00[0-9A-Fa-f]{6}', c)}

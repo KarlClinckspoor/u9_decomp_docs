@@ -9,7 +9,7 @@ For registers (priorities) use ctrace.py, for instruction order sched/sched.py, 
 import sys,os,re,struct,subprocess
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import ctrace as t,rowpick as R
-D=t.H+'/passes'; EXE=D+'/passes.exe'; w=lambda p:'Z:'+os.path.abspath(p).replace('/','\\'); SP=t.H+'/../toolchain/msvc5-sp3'
+D=t.H+'/passes'; EXE=D+'/passes.exe'; w=lambda p:'Z:'+os.path.abspath(p).replace('/','\\'); SP=t.H+'/../../toolchain/msvc5-sp3'
 LAY='421e3e 421e45 421e4c 421e53 421e5f 45347b 453496 4534a4 4534b4 4534c2 4534c9 4534d7 4534ea 4534f8 453506 453514 453522 453530 453537 453558 453566 453574 453582 453599 4535a7 4535b5 4535dc 4535ea 4535f8 4535ff 45360d 45362c 45363a 453648 453663 453680 453687 45369d 4536ab 4536cc 4536da 4536e8 4536f6 4536fd 453714'
 BPS={'merge':'42d2aa 446590 4465d6 44665c 4363c0 436472 432f03','layout':LAY,'slots':'43f93b 440cbd 440d4f 440dfa 43fcc6 43f9f1',
      'numbers':'40ebee 40ece7 417300 41b8fb','split':'42b701 42b620 42b6ad 435e2a 435c37 416fe7 4171fd 41b8fb 417300 42a90e 435f38'}
@@ -35,7 +35,7 @@ def log(src,what,verbose=False):
     P=t.H+'/w/ps_%d'%os.getpid(); cwd=os.getcwd()
     t.vc5.ENV['C2BPS']=','.join(sorted(set(BPS[what].split())|{'414a64'})); t.vc5.ENV['C2REAL']=w(SP+'/BIN/C2.EXE')
     if verbose: t.vc5.ENV['C2V']='1'
-    inc=[x for x in ('include',t.H+'/../match/include') if os.path.isdir(x)]
+    inc=[x for x in ('include',t.H+'/../../include') if os.path.isdir(x)]
     try:
         r=t.cc(w(src),w(P+'.obj'),R.flags(src)+['/B2'+w(EXE)]+['/I'+w(x) for x in inc],cl=t.vc5.CL,log=w(P+'.log'),cwd=cwd)
         if r.returncode or not os.path.exists(P+'.log'): sys.exit('compile failed:\n'+(r.stdout+r.stderr)[-900:])

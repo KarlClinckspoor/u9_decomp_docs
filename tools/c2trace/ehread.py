@@ -7,7 +7,7 @@ import ctrace as t,variants as V
 import capstone,mcheck
 MD=capstone.Cs(capstone.CS_ARCH_X86,capstone.CS_MODE_32); SEC=mcheck.sections(mcheck.ORIG); MAGIC=0x19930520
 NAMES={}
-for l in open(t.H+'/../match/manifest.tsv',errors='replace'):
+for l in open(t.H+'/../../config/manifest.tsv',errors='replace'):
     p=l.rstrip('\n').split('\t')
     if len(p)>4 and p[0] in('func','stub'): NAMES.setdefault(int(p[2],16),p[4])
 def rd(va,n): return mcheck.read_bytes(mcheck.ORIG,SEC,va,n)

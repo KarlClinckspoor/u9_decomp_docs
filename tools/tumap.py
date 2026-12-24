@@ -22,10 +22,10 @@ import os, sys, json, struct, collections
 # (FUN_00491d10/491e60/491e90 already byte-match). sweep.sh had 0x48B000, sweep2.sh 0x492000.
 RASTERIZER_RANGE = (0x452CB0, 0x490D70)
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-U9 = os.path.join(HERE, "..")
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+U9 = HERE
 EXE = os.path.join(U9, "u9.exe")
-EXPORT = os.path.join(U9, "work", "export", "funcs.jsonl")
+EXPORT = os.path.join(U9, "reference", "export", "funcs.jsonl")
 TEXT_LO, TEXT_HI = 0x401000, 0x73FA3A
 CRT_START = 0x7108E0
 FILE_DELTA = 0x400C00
@@ -316,7 +316,7 @@ def main():
                       f"({f['padn']:2d}) {'JUNK' if f['junk'] else ''} {f['name']}")
         return 0
     out = sys.argv[sys.argv.index("--out") + 1] if "--out" in sys.argv \
-        else os.path.join(HERE, "tu_map.tsv")
+        else os.path.join(HERE, "config", "tu_map.tsv")
     gap = int(sys.argv[sys.argv.index("--gap") + 1], 0) if "--gap" in sys.argv else 0x40
     return cmd_map(funcs, out, gap)
 

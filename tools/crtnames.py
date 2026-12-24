@@ -3,7 +3,7 @@
 given VC5 libraries (relocated bytes masked) is looked up in the original; prints the manifest rows whose symbol is another one.
 2026-12-23: rows are hand-written and mcheck trusts them: acos/asin were swapped, eight functions passed with the wrong call."""
 import sys, re, os, struct, collections
-HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, os.path.join(HERE, 'tools'))
 import mcheck
 from progress import CRT_START
 so = mcheck.sections(mcheck.ORIG); txt = b''
@@ -43,11 +43,11 @@ for lib in [a for a in sys.argv[1:] if not a.startswith('--')]:
             for h in hit[:6]: res[CRT_START + h].add((nm, len(hit), sum(mask)))
 print(os.path.basename(sys.argv[1]), 'CRT bytes', len(txt), 'identified', len(res))
 if '--save' in sys.argv:                 # index/crt_names.tsv: read by rowcheck.py
-    with open(os.path.join(HERE, '..', 'index', 'crt_names.tsv'), 'w') as f:
+    with open(os.path.join(HERE, 'config', 'crt_names.tsv'), 'w') as f:
         f.write('# address\tlibrary names with exactly this code (crtnames.py --save, VC5 SP3 LIBCMT)\n')
         for a in sorted(res): f.write(f"{a:08X}\t{' '.join(sorted(n for n, *_ in res[a]))}\n")
 seen = set()
-for l in open(os.path.join(HERE, 'manifest.tsv')):
+for l in open(os.path.join(HERE, 'config', 'manifest.tsv')):
     c = l.rstrip('\n').split('\t')
     if len(c) < 5 or not re.fullmatch('[0-9A-Fa-f]{8}', c[2]): continue
     a = int(c[2], 16)

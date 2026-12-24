@@ -1088,7 +1088,7 @@ def main():
     if len(a) > 1 and a[1].endswith(".cpp") and "/scratch/" in os.path.abspath(a[1]):      # a worker's file: the row files next to it
         near = sorted(glob.glob(os.path.join(os.path.dirname(os.path.abspath(a[1])), "*.tsv"))); own = a[1][:-4] + ".tsv"
         near = [q for q in near if not os.path.samefile(q, own)] + [own] if os.path.exists(own) else near
-    man = [os.path.join(HERE, "manifest.tsv")] + near + ([rows] if rows else [])
+    man = [os.path.join(HERE, 'config', 'manifest.tsv')] + near + ([rows] if rows else [])
     ctx = OCtx(man)
     if "--sweep" in a:
         for v in [x for x in a if not x.startswith("--")]:
@@ -1099,9 +1099,9 @@ def main():
             print("%06X %5d B  %s  together %d/%d" % (row["va"], row["size"], "  ".join(out), len(hit), len(E_)), flush=True)
         return 0
     if cal:
-        ok = set(json.load(open(os.path.join(HERE, "results.json")))["pass_list"]); fr = [r for r in ctx.rows if r["kind"] == "func" and r["name"] in ok and r["size"] >= mins and r["va"] < CRT_LO]
+        ok = set(json.load(open(os.path.join(HERE, 'build', 'results.json')))["pass_list"]); fr = [r for r in ctx.rows if r["kind"] == "func" and r["name"] in ok and r["size"] >= mins and r["va"] < CRT_LO]
         random.Random(7).shuffle(fr); idx = {}
-        for o in glob.glob(os.path.join(HERE, "obj", "*.obj")):
+        for o in glob.glob(os.path.join(HERE, 'build', 'obj', "*.obj")):
             try: d = E.COFF(o).defined()
             except Exception: continue
             for n in d: idx.setdefault(n, o)

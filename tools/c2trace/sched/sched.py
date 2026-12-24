@@ -14,7 +14,7 @@ while not os.path.exists(C+'/ctrace.py'):
 sys.path.insert(0,C)
 _a=sys.argv; sys.argv=['x']; import quick as Q; sys.argv=_a
 t=Q.t; z=Q.zp
-IMG=open(C+'/../toolchain/msvc5-sp3/BIN/C2.EXE','rb').read(); _o=lambda v:v-0x48e000+0x8d200
+IMG=open(C+'/../../toolchain/msvc5-sp3/BIN/C2.EXE','rb').read(); _o=lambda v:v-0x48e000+0x8d200
 def table(op): return struct.unpack_from('<iii',IMG,_o(0x4922c8)+12*op) if op<0x11b else (0,0,0x300)      # latency, cycles busy, pairing class
 def trace(src,base,fl=None,plain=False):
     fl=list(fl if fl is not None else Q.R.flags(src)); fl+=[x for x in t.vc5._marker_flags(os.path.abspath(src)) if x not in fl]

@@ -21,8 +21,8 @@ inline/static helper (LESSONS section 9). After a FAIL, equiv.py runs on the fai
 functions: DIFF = the C means something else (hint follows), EQUIV = only codegen
 shape differs, UNTESTED = inputs could not exercise enough of it.
 
-Separate build dir (.try/): never touches obj/ or candidate.exe, so it can run
-while build.py runs. Other TUs are compiled incrementally into .try/obj (only
+Separate build dir (build/try/): never touches obj/ or candidate.exe, so it can run
+while build.py runs. Other TUs are compiled incrementally into build/try/obj (only
 when their source, a header or vc5.py changed). Every checked function is
 appended to attempts.csv:
   time, file, as, function, size, result, score, insns_orig, insns_cand, flags, sha1, note
@@ -30,16 +30,16 @@ Exit code 0 only if every checked function PASSes.
 """
 import os, sys, glob, io, csv, time, contextlib, subprocess
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(HERE, 'tools'))
 import vc5, mcheck, diff  # noqa: E402
 from gate0 import gate0_tree  # noqa: E402
 
-TRY = os.path.join(HERE, ".try")
+TRY = os.path.join(HERE, 'build', 'try')
 OBJ = os.path.join(TRY, "obj")                       # shared incremental objs of the other TUs
 RUN = os.path.join(TRY, f"run_{os.getpid()}")        # this process only: tried.obj, cand.exe/.map, stubs
 EXE = os.path.join(RUN, "cand.exe")
-LOG = os.path.join(HERE, "attempts.csv")
+LOG = os.path.join(HERE, 'build', 'attempts.csv')
 LOG_HEAD = ["time", "file", "as", "function", "size", "result", "score",
             "insns_orig", "insns_cand", "flags", "sha1", "note"]
 
@@ -55,7 +55,7 @@ def opt(name, default=None):
 
 def run_equiv(names, rows_file):
     """I/O check of failed functions against the .try build; one line each."""
-    cmd = [sys.executable, os.path.join(HERE, "equiv.py"), "--try", "--seeds", "32", "--json"]
+    cmd = [sys.executable, os.path.join(HERE, "tools", "equiv.py"), "--try", "--seeds", "32", "--json"]
     if rows_file:
         cmd += ["--rows", rows_file]
     t0 = time.time()
@@ -95,11 +95,26 @@ def _stub_body(ret):
     if ret.endswith("&"): return "{ return *(%s *)0; }" % ret[:-1].strip()
     return "{ return *(%s *)0; }" % ret
 
+_BUILT = None
+def from_build(src, obj):
+    """take the object of the last build.py run if it was made from exactly this source, these headers and options"""
+    global _BUILT
+    import hashlib, json, shutil
+    d = os.path.join(HERE, "build", "obj"); c = os.path.join(d, ".buildcache.json"); b = os.path.join(d, os.path.basename(src)[:-4] + ".obj")
+    if _BUILT is None: _BUILT = json.load(open(c)) if os.path.exists(c) else {}
+    rel = os.path.relpath(src, HERE)
+    if rel not in _BUILT or not os.path.exists(b): return False
+    k = hashlib.sha1(open(src, "rb").read() + b"\0" + " ".join(vc5.flags_for(rel)).encode() + b"\0" + vc5.dep_sha1(src).encode()).hexdigest()
+    if k != _BUILT[rel]: return False
+    t = obj + f".{os.getpid()}"; shutil.copyfile(b, t); os.replace(t, obj); return True
+
+
 def compile_to(src, obj, extra=None, force=False):
     stamp = max(vc5.dep_stamp(src), os.path.getmtime(src),
-                os.path.getmtime(os.path.join(HERE, "vc5.py")))
+                os.path.getmtime(os.path.join(HERE, "tools", "vc5.py")))
     if not force and os.path.exists(obj) and os.path.getmtime(obj) >= stamp:
         return None
+    if not force and extra is None and from_build(src, obj): return None
     tmp = obj[:-4] + f".{os.getpid()}.obj"             # never expose a half-written shared obj
     p = vc5.compile_one(os.path.relpath(src, HERE), os.path.relpath(tmp, HERE), extra)
     if p.returncode != 0 or not os.path.exists(tmp):
@@ -111,7 +126,7 @@ def compile_to(src, obj, extra=None, force=False):
 
 
 def publish():
-    """Copy this run's outputs to .try/ (cand.exe, cand.map, tried.obj) for diff.py & co."""
+    """Copy this run's outputs to build/try/ (cand.exe, cand.map, tried.obj) for diff.py & co."""
     import shutil
     for n in ("cand.exe", "cand.map", "tried.obj"):
         src = os.path.join(RUN, n)
@@ -162,7 +177,7 @@ def main():
     wanted = args[1:]
     if not os.path.exists(tried):
         raise SystemExit(f"no such file: {args[0]}")
-    srcs = sorted(glob.glob(os.path.join(HERE, "src", "*.cpp")))
+    srcs = sorted(vc5.sources())
     replaced = os.path.abspath(as_src) if as_src else (tried if tried in srcs else None)
     if as_src and replaced not in srcs:
         raise SystemExit(f"--as {as_src}: not a file in src/")
@@ -209,7 +224,7 @@ def main():
             continue
         o = os.path.join(OBJ, os.path.basename(s)[:-4] + ".obj")
         bn = os.path.basename(s)
-        if (bn == "eval_stubs.cpp" or bn.startswith("cls_stubs_")) and tdefs and not os.environ.get("U9_NO_AUTOSTUB"):
+        if (bn == "eval_stubs.cpp" or bn.startswith("stub_")) and tdefs and not os.environ.get("U9_NO_AUTOSTUB"):
             # stubs of methods the tried file defines would clash (LNK2005): compile a copy without them
             keep, gone = [], []
             # only stubs whose symbol the tried file really defines (2026-12-21, S9f: name-only filtering dropped
@@ -247,7 +262,7 @@ def main():
     p = vc5.link([os.path.relpath(o, HERE) for o in objs], os.path.relpath(EXE, HERE))
     es = os.path.join(TRY, f"eval_stubs.{os.getpid()}.cpp")      # the copy step 1 filtered, if it did
     if not os.path.exists(es):
-        es = os.path.join(HERE, "src", "eval_stubs.cpp")
+        es = os.path.join(HERE, "stubs", "eval_stubs.cpp")
     for _ in range(3):
         # eval_stubs.cpp redefines something another TU already has (LNK2005): drop those lines, relink
         if p.returncode == 0 or not os.path.exists(es) or os.environ.get("U9_NO_AUTOSTUB"):
@@ -286,7 +301,7 @@ def main():
               f"{', '.join(sorted(set(gone)))[:200]} (delete them from src/eval_stubs.cpp)")
         p = vc5.link([os.path.relpath(o, HERE) for o in objs], os.path.relpath(EXE, HERE))
     if p.returncode != 0:
-        # unresolved member functions (vtable slots, callees): empty stubs in .try/auto_stubs.cpp, relink once
+        # unresolved member functions (vtable slots, callees): empty stubs in build/try/auto_stubs.cpp, relink once
         dem = re.findall(r'unresolved external symbol "(?:public|protected|private): (?:virtual )?(?:static )?(?:(.*?) )?__thiscall ((?:\w+::)+(?:~?\w+|operator\S+?))\((.*?)\)( const)?"',
                          p.stdout + p.stderr)
         free = [f for f in re.findall(r'unresolved external symbol "((?:unsigned |signed |const )*(?:struct |class |union )?\w+(?: const)?(?: ?[*&])*) (__cdecl|__stdcall|__fastcall) (\w+)\((.*?)\)"',
@@ -376,13 +391,13 @@ def main():
         run_equiv(failed, os.path.abspath(extra_rows) if extra_rows else None)
 
     if full:
-        man = os.path.join(HERE, "manifest.tsv")
+        man = os.path.join(HERE, 'config', 'manifest.tsv')
         if diff.EXTRA_ROWS:
             man = os.path.join(RUN, "manifest_merged.tsv")
             with open(man, "w") as f:
-                for src_m in [os.path.join(HERE, "manifest.tsv")] + diff.EXTRA_ROWS:
+                for src_m in [os.path.join(HERE, 'config', 'manifest.tsv')] + diff.EXTRA_ROWS:
                     f.write(open(src_m).read().rstrip("\n") + "\n")
-        p = subprocess.run([sys.executable, "mcheck.py", EXE, man], cwd=HERE,
+        p = subprocess.run([sys.executable, "tools/mcheck.py", EXE, man], cwd=HERE,
                            capture_output=True, text=True)
         fails = [l for l in p.stdout.splitlines() if l.startswith("FAIL")]
         print((p.stdout.strip().splitlines() or ["(mcheck printed nothing)"])[-1])
@@ -390,9 +405,9 @@ def main():
             # review Dec 15 F7: mcheck stopped (DUPLICATE row, missing cand symbol) before comparing anything
             print(f"mcheck did not finish (rc {p.returncode}):\n  " + "\n  ".join((p.stdout + p.stderr).strip().splitlines()[-5:]))
             allok = False
-        if os.path.exists(os.path.join(HERE, "results.json")):
+        if os.path.exists(os.path.join(HERE, 'build', 'results.json')):
             import json
-            known = set(json.load(open(os.path.join(HERE, "results.json")))["fail_list"])
+            known = set(json.load(open(os.path.join(HERE, 'build', 'results.json')))["fail_list"])
             newf = [l for l in fails if l[5:].split(":")[0].split(" @")[0] not in known]
             if newf:
                 print("NEW FAILURES vs last full build:\n  " + "\n  ".join(newf))

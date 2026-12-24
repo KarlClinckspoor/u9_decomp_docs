@@ -2,13 +2,13 @@
 Follows the code from the start (jumps, fall-through, jump tables skipped) and reports every row where reachable code lies past start+size,
 unless that place is the start of another indexed function (tail jump / shared funclet)."""
 import os, re, sys
-H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(H, '..', 'match'))
+H = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, os.path.join(H, 'tools'))
 import mcheck, capstone
 from capstone.x86 import X86_OP_IMM
 I = mcheck.sections(mcheck.ORIG); T = mcheck.read_bytes(mcheck.ORIG, I, 0x401000, 0x33ea00); md = capstone.Cs(3, 4); md.detail = True
-starts = {int(l[:8], 16) for l in open(os.path.join(H, '..', 'index', 'functions.tsv')) if re.match(r'00[0-9A-Fa-f]{6}\t', l)}
+starts = {int(l[:8], 16) for l in open(os.path.join(H, 'config', 'functions.tsv')) if re.match(r'00[0-9A-Fa-f]{6}\t', l)}
 rows = {}
-for l in open(os.path.join(H, '..', 'match', 'manifest.tsv')):
+for l in open(os.path.join(H, 'config', 'manifest.tsv')):
     c = l.rstrip('\n').split('\t')
     if c[0] == 'func': rows[int(c[2], 16)] = (int(c[3]), c[4])
 bad = 0

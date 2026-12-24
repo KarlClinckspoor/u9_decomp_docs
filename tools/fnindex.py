@@ -1,8 +1,8 @@
-"""Our function index (index/functions.tsv) is the source of truth for the function list, sizes and
+"""Our function index (config/functions.tsv) is the source of truth for the function list, sizes and
 boundaries (maintainer, 2026-12-16). The Ghidra export (work/export/funcs.jsonl) is a hint only: names,
 prototype, callers/callees and decompiled C. Use index_apply() on any export-derived record set."""
 import os, csv
-INDEX = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "index", "functions.tsv")
+INDEX = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "config", "functions.tsv")
 SKIP = ("eh", "thunk", "fragment", "filler")
 _cache = None
 
@@ -42,7 +42,7 @@ def index_apply(recs, key="va", sizekey="size", keep_missing=False):
 
 
 def asm_functions():
-    """{va: 'mixed' | 'pure'}: functions counted as assembly by maintainer decision (index/asm_functions.tsv)."""
+    """{va: 'mixed' | 'pure'}: functions counted as assembly by maintainer decision (config/asm_functions.tsv)."""
     p = os.path.join(os.path.dirname(INDEX), "asm_functions.tsv"); out = {}
     if os.path.exists(p):
         for l in open(p):

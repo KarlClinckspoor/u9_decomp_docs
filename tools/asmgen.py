@@ -6,11 +6,13 @@ Encodings the assembler would choose differently carry a GNU as prefix ({load}, 
 import json, os, re, subprocess, sys
 import mcheck, progress, vc5
 H = vc5.ROOT; SRC = H+'/asm/rasterizer.s'; LO, HI = progress.ASM_RANGE
+os.makedirs(H+'/build/try', exist_ok=True)
+
 def orig(): return mcheck.read_bytes(mcheck.ORIG, mcheck.sections(mcheck.ORIG), LO, HI-LO)
 def funcs(): return sorted((f[0], f[1]) for f in progress.load_functions() if LO <= f[0] < HI)
 def sweep():
     """linear sweep of the raw range with objdump"""
-    d = H+'/.try'; os.makedirs(d, exist_ok=True); open(d+'/rast.bin', 'wb').write(orig())
+    d = H+'/build/try'; os.makedirs(d, exist_ok=True); open(d+'/rast.bin', 'wb').write(orig())
     t = subprocess.run(['objdump', '-D', '-b', 'binary', '-m', 'i386', '-Mintel', '--insn-width=16', '--adjust-vma=%#x' % LO, d+'/rast.bin'], capture_output=True, text=True).stdout
     R = []
     for l in t.split('\n'):
@@ -18,7 +20,7 @@ def sweep():
         if m: R.append((int(m[1], 16), bytes.fromhex(m[2]), re.sub(r'\s+', ' ', m[3]).strip()))
     return R
 def assemble(path, out):
-    o = H+'/.try/rast.o'; e = H+'/.try/rast.elf'
+    o = H+'/build/try/rast.o'; e = H+'/build/try/rast.elf'
     r = subprocess.run(['as', '--32', '-o', o, path], capture_output=True, text=True)
     if r.returncode: return r.stderr
     r = subprocess.run(['ld', '-m', 'elf_i386', '--no-relax', '-Ttext=%#x' % LO, '-e', '%#x' % LO, '-o', e, o], capture_output=True, text=True)
@@ -52,7 +54,7 @@ def gen(fix):
     h += ['\t.set d_%X, 0x%X' % (v, v) for v in sorted(G)]+['\t.set ext_%06X, 0x%X' % (v, v) for v in sorted(E)]
     open(SRC, 'w').write('\n'.join(h+out)+'\n'); return I
 def compare(I):
-    n = H+'/.try/rast.out'; e = assemble(SRC, n)
+    n = H+'/build/try/rast.out'; e = assemble(SRC, n)
     if e: return e, None
     return '', open(n, 'rb').read()
 if __name__ == '__main__':
@@ -71,5 +73,5 @@ if __name__ == '__main__':
         e, b = compare(None); o = orig()
         if e: print(e[:2000]); sys.exit(1)
         ok = [a for a, s in funcs() if len(b) == len(o) and b[a-LO:a-LO+s] == o[a-LO:a-LO+s]]
-        json.dump({'pass': ok, 'whole': b == o}, open(H+'/asm_results.json', 'w'))
+        json.dump({'pass': ok, 'whole': b == o}, open(H+'/build/asm_results.json', 'w'))
         print('assembly: %d/%d functions identical, whole range %s' % (len(ok), len(funcs()), 'identical' if b == o else 'DIFFERENT')); sys.exit(0 if b == o else 1)

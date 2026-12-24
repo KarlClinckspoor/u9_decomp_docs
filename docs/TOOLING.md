@@ -23,11 +23,13 @@ So "matched" means: all bytes that the compiler decides are the same, and all ad
 **7. If it does not match.** Two different questions follow:
 
 - *Is the logic right?* `behave.py` and `equiv.py` run the original function and ours in an emulator, with the same made-up inputs. They compare the results, the writes to memory and the calls. The answer is `EQUIV` (no difference found), `DIFF`, or `UNTESTED` (the inputs did not reach enough of the code). This is a test, not a proof, and it never counts as a match.
-- *Why did the compiler do something else?* That is what the tools in `c2trace/` are for. The rules we learned are in [COMPILER.md](COMPILER.md).
+- *Why did the compiler do something else?* That is what the tools in `tools/c2trace/` are for. The rules we learned are in [COMPILER.md](COMPILER.md).
 
 **8. The full build.** `build.py` compiles all files, links them and checks every function again. A new match can break an old one, for example through a shared header. Nothing is saved if a function is lost. `progress.py` then calculates the totals.
 
-## `match/`: building and checking
+## `tools/`: building and checking
+
+Tools that were only needed during the matching work, such as `pool.py`, `nearmiss.py`, `famgen.py`, `class*.py`, `bound*.py`, `uncovered.py`, `perm_parked.py` and `place.py`, are in `tools/campaign/`. They are kept to read; their paths are those of the old layout.
 
 | Tool | What it does |
 |---|---|
@@ -59,7 +61,7 @@ So "matched" means: all bytes that the compiler decides are the same, and all ad
 | `deadgen.py` | Did the same for code nobody calls, until that was decompiled too |
 | `place.py`, `extract_data.py` | Early helpers: a rough placement test, and a copy of data tables (the second is not published) |
 
-## `c2trace/`: asking the compiler
+## `tools/c2trace/`: asking the compiler
 
 `C2.EXE` is the half of the compiler that makes machine code. These tools start the original `C2.EXE` under a small debugger of our own and write down its decisions. They contain addresses inside that program, but none of its code. Start with the question:
 
@@ -90,7 +92,7 @@ Three of these did more than the rest to replace guessing:
 - **The operand predictor** (`predictor/`) says which numbers of declarations change the code, after two compiler runs instead of hundreds.
 - **The decision tables** (`passes.py`) show, for example, the size the compiler estimated for an ending, next to its limit.
 
-## `model_eval/`: organising many workers
+## `tools/campaign/`: organising many workers
 
 Most functions were written by AI workers. Each worker had its own copy of the project, a list of functions and a limited number of strict checks. These scripts prepared the work and merged the results.
 
@@ -120,7 +122,7 @@ Some functions are long but regular: they fill a table, save a list of fields, o
 
 A generated source is checked like any other. Generators that contain pieces of reconstructed game code are described here but **not published**.
 
-## `naming/`: names for functions and classes
+## `tools/campaign/naming/`: names for functions and classes
 
 The names were proposed by AI workers who read the finished source, and then written into it by script.
 

@@ -5,7 +5,7 @@
 """
 import glob, os, sys
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def gate0(path):
@@ -17,18 +17,18 @@ def gate0(path):
     code = re.sub(r'//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'',
                   lambda m: re.sub(r"[^\n]", " ", m.group()) if m.group()[0] == "/" else m.group()[0] * 2,
                   src, flags=re.S)
-    # maintainer 2026-12-22: only for functions listed in index/asm_functions.tsv (counted as assembly) the 30-line limit is waived;
+    # maintainer 2026-12-22: only for functions listed in config/asm_functions.tsv (counted as assembly) the 30-line limit is waived;
     # the file says so with a line  // asm-functions: 005182F0 00518CF0
     waive = False; members = 0      # members: how many member functions of this file may hold asm themselves
-    mk = re.search(r"^// asm-functions:(.*)$", src, re.M)
+    mk = re.findall(r"^// asm-functions:(.*)$", src, re.M)      # a joined file has several
     if mk:
         import fnindex
-        lst = {va for va, k in fnindex.asm_functions().items() if k == "mixed"}; want = [int(x, 16) for x in mk.group(1).split()]
+        lst = {va for va, k in fnindex.asm_functions().items() if k == "mixed"}; want = [int(x, 16) for x in " ".join(mk).split()]
         if want and all(v in lst for v in want):
             waive = True
-            if all(v in fnindex.asm_members() for v in want): members = len(set(want))
+            members = len({v for v in want if v in fnindex.asm_members()})
     bad = []
-    if mk and not waive: bad.append("asm-functions marker names a function that is not 'mixed' in index/asm_functions.tsv")
+    if mk and not waive: bad.append("asm-functions marker names a function that is not 'mixed' in config/asm_functions.tsv")
     for pat, why in ((r"\b_+emit\b", "_emit (raw bytes)"), (r"\bnaked\b", "__declspec(naked)")):
         for m in re.finditer(pat, code):
             bad.append("line %d: %s" % (code.count("\n", 0, m.start()) + 1, why))
@@ -91,7 +91,7 @@ def gate0_tree(path):
 
 
 def scan_all():
-    fs = sorted(glob.glob(os.path.join(HERE, "src", "*.cpp"))) + \
+    fs = sorted((glob.glob(os.path.join(HERE, "src", "**", "*.cpp"), recursive=True) + glob.glob(os.path.join(HERE, "stubs", "*.cpp")))) + \
         sorted(glob.glob(os.path.join(HERE, "include", "**", "*.h"), recursive=True))
     out = []
     for f in fs:
@@ -127,14 +127,14 @@ def _coff_funcs(path):
 
 def row_warnings(objdir=None, manifest=None):
     import re
-    objdir = objdir or os.path.join(HERE, "obj"); manifest = manifest or os.path.join(HERE, "manifest.tsv")
+    objdir = objdir or os.path.join(HERE, 'build', 'obj'); manifest = manifest or os.path.join(HERE, 'config', 'manifest.tsv')
     cand, funcs = set(), set()
     for l in open(manifest, errors="replace"):
         c = l.rstrip("\n").split("\t")
         if len(c) > 4 and not l.startswith("#"):
             cand.add(c[4])
             if c[0] == "func": funcs.add(c[4])
-    srcs = {os.path.splitext(os.path.basename(p))[0] for p in glob.glob(os.path.join(HERE, "src", "*.cpp"))}
+    srcs = {os.path.splitext(os.path.basename(p))[0] for p in (glob.glob(os.path.join(HERE, "src", "**", "*.cpp"), recursive=True) + glob.glob(os.path.join(HERE, "stubs", "*.cpp")))}
     where, out = {}, []
     for o in sorted(glob.glob(os.path.join(objdir, "*.obj"))):
         stem = os.path.splitext(os.path.basename(o))[0]

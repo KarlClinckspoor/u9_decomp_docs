@@ -2,7 +2,7 @@
 """Generate progress pages from results.json (written by a full build.py run).
 
 Usage:
-  progress.py            write PROGRESS.md (here) and decomp/progress.md (tracked)
+  progress.py            write docs/PROGRESS.md
   progress.py --check    hook mode: fail if results.json is stale (sources or
                          manifest changed since the last full build) or if the
                          pass count dropped below baseline.json; raise the
@@ -15,9 +15,7 @@ import os, sys, json, csv, collections
 import vc5
 
 ROOT = vc5.ROOT
-INDEX = os.path.join(vc5.U9, "index", "functions.tsv")
-REPO = os.path.dirname(os.path.dirname(vc5.U9))          # .../u9
-TRACKED = os.path.join(REPO, "decomp", "progress.md")
+INDEX = os.path.join(vc5.U9, "config", "functions.tsv")
 ASM_RANGE = (0x452CB0, 0x490D70)                           # hand-written software rasterizer (tumap.RASTERIZER_RANGE)
 CRT_START = 0x7108E0                                      # static CRT/library tail of .text
 BINS = [(16, "<= 16 B"), (64, "17-64 B"), (256, "65-256 B"), (1024, "257-1024 B"),
@@ -26,7 +24,7 @@ BINS = [(16, "<= 16 B"), (64, "17-64 B"), (256, "65-256 B"), (1024, "257-1024 B"
 
 def load_manifest():
     rows = []
-    with open(os.path.join(ROOT, "manifest.tsv")) as f:
+    with open(os.path.join(ROOT, 'config', 'manifest.tsv')) as f:
         for line in f:
             if line.startswith("#") or not line.strip():
                 continue
@@ -63,7 +61,7 @@ def compute(res):
 
     tot_b = sum(s for _, s, _ in game)
     asm = [f for f in game if ASM_RANGE[0] <= f[0] < ASM_RANGE[1]]
-    ap = os.path.join(ROOT, "asm_results.json")               # written by asmgen.py check
+    ap = os.path.join(ROOT, 'build', 'asm_results.json')               # written by asmgen.py check
     aok = set(json.load(open(ap))["pass"]) if os.path.exists(ap) else set()
     import fnindex
     afn = fnindex.asm_functions()                             # maintainer 2026-12-22: listed blitters etc. count as assembly, never as C++
@@ -71,7 +69,7 @@ def compute(res):
     asm_b = sum(f[1] for f in asm)
     # code no index row covered until 2026-12-16 (mostly dead): assembly for now (deadgen.py; maintainer decision)
     dvas = {va for va, e in fnindex.load().items() if e["grouping"] in ("dead", "unindexed")}
-    dp = os.path.join(ROOT, "dead_results.json")
+    dp = os.path.join(ROOT, 'build', 'dead_results.json')
     dok = set(json.load(open(dp))["pass"]) if os.path.exists(dp) else set()
     aok |= {va for va, k in afn.items() if (va in dok if k == "pure" else va in by_va and by_va[va]["name"] in passed)}
     asm_done = sum(f[1] for f in asm if f[0] in aok)
@@ -95,14 +93,14 @@ def compute(res):
         elif r and r["name"] in failed:
             st[4] += 1; near_b += size; near_n += 1
     # four categories (maintainer 2026-12-16): byte-match, assembly, behaviour-match (equiv.py EQUIV), no-match
-    ep = os.path.join(ROOT, "..", "model_eval", "equiv_open.tsv")
+    ep = os.path.join(ROOT, 'reference', "equiv_open.tsv")
     eqv = set()
     if os.path.exists(ep):
         for l in open(ep):
             x = l.rstrip("\n").split("\t")
             if len(x) > 5 and x[5] == "EQUIV": eqv.add(int(x[0], 16))
     import glob, re                             # behave.py reports of the closest version (2026-12-22): newer than equiv_open.tsv, so they win
-    for f in glob.glob(os.path.join(ROOT, "..", "model_eval", "behaviour", "00??????.md")):
+    for f in glob.glob(os.path.join(ROOT, 'reference', "behaviour", "00??????.md")):
         m = re.match(r"# Behaviour of [0-9A-F]+ \(\d+ B\): (\w+\??)", open(f).readline())
         if m and m[1] in ("EQUIV", "DIFF"): (eqv.add if m[1] == "EQUIV" else eqv.discard)(int(os.path.basename(f)[:8], 16))
     cat = collections.OrderedDict((k, [0, 0]) for k in ("byte-match", "assembly", "tables", "behaviour-match", "unused code", "no-match"))
@@ -152,11 +150,11 @@ def render(res, c, private):
     L.append("| part of the goal | done | bytes | % |")
     L.append("|---|---:|---:|---:|")
     L.append(f"| compiled C++ (matched from source) | {cd:,} | {cb:,} | {100.0 * cd / cb:.3f} % |")
-    L.append(f"| hand-written assembly (software rasterizer, {c['asm_n']} functions; match/asm/rasterizer.s "
+    L.append(f"| hand-written assembly (software rasterizer, {c['asm_n']} functions; asm/rasterizer.s "
              f"assembles to the same bytes) | {c['asm_done']:,} | {c['asm_b']:,} | {100.0 * c['asm_done'] / c['asm_b']:.3f} % |")
     L.append(f"| unused code (nothing calls it; compiled C++, {c['dead_mn']:,} of {c['dead_n']:,} functions matched from source) | "
              f"{c['dead_done']:,} | {c['dead_b']:,} | {100.0 * c['dead_done'] / max(c['dead_b'], 1):.3f} % |")
-    L.append(f"| jump tables and import stubs in the code section ({c['tab_n']}, kept as data in match/asm/dead.s) | "
+    L.append(f"| jump tables and import stubs in the code section ({c['tab_n']}, kept as data in asm/dead.s) | "
              f"{c['tab_done']:,} | {c['tab_b']:,} | {100.0 * c['tab_done'] / max(c['tab_b'], 1):.3f} % |")
     both = c["clean_b"] + c["asm_done"] + c["tab_done"]
     L.append(f"| whole goal | {both:,} | {c['tot_b']:,} | {100.0 * both / c['tot_b']:.3f} % |")
@@ -207,19 +205,19 @@ def check(res):
     """Hook mode. Returns exit code."""
     import glob
     cur = {os.path.basename(s): vc5.file_sha1(s)
-           for s in sorted(glob.glob(os.path.join(ROOT, "src", "*.cpp")))}
+           for s in sorted(vc5.sources())}
     why = [w for w, bad in (("src/", cur != res.get("src_sha1")),
-                            ("manifest.tsv", vc5.file_sha1(os.path.join(ROOT, "manifest.tsv")) != res.get("manifest_sha1")),
+                            ("config/manifest.tsv", vc5.file_sha1(os.path.join(ROOT, 'config', 'manifest.tsv')) != res.get("manifest_sha1")),
                             ("include/ or vc5.py flags", vc5.inputs_sha1() != res.get("inputs_sha1"))) if bad]
     if why:
         print(f"progress --check: results.json is stale ({', '.join(why)} changed since "
               "the last full build). Run: uv run python analysis/u9exe/match/build.py")
         return 1
-    bpath = os.path.join(ROOT, "baseline.json")
+    bpath = os.path.join(ROOT, "config", "baseline.json")
     base = json.load(open(bpath)) if os.path.exists(bpath) else {"passed": 0}
     # compare by VA (names can be renamed); rows: name -> VA
     va_of = {}
-    for l in open(os.path.join(ROOT, "manifest.tsv")):
+    for l in open(os.path.join(ROOT, 'config', 'manifest.tsv')):
         c = l.rstrip("\n").split("\t")
         if len(c) >= 3 and not l.startswith("#"):
             va_of.setdefault(c[1], c[2].upper())
@@ -241,7 +239,7 @@ def check(res):
 
 
 def main():
-    rpath = os.path.join(ROOT, "results.json")
+    rpath = os.path.join(ROOT, 'build', 'results.json')
     if not os.path.exists(rpath):
         print("no results.json; run a full build.py first")
         return 1
@@ -249,11 +247,8 @@ def main():
     if "--check" in sys.argv:
         return check(res)
     c = compute(res)
-    with open(os.path.join(ROOT, "PROGRESS.md"), "w") as f:
+    with open(os.path.join(ROOT, 'docs', 'PROGRESS.md'), "w") as f:
         f.write(render(res, c, private=True))
-    if os.path.isdir(os.path.dirname(TRACKED)):
-        with open(TRACKED, "w") as f:
-            f.write(render(res, c, private=False))
     pct = 100.0 * c["clean_b"] / c["tot_b"] if c["tot_b"] else 0
     print(f"Byte coverage (game code): {c['clean_b']:,}/{c['tot_b']:,} B = {pct:.3f} % "
           f"| used C++ {100.0 * (c['clean_b'] - c['dead_done']) / (c['tot_b'] - c['asm_b'] - c['dead_b'] - c['tab_b']):.3f} %, "

@@ -1,5 +1,5 @@
 import re,collections
-d=open('../toolchain/msvc5-sp3/BIN/C2.EXE','rb').read()
+d=open('../../toolchain/msvc5-sp3/BIN/C2.EXE','rb').read()
 # section file->va
 secs=[(0x401000,0x600,0x8beff),(0x48d000,0x8c600,0xa1c),(0x48e000,0x8d200,0x10400)]
 def va(o):

@@ -2,7 +2,7 @@
 import csv,glob,os,re
 H=os.path.dirname(os.path.abspath(__file__)); U=H+'/..'
 vas=set()
-for l in open(U+'/match/manifest.tsv'):
+for l in open(U+'/../config/manifest.tsv'):
     f=l.rstrip('\n').split('\t')
     if f[0]=='func': vas.add(int(f[2],16))
 best={}; nosrc=0

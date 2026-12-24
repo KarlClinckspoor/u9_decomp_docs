@@ -4,7 +4,7 @@
 Usage: diff.py <name|VA> [--exe candidate.exe] [--rows extra.tsv] [--all] [--plain]
 
   name   manifest orig_name (substring ok, e.g. 5dd6b0) or hex VA
-  --exe  candidate image (default candidate.exe; try.py uses .try/cand.exe)
+  --exe  candidate image (default candidate.exe; try.py uses build/try/cand.exe)
   --all  print every line (default: differing lines with 2 lines of context)
 
 Addresses are normalised before comparing: manifest symbols become NAME+off,
@@ -24,8 +24,8 @@ authority (it also verifies masked data values). Use this to steer.
 """
 import os, re, sys, difflib, collections
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(HERE, 'tools'))
 import mcheck  # noqa: E402
 
 REGS = r"\b(e?[abcd]x|[abcd][lh]|e?[sd]i|e?[sb]p|[sd]il|st\(\d\))\b"
@@ -71,7 +71,7 @@ EXTRA_ROWS = []   # extra manifest files (try.py --rows), same TSV format
 
 
 def load(exe):
-    rows = mcheck.load_manifest(os.path.join(HERE, "manifest.tsv"))
+    rows = mcheck.load_manifest(os.path.join(HERE, 'config', 'manifest.tsv'))
     for extra in EXTRA_ROWS:
         rows += mcheck.load_manifest(extra)
     syms = mcheck.parse_map(exe)
@@ -283,7 +283,7 @@ def main():
     if not args:
         print(__doc__)
         return 2
-    exe = "candidate.exe"
+    exe = "build/candidate.exe"
     if "--rows" in sys.argv:
         rf = sys.argv[sys.argv.index("--rows") + 1]
         EXTRA_ROWS.append(os.path.abspath(rf))

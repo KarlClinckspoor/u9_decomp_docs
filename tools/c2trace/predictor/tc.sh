@@ -3,7 +3,7 @@
 # which copies the IL files to OUTDIR/il and logs the requested breakpoints to OUTDIR/dbg.log.
 # Needs: VC5BIN = folder holding CL.EXE, C1.DLL, C1XX.DLL, C2.EXE, MSPDB50.DLL (default: ../bin next to this folder).
 W=$(cd "$(dirname "$0")" && pwd)
-VC5BIN=${VC5BIN:-$W/../../toolchain/msvc5-sp3/BIN}   # u9: the SP3 compiler the build uses (c2trace/bin holds another C2)
+VC5BIN=${VC5BIN:-$W/../../../toolchain/msvc5-sp3/BIN}   # u9: the SP3 compiler the build uses (c2trace/bin holds another C2)
 export WINEDEBUG=${WINEDEBUG:--all}
 f=$1; o=$2; bpl=$3; shift 3; dir=$(dirname "$f"); b=$(basename "$f" .cpp); mkdir -p "$o/il"; rm -f "$o"/il/* "$o/dbg.log" "$o/cl.out" "$dir/$b.obj"   # T9: no stale log/obj after a C1 error
 wz(){ winepath -w "$1" 2>/dev/null || echo "Z:$(echo $1|tr / '\\')"; }

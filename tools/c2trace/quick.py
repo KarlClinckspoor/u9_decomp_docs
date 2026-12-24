@@ -14,7 +14,7 @@ def size_of(h):
         import fnindex; s = fnindex.size(int(h, 16))
         if s is not None: return s          # index first, export as fallback
     except ImportError: pass
-    for l in open(t.H+'/../work/export/funcs.jsonl',errors='replace'):
+    for l in open(t.H+'/../../reference/export/funcs.jsonl',errors='replace'):
         if h.lower() in l[:400].lower():
             m=json.loads(l); a=m.get('va') or m.get('address') or m.get('addr') or m.get('entry'); a=a if isinstance(a,int) else int(str(a),16)
             if a==int(h,16): return int(m['size'])

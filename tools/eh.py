@@ -31,8 +31,8 @@ CLI:
 """
 import os, re, struct, sys
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(HERE, 'tools'))
 
 MAGIC = 0x19930520
 MAX_STATES = 4096        # sanity bounds for a table read from an unknown image

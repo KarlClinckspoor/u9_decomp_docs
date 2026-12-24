@@ -2,7 +2,7 @@
 numbering, so the count is searched again on the file as it will be promoted."""
 import sys,os,re,subprocess,ctrace as t,variants as V,sortmiss as S,declsweep as D,rowpick as RP
 R=[l.rstrip('\n').split('\t') for l in open(t.H+'/w/decl_%s.tsv'%os.environ.get('OUT','a'))]; R=[r for r in R if r[4]=='0' and (len(sys.argv)<2 or r[0] in sys.argv[1:])]
-M=os.path.abspath(t.H+'/../match'); W=os.path.abspath(t.H+'/../model_eval/work'); zp=lambda p:'Z:'+os.path.abspath(p).replace('/','\\')
+M=os.path.abspath(t.H+'/..'); W=os.path.abspath(t.H+'/../model_eval/work'); zp=lambda p:'Z:'+os.path.abspath(p).replace('/','\\')
 for r in R:
     h,size,src=r[0],int(r[1]),os.path.abspath(r[6]); d=re.sub(r'/(match[^/]*)/.*',r'/\1',src)
     import glob

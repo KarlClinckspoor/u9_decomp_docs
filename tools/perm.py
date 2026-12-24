@@ -34,8 +34,8 @@ a FAIL only means the rewrite did not reproduce the original codegen.
 """
 import os, sys, re, glob, shutil, hashlib, subprocess, itertools
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-PERM = os.environ.get("U9_PERMDIR") or os.path.join(HERE, ".perm")   # own folder per parallel search
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PERM = os.environ.get("U9_PERMDIR") or os.path.join(HERE, 'build', 'perm')   # own folder per parallel search
 
 # complete numeric literals (float BEFORE int, so 0.0f is never split at "0")
 NUM = r"(?:0[xX][0-9a-fA-F]+[uUlL]*|(?:\d+\.\d*|\.\d+|\d+)(?:[eE][+-]?\d+)?[fFlL]?)"
@@ -294,7 +294,7 @@ def opt(name, default=None):
 
 
 def run_try(path, name, as_src, flags, rows, note, quiet=True):
-    cmd = [sys.executable, os.path.join(HERE, "try.py"), path, name, "--note", note]
+    cmd = [sys.executable, os.path.join(HERE, "tools", "try.py"), path, name, "--note", note]
     if quiet:
         cmd += ["--quiet", "--no-equiv"]      # only the score is used; equiv costs ~19 s per FAIL
     if as_src:
@@ -331,7 +331,7 @@ def main():
     # a perm starting from a src/ file replaces that TU; without --as the copy
     # would link ALONGSIDE it and collide (LNK2005)
     if not as_src and os.path.abspath(src) in {
-            os.path.abspath(p) for p in glob.glob(os.path.join(HERE, "src", "*.cpp"))}:
+            os.path.abspath(p) for p in (glob.glob(os.path.join(HERE, "src", "**", "*.cpp"), recursive=True) + glob.glob(os.path.join(HERE, "stubs", "*.cpp")))}:
         as_src = os.path.abspath(src)
     os.makedirs(PERM, exist_ok=True)
     base = open(src).read()

@@ -22,7 +22,7 @@ This is a test, not a proof. It never counts as a byte match.
 
 Usage (run from match/):
   uv run python equiv.py <manifest name> [more names]       build outputs (candidate.exe, obj/)
-  uv run python equiv.py --try <name> [--rows extra.tsv]    try.py outputs (.try/cand.exe, .try/*.obj)
+  uv run python equiv.py --try <name> [--rows extra.tsv]    try.py outputs (build/try/cand.exe, build/try/*.obj)
   options: --seeds N (64)  --min-cov F (0.9)  --exe X --map X.map --objdir D --manifest M  -v  --json
   --show            print the call logs of the first differing seed, symbolized
   --calibrate [N]   run every PASS row of results.json (or the first N) and summarise
@@ -43,8 +43,8 @@ from unicorn import Uc, UcError, UC_ARCH_X86, UC_MODE_32, UC_PROT_ALL, UC_PROT_R
 from unicorn.x86_const import *
 import capstone
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(HERE, 'tools'))
 import mcheck  # noqa: E402
 
 ORIG = mcheck.ORIG
@@ -393,7 +393,7 @@ class Ctx:
         self.mdd = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
         self.mdd.detail = True
         fl = []
-        for line in open(os.path.join(HERE, "..", "index", "functions.tsv")):
+        for line in open(os.path.join(HERE, 'config', "functions.tsv")):
             p = line.split("\t")
             if len(p) > 2 and re.fullmatch(r"[0-9A-Fa-f]{8}", p[0]) and re.fullmatch(r"[0-9A-Fa-f]{8}", p[1]):
                 fl.append((int(p[0], 16), int(p[1], 16) + 1))
@@ -410,7 +410,7 @@ class Ctx:
         """sorted (va, size, name): manifest rows first, then index/globals.tsv."""
         if getattr(self, "_gn", None) is None:
             d = {}
-            gp = os.path.join(HERE, "..", "index", "globals.tsv")
+            gp = os.path.join(HERE, 'config', "globals.tsv")
             if os.path.exists(gp):
                 for line in open(gp):
                     p = line.rstrip("\n").split("\t")
@@ -423,7 +423,7 @@ class Ctx:
         return self._gn
 
     def func_at(self, a):
-        """start of the Ghidra function containing a (index/functions.tsv), else None."""
+        """start of the Ghidra function containing a (config/functions.tsv), else None."""
         i = bisect.bisect_right(self.fstarts, a) - 1
         if i >= 0 and a < self.fends[i]:
             return self.fstarts[i]
@@ -1600,7 +1600,7 @@ def suite_dir():
     d = os.environ.get("U9_EQUIV_SUITE")
     if d:
         return d
-    m = os.path.join(HERE, "..", "match")
+    m = os.path.join(HERE, "tests")
     return os.path.join(m if os.path.isdir(m) else HERE, "equiv_suite")
 
 
@@ -1950,7 +1950,7 @@ def estimate(ctx, row, seeds=32):
 
 def estimate_main(ctx, funcs, names):
     idx = {}
-    tsv = os.path.join(HERE, "..", "index", "functions.tsv")
+    tsv = os.path.join(HERE, 'config', "functions.tsv")
     for ln in open(tsv):
         f = ln.rstrip("\n").split("\t")
         if f[0] != "address" and len(f) > 3:
@@ -1996,7 +1996,7 @@ def sweep_main(ctx, funcs, names, verbose, as_json):
 
 def index_rows():
     idx = {}
-    tsv = os.path.join(HERE, "..", "index", "functions.tsv")
+    tsv = os.path.join(HERE, 'config', "functions.tsv")
     for ln in open(tsv):
         f = ln.rstrip("\n").split("\t")
         if f[0] != "address" and len(f) > 3:
@@ -2034,20 +2034,20 @@ def main():
     global SWEEP_SECS
     SWEEP_SECS = float(opt("--sweep-secs", SWEEP_SECS))
     as_json = "--json" in sys.argv
-    tdir = os.environ.get("U9_TRYDIR", ".try")          # try.py passes its per-process run folder
+    tdir = os.environ.get("U9_TRYDIR", "build/try")          # try.py passes its per-process run folder
     if use_try:
         exe = opt("--exe", os.path.join(tdir, "cand.exe"))
         own = glob.glob(os.path.join(tdir, "*.obj"))
-        objs = own + [o for o in glob.glob(".try/obj/*.obj")
+        objs = own + [o for o in glob.glob("build/try/obj/*.obj")
                       if not (os.path.basename(o) == "eval_stubs.obj" and any("eval_stubs_filtered" in x for x in own))]
     else:
-        exe = opt("--exe", "candidate.exe")
-        objs = glob.glob(os.path.join(opt("--objdir", "obj"), "*.obj"))
+        exe = opt("--exe", "build/candidate.exe")
+        objs = glob.glob(os.path.join(opt("--objdir", "build/obj"), "*.obj"))
     tried_o = os.path.join(tdir, "tried.obj")
     if use_try and os.path.exists(tried_o):
         objs = [tried_o] + [o for o in objs if o != tried_o]   # tried file wins
     mapf = opt("--map", re.sub(r"\.exe$", ".map", exe))
-    manifests = [opt("--manifest", "manifest.tsv")] + ([rows_extra] if rows_extra else [])
+    manifests = [opt("--manifest", "config/manifest.tsv")] + ([rows_extra] if rows_extra else [])
     names = [a for a in sys.argv[1:] if not a.startswith("-")]
     ctx = Ctx(exe, mapf, objs, manifests)
     funcs = [r for r in ctx.rows if r["kind"] == "func"]
@@ -2056,7 +2056,7 @@ def main():
     if "--estimate" in sys.argv:
         return estimate_main(ctx, funcs, [a for a in sys.argv[1:] if not a.startswith("-")])
     if calib is not None:
-        res = json.load(open("results.json"))
+        res = json.load(open("build/results.json"))
         ok = set(res["pass_list"])
         todo = [r for r in funcs if r["name"] in ok]
         k0 = int(opt("--from", "0"))
@@ -2102,7 +2102,7 @@ def main():
         print("=== " + "  ".join("%s %d" % kv for kv in sorted(tally.items())))
         if callees and not as_json:
             names = {}
-            fi = os.path.join(HERE, "..", "index", "functions.tsv")
+            fi = os.path.join(HERE, 'config', "functions.tsv")
             if os.path.exists(fi):
                 for ln in open(fi):
                     c = ln.split("\t")

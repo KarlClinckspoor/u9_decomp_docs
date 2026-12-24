@@ -2,7 +2,7 @@
 import re,sys,ctrace as t,mcheck,capstone,csv,glob,os
 pats=[re.compile(p) for p in sys.argv[1:]]; s=mcheck.sections(mcheck.ORIG); md=capstone.Cs(capstone.CS_ARCH_X86,capstone.CS_MODE_32)
 src={}
-rows=[l.rstrip('\n').split('\t') for l in open(t.H+'/../match/manifest.tsv')]
+rows=[l.rstrip('\n').split('\t') for l in open(t.H+'/../../config/manifest.tsv')]
 n=0
 for r in rows:
     if r[0]!='func' or not r[3].isdigit(): continue

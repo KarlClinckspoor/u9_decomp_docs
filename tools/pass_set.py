@@ -7,13 +7,13 @@
 """
 import json, os, sys
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def current():
-    names = set(json.load(open(os.path.join(HERE, "results.json")))["pass_list"])
+    names = set(json.load(open(os.path.join(HERE, 'build', 'results.json')))["pass_list"])
     out = {}
-    for l in open(os.path.join(HERE, "manifest.tsv")):
+    for l in open(os.path.join(HERE, 'config', 'manifest.tsv')):
         if l.startswith("#"):
             continue
         c = l.rstrip("\n").split("\t")

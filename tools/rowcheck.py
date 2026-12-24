@@ -12,8 +12,8 @@ immediates (a vftable stored by a ctor). Row address + small offsets (field of a
 """
 import bisect, csv, os, re, subprocess, sys
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(HERE, 'tools'))
 import mcheck, progress  # noqa: E402
 
 
@@ -54,7 +54,7 @@ def referenced(ranges):
 
 
 def main():
-    man = rows(os.path.join(HERE, "manifest.tsv"))
+    man = rows(os.path.join(HERE, 'config', 'manifest.tsv'))
     check = [c for c in man if c[0] in ("stub", "bss")]
     if "--new" in sys.argv:
         pre = {(c[0], c[2].upper(), c[4]) for c in rows(sys.argv[sys.argv.index("--new") + 1])}
@@ -70,7 +70,7 @@ def main():
     for c in bad:
         print("UNREFERENCED", "\t".join(c))
     # a row with a real library name must stand at that function's address (acos/asin were swapped until 2026-12-23: every row is checked)
-    lp = os.path.join(HERE, "..", "index", "crt_names.tsv")
+    lp = os.path.join(HERE, 'config', "crt_names.tsv")
     names = {int(l.split("\t")[0], 16): l.split("\t")[1].split() for l in open(lp) if not l.startswith("#")} if os.path.exists(lp) else {}
     known = {n for v in names.values() for n in v}
     wrong = [c for c in man if c[0] == "stub" and c[4] in known and int(c[2], 16) in names and c[4] not in names[int(c[2], 16)]]

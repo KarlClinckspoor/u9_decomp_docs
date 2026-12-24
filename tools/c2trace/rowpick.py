@@ -15,7 +15,7 @@ quick, sortmiss, classify, tbatch, oasweep, tails, batch and variants use it, so
   best(o, pool, cmp)                  the (diff, name, code, cmp result) with the fewest differences.
 """
 import os, re, sys
-H = os.path.dirname(os.path.abspath(__file__)); M = os.path.normpath(H + '/../match')
+H = os.path.dirname(os.path.abspath(__file__)); M = os.path.normpath(H + '/..')
 sys.path.insert(0, M)
 import vc5
 

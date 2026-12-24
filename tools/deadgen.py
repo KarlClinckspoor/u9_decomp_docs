@@ -10,10 +10,10 @@ maintainer decision 2026-12-16: add it as assembly for now, counted as such; may
                      writes dead_results.json {pass: [va...], byte_lines: n} (read by progress.py)
 """
 import os, re, sys, json, struct, subprocess, bisect
-HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, os.path.join(HERE, 'tools'))
 import mcheck, fnindex, vc5
 from progress import ASM_RANGE, CRT_START
-H = vc5.ROOT; SRC = os.path.join(H, "asm", "dead.s"); TMP = os.path.join(H, ".try"); os.makedirs(TMP, exist_ok=True)
+H = vc5.ROOT; SRC = os.path.join(H, "asm", "dead.s"); TMP = os.path.join(H, 'build', 'try'); os.makedirs(TMP, exist_ok=True)
 secs = mcheck.sections(mcheck.ORIG)
 T = [x for x in secs if x[0] == ".text"][0]; T0 = T[2]
 TB = mcheck.read_bytes(mcheck.ORIG, secs, T0, CRT_START - T0)
@@ -208,7 +208,7 @@ def cmd_check():
     if err: print(err[:2000]); sys.exit(1)
     ok = [va for va, n in rows() if built_bytes(img, va, n) == TB[va - T0: va - T0 + n]]
     nb = sum(1 for l in open(SRC) if l.startswith("\t.byte"))
-    json.dump({"pass": ok, "byte_lines": nb}, open(os.path.join(H, "dead_results.json"), "w"))
+    json.dump({"pass": ok, "byte_lines": nb}, open(os.path.join(H, 'build', 'dead_results.json'), "w"))
     print("dead/unindexed code: %d/%d rows identical (%d .byte lines)" % (len(ok), len(rows()), nb))
 
 if __name__ == "__main__":

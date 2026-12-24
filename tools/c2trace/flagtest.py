@@ -1,6 +1,6 @@
 """flagtest.py 'FLAGS' FILE.cpp... (names in match/src): which matched functions of these files change with extra flags (loose comparison)"""
 import sys,os,ctrace as t,variants as V
-fl=sys.argv[1].split(); M=t.H+'/../match'; rows={}
+fl=sys.argv[1].split(); M=t.H+'/..'; rows={}
 for l in open(M+'/manifest.tsv'):
     r=l.rstrip('\n').split('\t')
     if r[0]=='func' and len(r)>4: rows[r[4].lstrip('_')]=(r[2],r[3])

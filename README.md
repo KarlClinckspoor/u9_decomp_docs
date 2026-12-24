@@ -35,10 +35,12 @@ purpose.
 | [The compiler](docs/COMPILER.md) | how Visual C++ 5 turns C++ into machine code, sorted by what you see when it doesn't match |
 | [The tools](docs/TOOLING.md) | the way from the program to a checked match, and what each script does |
 | [Game mechanics](docs/mechanics/README.md) | twelve pages: combat, the Avatar's growth, spells, rituals, items, prices, quests (spoilers), creature AI, loot, daily life, movement, the world |
+| [The source tree](docs/SOURCE_TREE.md) | how the private source is organised, by subsystem, with the number of files and functions |
 | [The engine](docs/ENGINE.md) | how the program is built: its parts and the technology behind them |
 | [Unused code](docs/UNUSED.md) | what lies in the program but is never used |
 | [Code review](docs/CODE_REVIEW.md) | bugs and fragile spots of the original program, sorted by how serious they are |
 | [Research notes](docs/EXE-RESEARCH.md) | combat tables, dialogue files, fonts, trigger scripts |
+| [data/source_tree.txt](data/source_tree.txt) | the names of all source files, as a tree |
 | [data/functions.tsv](data/functions.tsv) | every function: address, size, our name, class, kind, how sure we are of the name (H high, M medium, L low), and one line on what it does |
 
 ## How it was done

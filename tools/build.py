@@ -4,7 +4,7 @@
 Usage: build.py [--nocheck] [-v] [src.cpp ...]   (default: all src/*.cpp)
 
 Writes results.json (pass/fail per object) and regenerates PROGRESS.md and
-../../../decomp/progress.md via progress.py. Toolchain/flags live in vc5.py.
+docs/PROGRESS.md via progress.py. Toolchain/flags live in vc5.py.
 For iterating on ONE function use try.py (incremental, ~2 s), not this.
 """
 import collections, re, os, sys, glob, subprocess, json, time
@@ -12,7 +12,6 @@ import collections, re, os, sys, glob, subprocess, json, time
 import vc5
 
 ROOT = vc5.ROOT
-PER_FILE_FLAGS = vc5.PER_FILE_FLAGS   # kept for anything that imported it from here
 
 
 def parse_results(text):
@@ -28,48 +27,54 @@ def parse_results(text):
 
 
 def main():
-    args = [a for a in sys.argv[1:] if not a.startswith("-")]
+    args = [a for i, a in enumerate(sys.argv[1:]) if not a.startswith("-") and sys.argv[i] != "-j"]
     nocheck = "--nocheck" in sys.argv
     verbose = "-v" in sys.argv
-    srcs = args or sorted(glob.glob(os.path.join(ROOT, "src", "*.cpp")))
+    srcs = args or sorted(vc5.sources())
     import gate0
     bad = gate0.scan_all()
     if bad:
         print("GATE0 REJECT (LESSONS section 9; nothing compiled):\n  " + "\n  ".join(bad))
         return 1
-    os.makedirs(os.path.join(ROOT, "obj"), exist_ok=True)
+    os.makedirs(os.path.join(ROOT, 'build', 'obj'), exist_ok=True)
 
     # incremental: skip a TU whose (source sha1, its flags, include/** + vc5.py hash) key matches the
     # last successful compile and whose .obj exists; --full recompiles everything
     import hashlib
-    cpath = os.path.join(ROOT, "obj", ".buildcache.json")
+    cpath = os.path.join(ROOT, 'build', 'obj', ".buildcache.json")
     cache = {} if "--full" in sys.argv or not os.path.exists(cpath) else json.load(open(cpath))
-    objs, skipped = [], 0
+    objs, skipped, todo = [], 0, []
+    jobs = int(sys.argv[sys.argv.index("-j") + 1]) if "-j" in sys.argv else max(1, min(4, (os.cpu_count() or 2) - 1))
     for src in srcs:
         rel = os.path.relpath(src, ROOT)
-        obj = os.path.join("obj", os.path.splitext(os.path.basename(src))[0] + ".obj")
+        obj = os.path.join("build", "obj", os.path.splitext(os.path.basename(src))[0] + ".obj")
         key = hashlib.sha1(open(src, "rb").read() + b"\0" + " ".join(vc5.flags_for(rel)).encode()
                            + b"\0" + vc5.dep_sha1(src).encode()).hexdigest()
         if cache.get(rel) == key and os.path.exists(os.path.join(ROOT, obj)):
             objs.append(obj); skipped += 1
             continue
-        p = vc5.compile_one(rel, obj)
-        if p.returncode != 0:
-            cache.pop(rel, None)
-            json.dump(cache, open(cpath, "w"))
-            print(f"COMPILE FAIL {rel}\n{p.stdout}\n{p.stderr}")
+        todo.append((src, rel, obj, key)); objs.append(obj)
+    if todo:
+        from concurrent.futures import ThreadPoolExecutor
+        vc5.ensure_wineserver(); bad, n = [], 0
+        with ThreadPoolExecutor(jobs) as ex:
+            for (src, rel, obj, key), p in zip(todo, ex.map(lambda t: vc5.compile_one(t[1], t[2]), todo)):
+                n += 1
+                if p.returncode != 0:
+                    cache.pop(rel, None); bad.append(rel); print(f"COMPILE FAIL {rel}\n{p.stdout}\n{p.stderr}")
+                    continue
+                cache[rel] = key
+                out = "\n".join(l for l in p.stdout.splitlines() if l.strip() and l.strip() != os.path.basename(src))
+                if out: print(out)
+                if n % 500 == 0: print(f"  {n}/{len(todo)} compiled", flush=True); json.dump(cache, open(cpath, "w"))
+        if bad:
+            json.dump(cache, open(cpath, "w")); print(f"{len(bad)} file(s) do not compile")
             return 1
-        cache[rel] = key
-        out = "\n".join(l for l in p.stdout.splitlines()
-                        if l.strip() and l.strip() != os.path.basename(src))
-        if out:
-            print(out)
-        objs.append(obj)
 
     json.dump(cache, open(cpath, "w"))
     if skipped:
         print(f"incremental: {skipped}/{len(srcs)} TUs unchanged, {len(srcs) - skipped} compiled")
-    p = vc5.link(objs, "candidate.exe")
+    p = vc5.link(objs, "build/candidate.exe")
     if p.returncode != 0:
         print(f"LINK FAIL\n{p.stdout}\n{p.stderr}")
         return 1
@@ -79,7 +84,7 @@ def main():
     # defined more than once (static copies); full list in gate_rows.txt
     try:
         rw = gate0.row_warnings()
-        open(os.path.join(ROOT, "gate_rows.txt"), "w").write("\n".join(rw) + "\n")
+        open(os.path.join(ROOT, 'build', 'gate_rows.txt'), "w").write("\n".join(rw) + "\n")
         if rw:
             k = collections.Counter(w.split()[0] for w in rw)
             print("gate0 rows (warning): " + ", ".join(f"{n} {t}" for t, n in sorted(k.items())) + " -> gate_rows.txt")
@@ -88,7 +93,7 @@ def main():
 
     if nocheck:
         return 0
-    p = subprocess.run([sys.executable, "mcheck.py", "candidate.exe", "manifest.tsv"] +
+    p = subprocess.run([sys.executable, "tools/mcheck.py", "build/candidate.exe", "config/manifest.tsv"] +
                        (["-v"] if verbose else []), cwd=ROOT, capture_output=True, text=True)
     print(p.stdout, end="")
     if p.stderr:
@@ -105,11 +110,11 @@ def main():
                    failed=len(failed), total=len(passed) + len(failed),
                    pass_list=passed, fail_list=failed,
                    src_sha1={os.path.basename(s): vc5.file_sha1(s) for s in srcs},
-                   manifest_sha1=vc5.file_sha1(os.path.join(ROOT, "manifest.tsv")),
+                   manifest_sha1=vc5.file_sha1(os.path.join(ROOT, 'config', 'manifest.tsv')),
                    inputs_sha1=vc5.inputs_sha1())
-        with open(os.path.join(ROOT, "results.json"), "w") as f:
+        with open(os.path.join(ROOT, 'build', 'results.json'), "w") as f:
             json.dump(res, f, indent=1)
-        q = subprocess.run([sys.executable, "progress.py"], cwd=ROOT,
+        q = subprocess.run([sys.executable, "tools/progress.py"], cwd=ROOT,
                            capture_output=True, text=True)
         print(q.stdout, end="")
         if q.returncode != 0:

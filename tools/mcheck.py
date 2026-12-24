@@ -14,8 +14,7 @@ Manifest TSV columns: kind  orig_name  orig_va(hex)  size(decimal)  cand_sym
 """
 import re, struct, subprocess, sys, os
 
-ORIG = os.path.join(os.path.dirname(__file__), "..", "u9.exe")
-ORIG = os.path.abspath(ORIG)
+ORIG = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "u9.exe")
 
 
 _IAT = {}
@@ -206,7 +205,7 @@ def disasm(exe, start, stop):
 
 
 def _orig_cache_path(exe):
-    return os.path.join(os.path.dirname(os.path.abspath(__file__)), ".try", "orig_disasm.pickle")
+    return os.path.join(os.path.dirname(ORIG), "build", "orig_disasm.pickle")
 
 
 def _orig_cache_load(exe, key):

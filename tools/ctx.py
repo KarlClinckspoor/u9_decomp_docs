@@ -12,18 +12,18 @@ Contents: identity + match status, callers/callees (with manifest status),
 referenced globals and strings, TU neighbours, the Ghidra C body (OFTEN WRONG —
 cross-check), the authoritative original disassembly, the current candidate
 diff (if the function is in the manifest), and its attempts.csv history.
-Sources: ../work/export/funcs.jsonl, ../index/{globals,strings}.tsv,
+Sources: reference/export/funcs.jsonl, config/{globals,strings}.tsv,
 manifest.tsv, results.json, candidate.exe, attempts.csv.
 """
 import os, sys, json, csv, re
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(HERE, 'tools'))
 import mcheck, diff  # noqa: E402
 
-EXPORT = os.path.join(HERE, "..", "work", "export", "funcs.jsonl")
-GLOBALS = os.path.join(HERE, "..", "index", "globals.tsv")
-STRINGS = os.path.join(HERE, "..", "index", "strings.tsv")
+EXPORT = os.path.join(HERE, 'reference', 'export', "funcs.jsonl")
+GLOBALS = os.path.join(HERE, 'config', "globals.tsv")
+STRINGS = os.path.join(HERE, 'config', "strings.tsv")
 
 
 def arg(name, default=None, cast=str):
@@ -115,10 +115,10 @@ def main():
     va, size = int(r["addr"], 16), int(r["size"])
     name = r["name"]
 
-    man = mcheck.load_manifest(os.path.join(HERE, "manifest.tsv"))
+    man = mcheck.load_manifest(os.path.join(HERE, 'config', 'manifest.tsv'))
     man_by_va = {m["va"]: m for m in man}
     pass_set, fail_set = set(), set()
-    rj = os.path.join(HERE, "results.json")
+    rj = os.path.join(HERE, 'build', 'results.json')
     if os.path.exists(rj):
         res = json.load(open(rj))
         pass_set, fail_set = set(res["pass_list"]), set(res["fail_list"])
@@ -233,7 +233,7 @@ def main():
     print()
 
     if m and m["kind"] == "func":
-        exe = os.path.join(HERE, "candidate.exe")
+        exe = os.path.join(HERE, 'build', 'build/candidate.exe')
         if os.path.exists(exe):
             try:
                 rows = diff.load(exe)
@@ -248,7 +248,7 @@ def main():
             except (SystemExit, StopIteration):
                 pass
 
-    log = os.path.join(HERE, "attempts.csv")
+    log = os.path.join(HERE, 'build', 'attempts.csv')
     if os.path.exists(log):
         hist = [row for row in csv.DictReader(open(log)) if row.get("function") == name]
         if hist:

@@ -10,11 +10,11 @@ One self-contained HTML progress page for the u9.exe decomp, rebuilt from the la
 Publish with the artifacts tool (slug in model_eval/progress_page.slug once it exists).
 """
 import collections, datetime, html, json, os, sys
-ME = os.path.dirname(os.path.abspath(__file__)); U9E = os.path.dirname(ME); M = f"{U9E}/match"
+ME = os.path.dirname(os.path.abspath(__file__)); U9E = os.path.dirname(os.path.dirname(ME)); M = f"{U9E}/tools"
 sys.path.insert(0, M)
 import progress
 
-res = json.load(open(f"{M}/results.json"))
+res = json.load(open(f"{U9E}/build/results.json"))
 c = progress.compute(res)
 tot = c["tot_b"]
 CAT = [("byte-match", "b"), ("assembly", "a"), ("tables", "a"), ("behaviour-match", "e"), ("unused code", "u"), ("no-match", "n")]
@@ -22,7 +22,7 @@ code = dict(CAT)
 
 # class of each function, from the index (source of truth)
 cls = {}
-for l in open(f"{U9E}/index/functions.tsv"):
+for l in open(f"{U9E}/config/functions.tsv"):
     r = l.rstrip("\n").split("\t")
     if r[0] == "address" or len(r) < 5: continue
     cls[int(r[0], 16)] = r[4].strip()
@@ -54,7 +54,7 @@ chist = binned([b for _, b in cb.values()])
 free_open = sum(s for va, s in open_f if not cls.get(va))
 top_cls = sorted(cb.items(), key=lambda x: -x[1][1])[:12]
 
-hist = [l.rstrip("\n").split("\t") for l in open(f"{ME}/batch_history.tsv")][1:]
+hist = [l.rstrip("\n").split("\t") for l in open(f"{U9E}/reference/batch_history.tsv")][1:]
 cat = c["cat"]
 done_goal = c["clean_b"] + c["asm_done"] + c["tab_done"]
 when = res.get("time", "")[:16].replace("T", " ")
