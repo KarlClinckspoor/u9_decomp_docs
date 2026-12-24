@@ -1,0 +1,7 @@
+kind of work	thousand tokens per match	matched
+Unused code, mostly small	5.5	1415
+Small classes and functions	23.0	554
+Mixed batches	27.2	391
+The hard rest	30.3	1221
+Very large functions	101.9	5
+Last near misses (upper limit)	485.9	4

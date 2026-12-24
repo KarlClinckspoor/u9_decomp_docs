@@ -1,0 +1,55 @@
+# Ultima IX, decompiled
+
+*Ultima IX: Ascension* (Origin Systems, 1999), turned back into C++ source that the original compiler, Microsoft Visual C++ 5, compiles to the same machine code as the shipped `u9.exe`.
+
+**This is the public view of the project: how it was done, what we learned and the tools. It does not contain the source code or any part of the game.**
+
+![Matched functions over time, and the share of the game code matched from C++](docs/img/progress.svg)
+
+## Where it stands (23 December 2026)
+
+| Part of the program | Bytes | Matched |
+|---|---:|---:|
+| C++ code the game uses | 2,651,362 | 99.986 % |
+| C++ code the game never uses | 160,408 | 100 % |
+| Hand-written assembly (mostly the software renderer) | 274,317 | 100 % |
+| Switch tables and import stubs between the functions | 39,968 | 100 % |
+| **All game code** | **3,126,055** | **99.988 %** |
+
+One function of more than 10,000 is still open: 369 bytes, with 3 of its 114 instructions different. In a test with random inputs it behaves like the original.
+
+![Map of all functions: one tile per function, coloured by category](docs/img/functions.svg)
+
+**What "matched" means.** Every function is compiled with the 1997 compiler and compared with the original, byte by byte. Addresses of other functions and of data are checked against a list of names, because our program is not laid out like the original. So this is a proof
+for each function, not a complete rebuilt `u9.exe`. The C++ and C run-time libraries are not part of the goal. A match also doesn't prove that the source looks like the authors' source: names are ours, and a few functions need odd-looking code that nobody would write on
+purpose.
+
+**Which version.** The target is the unofficial patch 1.19f from January 2000. The program GOG sells today is that version plus about ten later edits, which are kept as a separate variant.
+
+## What to read
+
+| | |
+|---|---|
+| [The story](docs/STORY.md) | from the first matched function to the last ones, with the wrong turns |
+| [Lessons](docs/LESSONS.md) | what another decompilation project can use: method, checks, working with AI, cost |
+| [The compiler](docs/COMPILER.md) | how Visual C++ 5 turns C++ into machine code, sorted by what you see when it doesn't match |
+| [The tools](docs/TOOLING.md) | the way from the program to a checked match, and what each script does |
+| [Game mechanics](docs/mechanics/README.md) | how magic, creature AI and movement work, with numbers |
+| [Research notes](docs/EXE-RESEARCH.md) | combat tables, dialogue files, fonts, trigger scripts |
+| [data/functions.tsv](data/functions.tsv) | every function: address, size, our name, class, kind |
+
+## How it was done
+
+Most of the work was done by AI: Claude models wrote the source, function by function, and scripts checked every result against the original bytes. A person chose the goals and decided the doubtful cases. The first function matched on 5 December 2026.
+
+![AI tokens per matched function, by kind of work](docs/img/cost.svg)
+
+The last few functions cost far more than all others. Their figure is an upper limit, because the same tokens also paid for clean-up work. The use of the session that directed the workers was not recorded and is not included. The numbers behind the images are in [data/](data).
+
+## Using the tools
+
+The scripts are published as they were used. They expect the full project around them, so they are meant for reading and borrowing, not for running as they are. You would need your own copy of the game, your own copy of the compiler, Wine and Python.
+
+## Legal
+
+This is a fan research project. It isn't affiliated with or endorsed by the owners of *Ultima*. The repository contains no game files, no decompiled source and no part of the compiler. The texts and scripts are under the [MIT licence](LICENSE). It covers only what is in this repository, not the game.
