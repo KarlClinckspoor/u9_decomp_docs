@@ -1,6 +1,6 @@
 # Code review of the original program (u9.exe)
 
-Reviewed on 2026-12-23; [UR-157](#ur-157) and UR-158 were added on 2026-12-24. Nothing in the code was changed. **Nothing was tried in the running game**, with one exception (UR-157): what the player sees is worked out from the code and the game data.
+Reviewed on 2026-12-23; [UR-157](#ur-157), UR-158 and [UR-159](#ur-159) were added on 2026-12-24. Nothing in the code was changed. **Hardly anything was tried in the running game**: only UR-001, 002, 003, 005, 006, 007, 012, 015, 017, 157 and 159 on 2026-12-24, and UR-004, 008 and 009 on 2026-12-25. For all others, what the player sees is worked out from the code and the game data.
 
 Contents: [1 What was reviewed](#1-what-was-reviewed) · [2 How](#2-how) · [3 Limits](#3-limits) · [4 Summary](#4-summary) · [5 Findings](#5-findings) · [6 Systematic causes](#6-systematic-causes) · [7 Checked and dropped](#7-checked-and-dropped) · [8 Fragile spots of the reconstruction](#8-fragile-spots-of-the-reconstruction) · [9 Recommendations](#9-recommendations)
 
@@ -31,7 +31,7 @@ While the functions were named, notes were written about everything that looked 
 
 ## 3. Limits
 
-* No run of the game, except for [UR-157](#ur-157). Effects such as "crash" mean: the program reads or writes at an address that is not valid.
+* No run of the game, except for [UR-001](#ur-001), [UR-002](#ur-002), [UR-003](#ur-003), [UR-004](#ur-004), [UR-005](#ur-005), [UR-006](#ur-006), [UR-007](#ur-007), [UR-008](#ur-008), [UR-009](#ur-009), [UR-012](#ur-012), [UR-015](#ur-015), [UR-017](#ur-017), [UR-157](#ur-157) and [UR-159](#ur-159). Effects such as "crash" mean: the program reads or writes at an address that is not valid.
 * **Frame rate.** The main loop, `GameTick::Run` (49CEF0), waits until `GetTickCount` has changed. On Windows NT and its successors that clock normally moves in steps of 10 to 16 ms, so the game runs at no more than about 64 to 100 frames per second there. Faults that need more than 100 or 200 frames per second appear only where the clock is finer (another system, a compatibility layer, a port). Numbers "per frame" below name the frame rate they are meant for.
 * Which objects, links and scripts the maps contain was not searched. Where this decides whether a fault appears, the entry says so.
 
@@ -42,9 +42,9 @@ While the functions were named, notes were written about everything that looked 
 | Id | Severity | Where | What | Confidence |
 |---|---|---|---|---|
 | [UR-001](#ur-001) | critical | `SerpVenomEffect::SerpVenomEffect` (638540) | A game saved while silver serpent venom works crashes at every load | confirmed |
-| [UR-002](#ur-002) | critical | `NpcManager::Shutdown` (4F5D60) | Loading with a locked target leaves a pointer to a deleted model | likely |
+| [UR-002](#ur-002) | critical | `NpcManager::Shutdown` (4F5D60) | Loading with a locked target uses a deleted model | confirmed |
 | [UR-003](#ur-003) | high | `PoisonCamCon::Load` (507DA0) | Loading a game that was saved while poisoned | confirmed |
-| [UR-004](#ur-004) | high | `NpcManager::GetSideOfNpc` (4F8D10) | Shields and parries stop blows from behind | confirmed |
+| [UR-004](#ur-004) | high | `NpcManager::GetSideOfNpc` (4F8D10) | Shields and parries almost never stop a blow | confirmed |
 | [UR-005](#ur-005) | high | `NpcRecord::ApplyEquipEffect` (4F42F0) | The Mage Shield does not protect against magic when it is put on | confirmed |
 | [UR-006](#ur-006) | high | `AI_Avatar::UpdateDamageMultipliers` (418060) | Protection by intelligence is lost at every load | confirmed |
 | [UR-007](#ur-007) | high | `NpcManager::LockNextTarget` (4F9340) | "Next target" often switches the lock off | confirmed |
@@ -69,21 +69,21 @@ The medium findings are in [5.3](#53-medium), the low ones in [5.4](#54-low).
 **UR-001: A game saved while silver serpent venom works crashes at every load**
 
 * **What happens:** Every attempt to load that saved game crashes. The save is lost unless an older one exists.
-* **When:** Any save made while the venom works: 30 seconds after drinking, up to 60 with more than one.
-* **Why:** The venom is a process that is saved (`SaveGame::SaveWorld` (51EC10), type 0xD2). When it is built again (`SaveGame::LoadWorld` (51EFA0)), its loading constructor runs the normal start code, `SerpVenomEffect::Init` (638840), although the drinker is not known yet. The start code asks the empty reference for its creature record (`GameObject::GetNpcRecord` (4BF6A0)) and reads near address 0.
+* **When:** Any save made while the venom works: 30 seconds after drinking, up to 60 with more than one. **Also:** loading any other game while the venom works crashes at once.
+* **Why:** The venom is a process that is saved (`SaveGame::SaveWorld` (51EC10), type 0xD2). When it is built again (`SaveGame::LoadWorld` (51EFA0)), its loading constructor runs the normal start code, `SerpVenomEffect::Init` (638840), although the drinker is not known yet. The start code asks the empty reference for its creature record (`GameObject::GetNpcRecord` (4BF6A0)) and reads near address 0. The second case: a load deletes the health panel first (`WorldGump::ClearPanels` (498170)); then the destructor of the venom, `SerpVenomEffect::~SerpVenomEffect` (6386F0), flashes that panel.
 * **Where:** `SerpVenomEffect::SerpVenomEffect` (638540), `SerpVenomEffect::Init` (638840); started by `DrinkPotionProcess::StartSerpentVenom` (62D0B0).
-* **How sure:** Confirmed in the machine code, whole way followed.
-* **Repair:** The loading constructor must not run the part that needs the drinker. Set the reference first, read the fields, and start the effect afterwards, as other processes do.
+* **How sure:** Confirmed in the machine code; both crashes seen in the hybrid (the program with functions compiled anew from this source) on 2026-12-24.
+* **Repair:** The loading constructor must not run the part that needs the drinker. Set the reference first, read the fields, and leave the start code out: the marks are in the saved game themselves. In the destructor, test whether the panel still exists. Tested.
 
 <a id="ur-002"></a>
-**UR-002: Loading with a locked target leaves a pointer to a deleted model**
+**UR-002: Loading with a locked target uses a deleted model**
 
-* **What happens:** The game can crash soon after the load, at the next load, or when it is closed.
+* **What happens:** The game crashes during the load. If the freed memory happens to look valid, it can crash later: in the next frames, at the next load, or when it is closed.
 * **When:** A game is loaded while a target is locked. From then on the deleted model is used in every frame, until a new target is locked. A new lock repairs the pointer.
-* **Why:** Shutdown deletes the model of the target marker but keeps its pointer. Neither it nor `NpcManager::Init` (4F5CC0) sets the pointer to 0; only the constructor does. `NpcManager::Update` (4F72F0) turns and moves the marker in every frame if the pointer is not 0; it does not ask whether a target is locked. The next Shutdown deletes the same model again.
+* **Why:** Shutdown deletes the model of the target marker but keeps its pointer. Neither it nor `NpcManager::Init` (4F5CC0) sets the pointer to 0; only the constructor does. `NpcManager::Update` (4F72F0) turns and moves the marker in every frame if the pointer is not 0; it does not ask whether a target is locked. The next Shutdown deletes the same model again. Besides, Shutdown does not take the model out of the camera's list of drawn models, as `NpcManager::ShowTargetMarker` (4F91E0) does; the end of the load goes through that list.
 * **Where:** `NpcManager::Shutdown` (4F5D60); called by `SaveGame::LoadWorld` (51EFA0) at each load and at the end. The use in every frame: 4F74CB.
-* **How sure:** The use after the delete and the double delete are confirmed in the machine code. That it crashes every time is not certain, since the freed memory may still look valid.
-* **Repair:** Set the pointer to 0 after deleting.
+* **How sure:** Confirmed in the machine code. The crash during the load was seen in the original program on 2026-12-24, with the Avatar itself locked by a test script.
+* **Repair:** Take the model out of the camera's list (`Camera::RemoveModel` (55FA60)), delete it, then set the pointer to 0. Setting the pointer alone is not enough. Tested.
 
 ### 5.2 High
 
@@ -98,13 +98,13 @@ The medium findings are in [5.3](#53-medium), the low ones in [5.4](#54-low).
 * **Repair:** Call the read function (`SaveGame::Read` (5221B0)) five times instead of the write function (`SaveGame::Write` (522160)).
 
 <a id="ur-004"></a>
-**UR-004: Shields and parries stop blows from behind**
+**UR-004: Shields and parries almost never stop a blow**
 
-* **What happens:** A creature or the Avatar who blocks also stops a blow in the back. The flinch animation for the side is wrong too.
+* **What happens:** A raised shield does nothing against an attacker who looks at his victim, from whichever side he strikes. This holds for the Avatar and for creatures. The flinch animation is always the one for a blow from behind.
 * **When:** Every hit in close combat.
-* **Why:** The side of the hit is worked out from the direction in which the **attacker** looks. The attacker nearly always faces the victim, so the answer is nearly always "front".
+* **Why:** A block needs the answer "front". The side is worked out from the direction attacker to victim and the stored rotation of the **attacker**; it should be that of the victim. A stored rotation is the heading plus 180 degrees (`UAMovementCon::UpdateRotation` (5829D0)), so an attacker who looks at his victim always gives "behind". "Front" comes out only if he looks away from the victim.
 * **Where:** `NpcManager::GetSideOfNpc` (4F8D10); used by `NpcManager::ApplyMeleeDamage` (4F79D0) and `NpcManager::ApplyNaturalDamage` (4F82F0), and then by `AI_Humanoid::BlocksWeaponAttack` (4B8CF0).
-* **How sure:** Confirmed in the machine code: both callers pass attacker, victim, and the first one's direction is used.
+* **How sure:** Confirmed in the machine code. Tried in the hybrid on 2026-12-25, with the Mage Shield (40 %) and a creature that looks at the Avatar: 0 of 30 blows from the front blocked; repaired 10 of 30 from the front and 0 of 30 from behind. An earlier version of this page said that blocks also work from behind; that was wrong, because it left out the 180 degrees.
 * **Repair:** Use the direction of the victim, as `NpcManager::GetSideOfPoint` (4F8E70) does.
 
 <a id="ur-005"></a>
@@ -114,8 +114,8 @@ The medium findings are in [5.3](#53-medium), the low ones in [5.4](#54-low).
 * **When:** Always, unless intelligence happens to rise while it is worn.
 * **Why:** Effect 9 should work out the damage values again. The code compares the **address of a function** with 0 instead of calling the function, so this branch never runs. The Mage Shield (type 0x1348) is the only item with effect 9.
 * **Where:** `NpcRecord::ApplyEquipEffect` (4F42F0) (test at 4F4764) and `NpcRecord::RemoveEquipEffect` (4F4910); the function that never runs from here is `AI_Avatar::UpdateDamageMultipliers` (418060).
-* **How sure:** Confirmed in the machine code and in the item table.
-* **Repair:** Call the function that the comparison names, or remove the test.
+* **How sure:** Confirmed in the machine code and in the item table. Tried in the hybrid (the program with functions compiled anew from this source) on 2026-12-24: the factor for magic stays 1.0 with the shield on; repaired it is 0.9, and 1.0 again without the shield.
+* **Repair:** Call the function that the comparison names, or remove the test. Tested.
 
 <a id="ur-006"></a>
 **UR-006: Protection by intelligence is lost at every load**
@@ -124,8 +124,8 @@ The medium findings are in [5.3](#53-medium), the low ones in [5.4](#54-low).
 * **When:** Every load, until intelligence is raised the next time.
 * **Why:** The values are worked out only when intelligence rises (`NpcRecord::IncreaseIntelligence` (4F4120)). They are not saved (`AI_Avatar::Save` (416490), `AI_Avatar::Load` (416660), `AI_Base::Load` (43C760)), and a new AI object starts with 1.0 (`AI_Base::AI_Base` (43BFF0)). Nothing works them out after loading.
 * **Where:** `AI_Avatar::UpdateDamageMultipliers` (418060)
-* **How sure:** Confirmed in the machine code; all callers were searched.
-* **Repair:** Work the values out once at the end of loading.
+* **How sure:** Confirmed in the machine code; all callers were searched. Tried in the hybrid (the program with functions compiled anew from this source) on 2026-12-24: with intelligence 3 the factor is 0.8 before and 1.0 after a load; repaired it stays 0.8.
+* **Repair:** Work the values out once at the end of loading. Tested.
 
 <a id="ur-007"></a>
 **UR-007: "Next target" often switches the lock off**
@@ -134,8 +134,8 @@ The medium findings are in [5.3](#53-medium), the low ones in [5.4](#54-low).
 * **When:** When the next enemy in the list is hidden or too far away, or when the present one is the last.
 * **Why:** Only the one enemy after the present target is tested. If it does not fit, the loop runs to the end of the list. The line that should start again with the first enemy can then never be reached.
 * **Where:** `NpcManager::LockNextTarget` (4F9340); called by `KeyCommand_ToggleTargetLock` (4F5830), `KeyCommand_NextTarget` (4F58D0) and `NpcManager::RemoveAI` (4F7010).
-* **How sure:** Confirmed in the machine code.
-* **Repair:** Go on testing after the present target and then from the start of the list, until the present one is reached again.
+* **How sure:** Confirmed in the machine code. Tried in the hybrid (the program with functions compiled anew from this source) on 2026-12-24: with two enemies the lock goes first, second, none; repaired it goes round. The test for sight was switched off for this.
+* **Repair:** Go on testing after the present target and then from the start of the list, until the present one is reached again. Tested.
 
 <a id="ur-008"></a>
 **UR-008: Drowning depends on the frame rate**
@@ -144,7 +144,7 @@ The medium findings are in [5.3](#53-medium), the low ones in [5.4](#54-low).
 * **When:** Whenever the breath is used up. The breath itself is counted by time.
 * **Why:** A pause of 100 ms is set once. After it has run out, it is never set again, so each following frame does damage. Ten hits a second were probably meant.
 * **Where:** `AvatarMovementCon::Run` (418B80); damage by `NpcRecord::TakeEnvironmentDamage` (4F3660).
-* **How sure:** Confirmed in the machine code.
+* **How sure:** Confirmed in the machine code. Tried in the hybrid on 2026-12-25: 20 frames of 30 ms without breath cost 17 hit points, repaired 6.
 * **Repair:** Add 100 ms to the timer after each hit.
 
 <a id="ur-009"></a>
@@ -154,7 +154,7 @@ The medium findings are in [5.3](#53-medium), the low ones in [5.4](#54-low).
 * **When:** Every fight with an ice hound: about 2.6 s pause at 60 frames per second.
 * **Why:** Each frame takes off the whole time since the cast, not the time since the last frame. The start time never moves on.
 * **Where:** `AI_IceHound::Update` (4BC810), `AI_IceHound::StartAttack` (4BC860)
-* **How sure:** Confirmed in the machine code; the 2.6 s are calculated.
+* **How sure:** Confirmed in the machine code; the 2.6 s are calculated. Tried in the hybrid on 2026-12-25: at 20 frames per second the pause of 200 s is over after about 4.5 s; repaired, 194 s are left after 5.5 s.
 * **Repair:** Set the start time to "now" in every frame, or compare the clock with an end time.
 
 <a id="ur-010"></a>
@@ -184,8 +184,8 @@ The medium findings are in [5.3](#53-medium), the low ones in [5.4](#54-low).
 * **When:** Whenever two are drunk within the time of the first.
 * **Why:** The second one adds 5 s to the running process and ends its own, whose destructor clears the mark "invulnerable". The running process sets the mark again only if **all** marks of the creature are 0, which is seldom so: a negation stands in the wrong place.
 * **Where:** `InvulnerabilityProcess::InvulnerabilityProcess` (63AD90), `InvulnerabilityProcess::~InvulnerabilityProcess` (63AFE0), `InvulnerabilityProcess::Run` (63AF60)
-* **How sure:** Confirmed in the machine code.
-* **Repair:** Test only the one mark in Run. Better: clear it in the destructor only if this process set it.
+* **How sure:** Confirmed in the machine code. Tried in the hybrid (the program with functions compiled anew from this source) on 2026-12-24: with the second potion two seconds after the first the mark is gone at once; repaired it lasts ten seconds.
+* **Repair:** Test only the one mark in Run. Better: clear it in the destructor only if this process set it. Testing the one mark in Run is enough. Tested.
 
 <a id="ur-013"></a>
 **UR-013: The Death spell decides by what was in memory before**
@@ -214,8 +214,8 @@ The medium findings are in [5.3](#53-medium), the low ones in [5.4](#54-low).
 * **When:** Always.
 * **Why:** The step runs only if flag 61 is set, and flag 61 is set only in this step. The item number is wrong as well: 0x38A, a type without a name, and not 0xC3A.
 * **Where:** `KimberlyConversationProcess::Run` (6F7890), state 25
-* **How sure:** Confirmed in the machine code: no other conversation touches the flag. That no trigger script sets it is taken from the notes.
-* **Repair:** Turn the test round ("not yet given") and correct the item number.
+* **How sure:** Confirmed in the machine code: no other conversation touches the flag. That no trigger script sets it is taken from the notes. Tried in the hybrid (the program with functions compiled anew from this source) on 2026-12-24: in state 25 neither the flag nor an item arrives; repaired, both do.
+* **Repair:** Turn the test round ("not yet given") and correct the item number. The number alone is not enough: `ConversationProcess::GiveItemQuantity` (61A920) only adds to an item that is already carried ([UR-159](#ur-159)); `GiveItemToNpc` (61A5A0), called twice, works. Tested.
 
 <a id="ur-016"></a>
 **UR-016: Automatic double doors do not see who stands in the second half**
@@ -421,6 +421,7 @@ One line each. ✓ = checked again for this review.
 |---|---|---|---|
 | <a id="ur-157"></a>UR-157 | `Game_RecenterView` (49C990), `ConversationProcess::LeaveConversationMode` (61DBE0) | ✓ | closing the program during a conversation crashes: the interface is deleted before the conversation, which then still uses it. Seen in the running original |
 | UR-158 | `Combat_GetHitReactionAnim` (414360), `Combat_GetKnockbackAnim` (414390) | ✓ | only 28 of the 32 rows of each table are searched; the four for a light in the hand are never found |
+| <a id="ur-159"></a>UR-159 | `ConversationProcess::GiveItemQuantity` (61A920) | ✓ | for everything but gold it only adds to an item that the person already carries, else it does nothing and says nothing. Lydia's three apples ("take some food before you go", state 6) reach only an Avatar who has an apple already. The same call hands potions and Serpentwyne to Alara, Flann and Hayley. Seen in the hybrid for the Avatar |
 
 **Unused code**
 
@@ -528,7 +529,7 @@ This section is about the recovered source, not about the original. It compiles 
 
 1. **Protect saved games first**: [UR-001](#ur-001), [UR-003](#ur-003), [UR-002](#ur-002), [UR-017](#ur-017). All four are small changes. For players of the original: do not save while silver serpent venom works, and better not while poisoned.
 2. **Then the one-line repairs with a large effect**: side of a hit ([UR-004](#ur-004)), the Mage Shield and the multipliers after loading ([UR-005](#ur-005), [UR-006](#ur-006)), evening hours ([UR-014](#ur-014)), drowning ([UR-008](#ur-008)), the second Invulnerability potion ([UR-012](#ur-012)).
-3. **Decide about balance on purpose.** Blocking from behind, the ice hound and drowning are part of how hard the game feels. A port should keep the original behaviour as an option.
+3. **Decide about balance on purpose.** Shields that do not block, the ice hound and drowning are part of how hard the game feels. A port should keep the original behaviour as an option.
 4. **Repair by cause**, with the list of [section 6](#6-systematic-causes): one helper for "angle plus random turn", one for "timer has ended", one for "damage from a property", and a debug check when the object of a deleted reference is used.
 5. **Test in the game** what is only *likely* or *possible* here. The quickest tests: save under serpent venom; load with a locked target, twice; put on the Mage Shield and compare fire damage; drink two Invulnerability potions; stand in the second half of a double door; try to put something into a chest.
 6. **Before any modern build**: work through [8.4](#84-what-a-port-or-a-modern-compiler-must-watch), unite the copied types, then remove padding and false `volatile`.

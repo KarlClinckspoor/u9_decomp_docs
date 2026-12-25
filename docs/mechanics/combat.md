@@ -40,7 +40,7 @@ Words used below:
 
 * There is **no roll to hit**. If the weapon touches the enemy at the right moment of the animation, it hits.
 * Damage is the weapon's roll, times the enemy's weakness or resistance, plus strength, minus a random part of the armour.
-* A shield blocks a fixed percentage of blows, but only while the block is held. Arrows cannot be blocked.
+* A shield is meant to block a fixed percentage of blows while the block is held, but because of a fault it almost never does ([section 5](#5-blocking)). Arrows cannot be blocked.
 * Dexterity does nothing in the damage formula. It is needed to learn weapon skills.
 * Rolling the highest damage of a weapon is a "critical" hit. It adds no damage; it only makes the victim flinch for certain.
 * After a hit, many characters cannot be hurt again for up to a second. The Avatar has a full second.
@@ -121,7 +121,7 @@ The chance is the average of the shield's two numbers, in percent:
 
 The Avatar blocks as long as the key is held (`KeyCommand_Defend`, 5B2040). [H]
 
-**Front is almost always true.** For a blow by another character the side is worked out with the rotation of the *attacker* and not of the victim (`NpcManager::GetSideOfNpc` (4F8D10); checked in the machine code). An attacker normally looks at the victim, so the answer is "front" even for a blow in the back. A block therefore also works from behind. The sister function for damage from a point (`NpcManager::GetSideOfPoint`, 4F8E70) uses the victim's rotation, as one would expect. [H]
+**A fault: front is almost never true.** For a blow by another character the side is worked out with the rotation of the *attacker* and not of the victim (`NpcManager::GetSideOfNpc` (4F8D10)). The stored rotation of a character is its heading plus 180 degrees, so an attacker who looks at his victim always counts as standing behind it. A raised shield therefore stops a blow only if the attacker looks away from the victim. Tried in the game on 2026-12-25: 0 of 30 blows from the front blocked. The chances in the table above count only when this fault is repaired. The sister function for damage from a point (`NpcManager::GetSideOfPoint`, 4F8E70) uses the victim's rotation and gives the right side. [H]
 
 **What cannot be blocked:** arrows; two-handed mode 3; staff mode 2; and most natural attacks. Only the natural rows 0, 2, 7, 13, 18, 19, 20 and 21 can be blocked (table 0x785AB8). [H]
 
@@ -219,7 +219,7 @@ With the Gauntlets of Fury each melee line rises by 5. With serpent venom the su
 | full leather | about 7 | 33 |
 | full plate | about 27 | 13 |
 | full plate and Kite Shield | about 27 + 8 | 5 |
-| the same, block key held | 85 % chance of a block | 0, or 5 |
+| the same, block key held | 85 % chance of a block as meant; almost none because of the fault in section 5 | 0, or 5 |
 
 An Avatar without any strength has 30 hit points. Without armour, one such blow kills.
 
@@ -385,5 +385,5 @@ Additions the notes do not have:
 
 * Mode 1 of a staff uses natural row 13 and not the numbers of the staff. `AI_Humanoid::OnAnimEvent` (4BAD10)
 * The numbers of a shield are also the damage of its bash. `NpcManager::ApplyMeleeDamage` (4F79D0)
-* The side of a blow is worked out from the attacker's rotation, so blocks work from behind. `NpcManager::GetSideOfNpc` (4F8D10)
+* The side of a blow is worked out from the attacker's rotation, so blocks almost never work. `NpcManager::GetSideOfNpc` (4F8D10)
 * Arrows are never tested for a block. `NpcManager::ApplyBowDamage` (4F86B0)

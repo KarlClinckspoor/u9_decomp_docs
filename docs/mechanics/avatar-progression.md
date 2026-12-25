@@ -168,7 +168,7 @@ Hit points and mana do not come back with time; I found no such code. [M] The li
 `AvatarMovementCon::Run` (418B80) handles water in every frame. Nothing of it applies on map 14. [H]
 
 * **Breath** is 100 points. Under water it falls by 1 every 300 ms, so it lasts **30 seconds**. At the surface it refills in 2 seconds.
-* **Without breath** the Avatar loses 1 hit point **every frame**, after a pause of 100 ms. The damage depends on the speed of the computer: 30 hit points a second at 30 frames per second, 60 at 60.
+* **Without breath** the Avatar loses 1 hit point **every frame**, after a pause of 100 ms. The damage depends on the speed of the computer: 30 hit points a second at 30 frames per second, 60 at 60. (Tried on 2026-12-25: 17 hits in 17 frames.)
 * **In the deep sea** breath falls faster with depth, and Mana Breath does not help. Without breath the loss is 20 hit points a frame, which kills almost at once.
 * **Mana Breath** stops the loss of breath elsewhere.
 * **Poisonous water** adds 1 point of poison every 200 ms, except on map 22 or with the Swamp Boots.
@@ -206,4 +206,3 @@ A flag is a number the game remembers for the story. Those that matter here:
 
 * Property 0x54, which editors label "Regeneration", has nothing to do with health: it marks things that grow back ([loot-and-spawning.md](loot-and-spawning.md#8-things-that-grow-back)). For property 0x55 no reader was found. [M]
 * The two damage types 0x10 and 0x20, which intelligence should also lower, have no certain name.
-* Whether the damage for missing breath really changes with the frame rate should be tried in the game.
