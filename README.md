@@ -1,22 +1,39 @@
 # Ultima IX, decompiled
 
-*Ultima IX: Ascension* (Origin Systems, 1999), turned back into C++ source that the original compiler, Microsoft Visual C++ 5, compiles to the same machine code as the shipped `u9.exe`.
+*Ultima IX: Ascension* (Origin Systems, 1999), turned back into C++ source that the original compiler, Microsoft Visual C++ 5, compiles to the same machine code as the shipped `u9.exe`. Since 26 December 2026 this holds for every version of the program we have, from 1.03 to 1.19f, with one function left whose registers differ.
 
 **This is the public view of the project: how it was done, what we learned and the tools. It does not contain the source code or any part of the game.**
 
 ![Matched functions over time, and the share of the game code matched from C++](docs/img/progress.svg)
 
-## Where it stands (24 December 2026)
+## Where it stands (26 December 2026)
+
+### All versions
+
+One source tree builds every version; a switch chooses which.
+
+| Version | Built | Functions and tables checked | Identical |
+|---|---|---:|---:|
+| 1.03 | 2 November 1999 | 9,943 | 100 % |
+| 1.05 | 20 November 1999 | 9,950 | 100 % |
+| 1.07 | 18 December 1999 | 10,016 | 100 % |
+| 1.18 | 24 January 2000 | 10,175 | all but one |
+| 1.19f (unofficial patch) | 31 January 2000 | 10,147 | 100 % |
+| GOG | 1.19f, edited later | the whole file | 100 %, after applying the list of edits |
+
+The one exception is a texture function of version 1.18, 1,119 bytes long. Our source gives the same instructions, but in one block the compiler chooses other registers. In 25,000 generated cases it behaved exactly like the original, and every instruction was run. We know why the compiler decides differently, but not which source text would change its mind.
+
+[How the program changed from version to version](docs/VERSIONS.md) tells what the programmers repaired.
+
+### Version 1.19f in detail
 
 | Part of the program | Bytes | Matched |
 |---|---:|---:|
-| C++ code the game uses | 2,651,362 | 99.986 % |
+| C++ code the game uses | 2,651,362 | 100 % |
 | C++ code the game never uses | 160,408 | 100 % |
 | Hand-written assembly (mostly the software renderer) | 274,317 | 100 % |
 | Switch tables and import stubs between the functions | 39,968 | 100 % |
-| **All game code** | **3,126,055** | **99.988 %** |
-
-One function of more than 10,000 is still open: 369 bytes, with 3 of its 114 instructions different. In a test with random inputs it behaves like the original.
+| **All game code** | **3,126,055** | **100 %** |
 
 ![Map of all functions: one tile per function, coloured by category](docs/img/functions.svg)
 
@@ -24,13 +41,14 @@ One function of more than 10,000 is still open: 369 bytes, with 3 of its 114 ins
 for each function, not a complete rebuilt `u9.exe`. The C++ and C run-time libraries are not part of the goal. A match also doesn't prove that the source looks like the authors' source: most names are ours, and a few functions need odd-looking code that nobody would write on
 purpose.
 
-**Which version.** The target is the unofficial patch 1.19f from January 2000. The program GOG sells today is that version plus about ten later edits, which are kept as a separate variant.
+**Which version.** The main target is the unofficial patch 1.19f from January 2000. The pages below describe that version unless they say otherwise. The program GOG sells today is 1.19f plus about ten later edits, which are kept as a separate variant.
 
 ## What to read
 
 | | |
 |---|---|
 | [The story](docs/STORY.md) | from the first matched function to the last ones, with the wrong turns |
+| [The versions](docs/VERSIONS.md) | what changed from 1.03 to 1.19f, read from the code |
 | [Lessons](docs/LESSONS.md) | what another decompilation project can use: method, checks, working with AI, cost |
 | [The compiler](docs/COMPILER.md) | how Visual C++ 5 turns C++ into machine code, sorted by what you see when it doesn't match |
 | [The tools](docs/TOOLING.md) | the way from the program to a checked match, and what each script does |

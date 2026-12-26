@@ -5,15 +5,15 @@ import os, re, sys
 H = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, os.path.join(H, 'tools'))
 import mcheck, capstone
 from capstone.x86 import X86_OP_IMM
-I = mcheck.sections(mcheck.ORIG); T = mcheck.read_bytes(mcheck.ORIG, I, 0x401000, 0x33ea00); md = capstone.Cs(3, 4); md.detail = True
-starts = {int(l[:8], 16) for l in open(os.path.join(H, 'config', 'functions.tsv')) if re.match(r'00[0-9A-Fa-f]{6}\t', l)}
+I = mcheck.sections(mcheck.ORIG); T = mcheck.read_bytes(mcheck.ORIG, I, 0x401000, I[0][1]); md = capstone.Cs(3, 4); md.detail = True
+starts = {int(l[:8], 16) for l in open(mcheck.ver.INDEX) if re.match(r'00[0-9A-Fa-f]{6}\t', l)}
 rows = {}
-for l in open(os.path.join(H, 'config', 'manifest.tsv')):
+for l in open(mcheck.ver.MANIFEST):
     c = l.rstrip('\n').split('\t')
     if c[0] == 'func': rows[int(c[2], 16)] = (int(c[3]), c[4])
 bad = 0
 for va, (size, nm) in sorted(rows.items()):
-    if va >= 0x740000 or not size: continue
+    if va >= 0x401000 + I[0][1] or not size: continue
     end = va + size; todo = [va]; seen = set(); past = []
     while todo:
         a = todo.pop(); fall = False

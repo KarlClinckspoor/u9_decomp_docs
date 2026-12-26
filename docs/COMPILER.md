@@ -525,7 +525,11 @@ With `/O2`, `a` calls `twice`. With `/O2 /Ob2` the call is gone, and only `lea e
 | The game was built without `/Ob2` | It was built with it (rule 75) |
 | An `if (0)` block is sometimes needed | It only moved the declaration count (rule 64) |
 
-Some things are still open. One function remains, with 3 of 114 instructions different. There the allocator merges two copies that the original keeps apart, and we found no source that prevents it. We also have a few matches that use `volatile` without knowing what stood there in 1999.
+Some things are still open. One function of version 1.18 remains, with the right instructions and the wrong registers in one block. The cause is known since 26 December, and it is a rule of its own:
+
+**A constant without a register of its own is cut into pieces.** When 0 is used often, the compiler treats it like a variable. If no register is free for the whole function, it is cut. The allocator walks through the blocks with a list of free registers and cuts just before the use where the list becomes empty; then the list starts again without the registers that are taken *at that place*. So a piece can only get a register such as `edi` if its first use comes after the end of the variable that held `edi`, with no other use of the constant in between. A comparison of a loaded value with 0 (`while (p)`) is such a use, however it is written. A comparison of the result of a call or of a calculation is not. This was traced by an outside solver; we repeated the last point only.
+
+We also have a few matches that use `volatile` without knowing what stood there in 1999.
 
 ## How we found this out
 

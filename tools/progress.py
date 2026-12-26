@@ -61,7 +61,7 @@ def compute(res):
 
     tot_b = sum(s for _, s, _ in game)
     asm = [f for f in game if ASM_RANGE[0] <= f[0] < ASM_RANGE[1]]
-    ap = os.path.join(ROOT, 'build', 'asm_results.json')               # written by asmgen.py check
+    ap = os.path.join(ROOT, 'build', 'asm_results.json')               # written by asmobj.py check
     aok = set(json.load(open(ap))["pass"]) if os.path.exists(ap) else set()
     import fnindex
     afn = fnindex.asm_functions()                             # maintainer 2026-12-22: listed blitters etc. count as assembly, never as C++
@@ -71,7 +71,7 @@ def compute(res):
     dvas = {va for va, e in fnindex.load().items() if e["grouping"] in ("dead", "unindexed")}
     dp = os.path.join(ROOT, 'build', 'dead_results.json')
     dok = set(json.load(open(dp))["pass"]) if os.path.exists(dp) else set()
-    aok |= {va for va, k in afn.items() if (va in dok if k == "pure" else va in by_va and by_va[va]["name"] in passed)}
+    aok |= {va for va, k in afn.items() if (va in aok if k == "pure" else va in by_va and by_va[va]["name"] in passed)}
     asm_done = sum(f[1] for f in asm if f[0] in aok)
     # 2026-12-23 (maintainer): unused code is decompiled like the rest; until a function matches it is open, its bytes are only kept in dead.s
     tvas = {va for va, e in fnindex.load().items() if e["grouping"] == "deaddata"}
@@ -150,7 +150,7 @@ def render(res, c, private):
     L.append("| part of the goal | done | bytes | % |")
     L.append("|---|---:|---:|---:|")
     L.append(f"| compiled C++ (matched from source) | {cd:,} | {cb:,} | {100.0 * cd / cb:.3f} % |")
-    L.append(f"| hand-written assembly (software rasterizer, {c['asm_n']} functions; asm/rasterizer.s "
+    L.append(f"| hand-written assembly (software rasterizer, {c['asm_n']} functions; src/render/software/*.s "
              f"assembles to the same bytes) | {c['asm_done']:,} | {c['asm_b']:,} | {100.0 * c['asm_done'] / c['asm_b']:.3f} % |")
     L.append(f"| unused code (nothing calls it; compiled C++, {c['dead_mn']:,} of {c['dead_n']:,} functions matched from source) | "
              f"{c['dead_done']:,} | {c['dead_b']:,} | {100.0 * c['dead_done'] / max(c['dead_b'], 1):.3f} % |")

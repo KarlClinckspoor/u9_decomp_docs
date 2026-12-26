@@ -14,7 +14,10 @@ Manifest TSV columns: kind  orig_name  orig_va(hex)  size(decimal)  cand_sym
 """
 import re, struct, subprocess, sys, os
 
-ORIG = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "u9.exe")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ver
+
+ORIG = ver.ORIG
 
 
 _IAT = {}
@@ -65,6 +68,12 @@ def iat_map(exe):
         o += 20
     _IAT[key] = out
     return out
+
+
+def iat_range():
+    """where the original keeps its import addresses: 0x740000-0x741000 in 1.19f, elsewhere in other versions"""
+    lo = min(iat_map(ORIG)) & ~0xFFF
+    return lo, lo + 0x1000
 
 
 _REV = {}
@@ -163,13 +172,17 @@ def va_to_off(secs, va):
     return None
 
 
+_FILE = {}
+
+
 def read_bytes(exe, secs, va, n):
     off = va_to_off(secs, va)
     if off is None:
         return None
-    with open(exe, "rb") as f:
-        f.seek(off)
-        return f.read(n)
+    if exe not in _FILE or _FILE[exe][0] != os.path.getmtime(exe):
+        with open(exe, "rb") as f:
+            _FILE[exe] = (os.path.getmtime(exe), f.read())
+    return _FILE[exe][1][off:off + n]
 
 
 _DIS = {}
@@ -204,8 +217,22 @@ def disasm(exe, start, stop):
     return _disasm_run(exe, start, stop)
 
 
+def sweep_from(exe, start, limit):
+    """instructions from start on, only whole ones inside [start, start + limit), out of the sweep in memory; None without one"""
+    import bisect
+    key = (os.path.abspath(exe), os.path.getmtime(exe))
+    if key not in _DIS:
+        return None
+    addrs, allins = _DIS[key]
+    i = bisect.bisect_left(addrs, start)
+    if i == len(addrs) or addrs[i] != start:
+        return None
+    j = bisect.bisect_left(addrs, start + limit, i)
+    return allins[i:j - 1]                      # the last one may reach past the limit
+
+
 def _orig_cache_path(exe):
-    return os.path.join(os.path.dirname(ORIG), "build", "orig_disasm.pickle")
+    return ver.build("orig_disasm.pickle")
 
 
 def _orig_cache_load(exe, key):
@@ -599,7 +626,7 @@ def literal_equal(ro, rn, ao, an, rows, osecs, nsecs, cand_exe):
 def compare_func(row, oins, nins, ores, nres, osecs, nsecs, cand_exe, rows, verbose):
     name = row["name"]
     # Import Address Table range — call [ds:0x74xxxx] are IAT entries
-    IAT_RANGE = (0x740000, 0x741000)
+    IAT_RANGE = iat_range()
     def in_iat(a):
         return IAT_RANGE[0] <= a < IAT_RANGE[1]
 
@@ -817,7 +844,39 @@ def compare_func(row, oins, nins, ores, nres, osecs, nsecs, cand_exe, rows, verb
     return True
 
 
+_COUNTERS = [(IAT_STATS, "old_masked"), (IAT_STATS, "same_import"), (NEG_STATS, "confirmed"), (RELOC_STATS, "checked"), (CONST_STATS, "checked"),
+             (LIT_STATS, "checked"), (LIT_STATS, "renamed"), (DIS_STATS, "sliced"), (DIS_STATS, "fallback")]
+
+
+def _counts():
+    return [d.get(k, 0) for d, k in _COUNTERS]
+
+
+_PART = None
+
+
+def _call_part(x):
+    return _PART(x)
+
+
+def _forked(part, chunks):
+    """part(chunk) for every chunk in MCHECK_JOBS (default: cores) child processes; the counts of a child are only its own
+    additions, the parent adds them up"""
+    global _PART
+    import multiprocessing as mp
+    _PART, jobs = part, int(os.environ.get("MCHECK_JOBS") or os.cpu_count() or 1)
+    if jobs < 2 or len(chunks) < 2:
+        # in one process the counters and lists already hold everything: hand back zero additions
+        for c in chunks:
+            r = part(c)
+            yield r[0], r[1], r[2], [[] for _ in r[3]], [0] * len(r[4]), {}
+        return
+    with mp.get_context("fork").Pool(min(jobs, len(chunks))) as p:
+        yield from p.imap(_call_part, chunks)
+
+
 def main():
+    sys.modules["mcheck"] = sys.modules[__name__]        # eh.py imports mcheck: the same module, not a second copy with its own disassembly
     if len(sys.argv) < 3:
         print("usage: mcheck.py <candidate.exe> <manifest.tsv> [-v]")
         return 2
@@ -829,15 +888,22 @@ def main():
     syms = parse_map(cand_exe)
 
     # candidate va for each row
+    unused = []
     for r in rows:
         if r["kind"] == "func" or r["kind"] == "data" or r["kind"] == "bss" or r["kind"] == "stub":
             if r["cand"].startswith("??_C@") and r["cand"] not in syms:
                 r["cand_va"], r["cand_name"] = -1, None     # literal without /Gf: no .map name (literal_equal)
                 continue
+            if (ver.V != ver.BASE and r["kind"] in ("bss", "stub") and not r["cand"].startswith("static:")
+                    and r["cand"] not in syms and "_" + r["cand"] not in syms):
+                unused.append(r); continue            # older version: a name of the newer one that nothing uses there
             n, v = find_cand_sym(syms, r["cand"])
             r["cand_va"] = v
             r["cand_name"] = n
 
+    if unused:
+        print(f"{len(unused)} bss/stub rows left out, their names do not occur in this version's link: " + ", ".join(r["cand"] for r in unused[:12]))
+        gone = set(map(id, unused)); rows[:] = [r for r in rows if id(r) not in gone]
     ores = Resolver([(r["va"], r["size"], i, r["kind"]) for i, r in enumerate(rows)])
     nres = Resolver([(r["cand_va"], r["size"], i, r["kind"]) for i, r in enumerate(rows)])
 
@@ -871,17 +937,33 @@ def main():
             print(f"PASS data {r['name']}: {r['size']} bytes identical")
             npass += 1
 
-    # function comparison
-    for r in rows:
-        if r["kind"] != "func":
-            continue
-        oins = disasm(ORIG, r["va"], r["va"] + r["size"])
-        nins = disasm(cand_exe, r["cand_va"], r["cand_va"] + r["size"])
-        if compare_func(r, oins, nins, ores, nres, osecs, nsecs, cand_exe, rows, verbose):
-            npass += 1
-        else:
-            nfail += 1
-            ok = False
+    # function comparison, on several cores: the rows in order, each part prints into a buffer, the parts are joined in order
+    fr = [r for r in rows if r["kind"] == "func"]
+
+    def part(rs):
+        import contextlib, io
+        b, e, res = io.StringIO(), io.StringIO(), []
+        n0 = [len(TAIL_STATS), len(IAT_STATS["refused"]), len(NEG_STATS["refused"]), len(RELOC_STATS["bad"]), len(CONST_STATS["bad"]), len(CONST_STATS["unset"])]
+        c0 = _counts()
+        with contextlib.redirect_stdout(b), contextlib.redirect_stderr(e):
+            for r in rs:
+                oins = disasm(ORIG, r["va"], r["va"] + r["size"])
+                nins = disasm(cand_exe, r["cand_va"], r["cand_va"] + r["size"])
+                res.append(bool(compare_func(r, oins, nins, ores, nres, osecs, nsecs, cand_exe, rows, verbose)))
+        lists = [TAIL_STATS, IAT_STATS["refused"], NEG_STATS["refused"], RELOC_STATS["bad"], CONST_STATS["bad"], CONST_STATS["unset"]]
+        return b.getvalue(), e.getvalue(), res, [l[n:] for l, n in zip(lists, n0)], [y - x for x, y in zip(c0, _counts())], dict(_TAIL_OK)
+
+    if fr:
+        disasm(ORIG, fr[0]["va"], fr[0]["va"] + fr[0]["size"]); disasm(cand_exe, fr[0]["cand_va"], fr[0]["cand_va"] + fr[0]["size"])   # both sweeps before the fork
+        DIS_STATS.update(sliced=0, fallback=0)
+    for txt, err, res, lists, cnt, tails in _forked(part, [fr[i:i + 250] for i in range(0, len(fr), 250)]):
+        sys.stdout.write(txt); sys.stderr.write(err)
+        npass += sum(res); nfail += len(res) - sum(res); ok &= all(res)
+        for l, x in zip([TAIL_STATS, IAT_STATS["refused"], NEG_STATS["refused"], RELOC_STATS["bad"], CONST_STATS["bad"], CONST_STATS["unset"]], lists):
+            l += x
+        for (d, k), v in zip(_COUNTERS, cnt):
+            d[k] = d.get(k, 0) + v
+        _TAIL_OK.update(tails)
 
     st = IAT_STATS
     print(f"IAT refs: {st['old_masked']} in the IAT range, {st['same_import']} name the same import"

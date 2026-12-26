@@ -3725,7 +3725,7 @@ address	bytes	name	class	kind	confidence	description
 004F3B90	8	SetInConversation	NpcRecord	C++, used by the game	H	Sets the flag that the NPC is in a conversation.
 004F3BA0	8	ClearInConversation	NpcRecord	C++, used by the game	H	Clears the flag that the NPC is in a conversation.
 004F3BB0	296	GetHomePosition	NpcRecord	C++, used by the game	H	Returns the home point stored in the object properties 0x46 and 0x47, or the position in the record if they are missing.
-004F3CE0	369	FUN_004f3ce0		Open		
+004F3CE0	369	FUN_004f3ce0		C++, used by the game		
 004F3E60	144	SetMaxHealth	NpcRecord	C++, used by the game	H	Sets the largest hit points (also the base value) and heals fully; for the Avatar the panel plays its up or down sound.
 004F3EF0	65	SetStrength	NpcRecord	C++, used by the game	H	Stores the strength (at most 3) and sets the largest hit points to 30 per point, 30 at zero.
 004F3F40	29	SetDexterity	NpcRecord	C++, used by the game	H	Stores the dexterity, at most 3.

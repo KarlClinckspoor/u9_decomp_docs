@@ -32,14 +32,14 @@ import os, sys, glob, io, csv, time, contextlib, subprocess
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(HERE, 'tools'))
-import vc5, mcheck, diff  # noqa: E402
+import vc5, mcheck, diff, ver  # noqa: E402
 from gate0 import gate0_tree  # noqa: E402
 
-TRY = os.path.join(HERE, 'build', 'try')
+TRY = ver.build('try')
 OBJ = os.path.join(TRY, "obj")                       # shared incremental objs of the other TUs
 RUN = os.path.join(TRY, f"run_{os.getpid()}")        # this process only: tried.obj, cand.exe/.map, stubs
 EXE = os.path.join(RUN, "cand.exe")
-LOG = os.path.join(HERE, 'build', 'attempts.csv')
+LOG = ver.build('attempts.csv')
 LOG_HEAD = ["time", "file", "as", "function", "size", "result", "score",
             "insns_orig", "insns_cand", "flags", "sha1", "note"]
 
@@ -100,11 +100,12 @@ def from_build(src, obj):
     """take the object of the last build.py run if it was made from exactly this source, these headers and options"""
     global _BUILT
     import hashlib, json, shutil
-    d = os.path.join(HERE, "build", "obj"); c = os.path.join(d, ".buildcache.json"); b = os.path.join(d, os.path.basename(src)[:-4] + ".obj")
+    c = os.path.join(HERE, "build", "obj", ".buildcache.json"); b = ver.obj(src)
     if _BUILT is None: _BUILT = json.load(open(c)) if os.path.exists(c) else {}
-    rel = os.path.relpath(src, HERE)
+    rel = os.path.relpath(src, HERE); fl = vc5.flags_for(rel)
+    if ver.V != ver.BASE and ver.depends(src): rel = f"{ver.V}:{rel}"
     if rel not in _BUILT or not os.path.exists(b): return False
-    k = hashlib.sha1(open(src, "rb").read() + b"\0" + " ".join(vc5.flags_for(rel)).encode() + b"\0" + vc5.dep_sha1(src).encode()).hexdigest()
+    k = hashlib.sha1(open(src, "rb").read() + b"\0" + " ".join(fl).encode() + b"\0" + vc5.dep_sha1(src).encode()).hexdigest()
     if k != _BUILT[rel]: return False
     t = obj + f".{os.getpid()}"; shutil.copyfile(b, t); os.replace(t, obj); return True
 
@@ -201,7 +202,7 @@ def main():
     tobj = os.path.join(RUN, "tried.obj")
     if os.path.exists(tobj):
         os.remove(tobj)
-    p = vc5.run(["wine", vc5.CL, "/c", "/nologo"] + vc5.flags_for(flag_src, flags) +
+    p = vc5.run(["wine", vc5.CL, "/c", "/nologo"] + vc5.flags_for(flag_src, flags) + ([] if ver.depends(flag_src) else ver.flags(tried)) +
                 ["/Iinclude", os.path.relpath(tried, HERE), "/Fo" + os.path.relpath(tobj, HERE)])
     if p.returncode != 0 or not os.path.exists(tobj):
         msg = (p.stdout + p.stderr).strip()
@@ -250,6 +251,8 @@ def main():
                 o = os.path.join(RUN, f"{bn[:-4]}_filtered.obj")
                 print(f"  {bn[:-4]}: skipped {len(gone)} stub(s) the tried file defines: {', '.join(gone)[:200]}")
         err = compile_to(s, o)
+        if err and os.path.exists(ver.obj(s)):      # someone else is editing it: the object of the last build does
+            print(f"  note: {os.path.relpath(s, HERE)} does not compile at the moment, its last built object is used"); o, err = ver.obj(s), None
         if err:
             print(f"COMPILE FAIL {os.path.relpath(s, HERE)} (not the tried file)\n{err}")
             log_attempt([dict(time=time.strftime("%Y-%m-%dT%H:%M:%S"), file=args[0],
@@ -387,15 +390,15 @@ def main():
     log_attempt(entries)
     print(f"({time.time() - t0:.1f} s; logged {len(entries)} row(s) to attempts.csv)")
     failed = [e["function"] for e in entries if e["result"] == "FAIL"]
-    if failed and not no_equiv:
+    if failed and not no_equiv and ver.V == ver.BASE:      # equiv.py knows 1.19f only
         run_equiv(failed, os.path.abspath(extra_rows) if extra_rows else None)
 
     if full:
-        man = os.path.join(HERE, 'config', 'manifest.tsv')
+        man = ver.MANIFEST
         if diff.EXTRA_ROWS:
             man = os.path.join(RUN, "manifest_merged.tsv")
             with open(man, "w") as f:
-                for src_m in [os.path.join(HERE, 'config', 'manifest.tsv')] + diff.EXTRA_ROWS:
+                for src_m in [ver.MANIFEST] + diff.EXTRA_ROWS:
                     f.write(open(src_m).read().rstrip("\n") + "\n")
         p = subprocess.run([sys.executable, "tools/mcheck.py", EXE, man], cwd=HERE,
                            capture_output=True, text=True)
@@ -405,9 +408,9 @@ def main():
             # review Dec 15 F7: mcheck stopped (DUPLICATE row, missing cand symbol) before comparing anything
             print(f"mcheck did not finish (rc {p.returncode}):\n  " + "\n  ".join((p.stdout + p.stderr).strip().splitlines()[-5:]))
             allok = False
-        if os.path.exists(os.path.join(HERE, 'build', 'results.json')):
+        if os.path.exists(ver.build('results.json')):
             import json
-            known = set(json.load(open(os.path.join(HERE, 'build', 'results.json')))["fail_list"])
+            known = set(json.load(open(ver.build('results.json')))["fail_list"])
             newf = [l for l in fails if l[5:].split(":")[0].split(" @")[0] not in known]
             if newf:
                 print("NEW FAILURES vs last full build:\n  " + "\n  ".join(newf))

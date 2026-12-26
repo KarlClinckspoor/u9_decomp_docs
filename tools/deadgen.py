@@ -83,8 +83,8 @@ def cmd_rows():
           sum(1 for l in new if "\tdead\t" in l), sum(1 for l in new if "\tunindexed\t" in l)))
 
 def rows():
-    pure = {va for va, k in fnindex.asm_functions().items() if k == "pure"}      # listed hand-written functions (maintainer 2026-12-22)
-    return sorted((va, e["size"]) for va, e in fnindex.load().items() if e["grouping"] in GROUPS or va in pure)
+    asm = fnindex.asm_functions()                # hand-written functions stand in src/render/software/SoftTile_Copy.s (asmobj.py)
+    return sorted((va, e["size"]) for va, e in fnindex.load().items() if e["grouping"] in GROUPS and va not in asm)
 
 def sweep(va, n):
     path = os.path.join(TMP, "dead.bin"); open(path, "wb").write(TB[va - T0: va - T0 + n])

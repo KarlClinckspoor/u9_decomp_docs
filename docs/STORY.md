@@ -1,4 +1,4 @@
-# The story: from one function to 99.988 %
+# The story: from one function to every version
 
 This is how the main program of *Ultima IX: Ascension* was turned back into C++ source code, between 5 and 23 December 2026. Most of the work was done by AI models, directed by one maintainer. The story includes the detours and the wrong claims, because they explain the result better than the final number does.
 
@@ -129,7 +129,7 @@ On the evening of 23 December four functions were open. We had tried thousands o
 
 **The struct (5A2450).** An unused function that draws a line. Four instructions were in the wrong order, and about 20,000 variants had not moved them. The outside solver narrowed it down to one decision of the compiler's scheduler. A worker traced that decision, and in about 25 minutes, by the notes, it had the cause: the colour is not a plain number but a small struct passed by value. With that, all four fell into place, without a trick.
 
-**The open one (4F3CE0).** This one stores a character's position. Three of its 114 instructions differ. We know why: the compiler joins two values that it kept apart in the original. We do not know what source text keeps them apart. In the emulator test it behaves the same as the original. It stays open, and it is the missing 369 bytes.
+**The open one (4F3CE0).** This one stores a character's position. Three of its 114 instructions differ. We know why: the compiler joins two values that it kept apart in the original. We do not know what source text keeps them apart. In the emulator test it behaves the same as the original. On 23 December it stayed open: the missing 369 bytes. It was solved three days later (see below).
 
 ## A blind test
 
@@ -143,9 +143,9 @@ Before the last two solutions were in, we asked how much of this came from the p
 
 Neither solved one. Both came close within about 80 minutes, for 117,000 and 209,000 tokens. On the two small functions they got stuck in the same places as we had. That suggests the rest of our source for them is probably right.
 
-## Where it stands
+## After 19 days
 
-At the end of 23 December, 10,146 checked objects pass and none fail. The one open function is not in that list, because only finished work goes in. The goal is 3,126,055 bytes:
+At the end of 23 December, 10,146 checked objects passed and none failed. The one open function was not in that list, because only finished work goes in. The goal was 3,126,055 bytes:
 
 | Part | Size in bytes | Done |
 |---|---:|---:|
@@ -160,3 +160,15 @@ The C and C++ run-time libraries are outside the goal. They came with the compil
 The first plan expected years. It took 19 days, and we see three main reasons. The program repeats itself more than we knew. The compiler can be read like any other program. And a comparison with the original bytes tells an AI worker immediately whether it is wrong, as long as the comparison itself is right.
 
 A matched program is not yet an understood one. So the next step was to read it. In one night, twenty groups of functions were read and named after what they do: about 9,800 of 10,031 functions now have a name and a line of description. Every new name went through the full build again, because in this compiler a name can change the machine code. The same reading gave the documents on the [engine](ENGINE.md), the [unused code](UNUSED.md), the [bugs](CODE_REVIEW.md) and the [game mechanics](mechanics/README.md). Nothing in them has been tried in the running game yet. Some source forms are still stand-ins, and some names of virtual functions are still numbers.
+
+## All versions
+
+On Christmas Day the maintainer brought an old copy of version 1.03, and the goal grew: every version of the program, from one source, chosen by a switch.
+
+Version 1.19f was the start. For each older program a script found the functions that had not changed, 94 % or more in each step. The rest was compared, changed and compiled until the bytes of the old program came out. The day after, 1.03, 1.05, 1.07 and 1.19f were complete. [What changed between them](VERSIONS.md) is a page of its own.
+
+The older versions also needed old programs that can be read. All of them are copy-protected. The patch to 1.05 carries almost the whole new program, but needs the old one for the rest, and only with 1.03 at hand could 1.05 be put together completely.
+
+**The test without notes.** Five functions had resisted. Five fresh Opus workers each got one of them: the bytes, the compiler and a checker, and nothing of our source or our attempts. Three were solved, among them 4F3CE0, the last open function of 1.19f. The cause sat at the start of the function, while the difference showed at its end. We had looked at the end. (The test was not strictly blind: two lines of general advice from our notes were visible to the workers.) A fourth function fell to a search with 24 variants in each compile.
+
+**The last one.** A texture function of 1.18 is still not identical. The constant 0 belongs into one register and ours lands in another. An outside solver traced the compiler and found the exact spot: two tests in a loop count as uses of that 0, and the compiler cuts its lifetime there. By that report our source matches when the compiler is changed in that one place. So the source is probably right or very close. About 17,000 forms have not moved it, and we stopped. A special test ran both machine codes on 25,000 generated texture caches: same results, same calls, same memory.

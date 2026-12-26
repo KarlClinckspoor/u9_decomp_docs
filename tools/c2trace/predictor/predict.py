@@ -44,7 +44,7 @@ def trace(src, tag, keep):
     # review Dec 15 T3: vc5.flags_for's rule (base + per-file + the marker in lines 1-5, cut at a triple space);
     # a file marked /Oa alone was traced without /O2 /GX
     mk = next((l for l in src.split('\n')[:5] if l.startswith('// vc5flags:')), '')
-    fl = vc5.BASE_FLAGS + vc5.PER_FILE_FLAGS.get(SRCNAME[0], []) + (re.findall(r'(?<!\S)/\S+', mk.split(':', 1)[1].split('   ')[0]) if mk else [])
+    fl = vc5.BASE_FLAGS + getattr(vc5, 'PER_FILE_FLAGS', {}).get(SRCNAME[0], []) + (re.findall(r'(?<!\S)/\S+', mk.split(':', 1)[1].split('   ')[0]) if mk else [])
     fl = fl + ['/I' + zp(i) for i in INC + [os.path.join(W, '..', '..', 'toolchain', 'msvc5-sp3', 'INCLUDE')]]          # u9: the copy is compiled elsewhere; find the original's headers; last: <stdlib.h> (2026-12-22)
     r = subprocess.run(['bash', W + '/tc.sh', f, d, BP] + fl, capture_output=True, text=True)
     lg = os.path.join(d, 'dbg.log')

@@ -93,8 +93,12 @@ src/
     Inventory.cpp
     InventoryGetFreeSlots.cpp
     InventoryGiveBackMarkedItems.cpp
+    ItemHandleWindow_4FBB80.cpp
     Loot.cpp
     Npc.cpp
+    NpcActivityWindow_4FB700.cpp
+    NpcHighwayWindow_4FB3B0.cpp
+    NpcListWindow_4FAEF0.cpp
     NpcManager.cpp
     NpcManager_4F7260.cpp
     NpcManager_4F77C0.cpp
@@ -112,6 +116,7 @@ src/
     NpcRecord_4F1600.cpp
     NpcRecord_4F3700.cpp
     NpcRecord_4F3B90.cpp
+    NpcRecord_4F3CE0.cpp
     NpcRecord_4F42F0.cpp
     NpcRecord_CreateItem.cpp
     PlayerControl.cpp
@@ -172,6 +177,7 @@ src/
     AI_Ghost.cpp
     AI_GiantBat.cpp
     AI_GiantRat.cpp
+    AI_GiantRat_105.cpp
     AI_Goat.cpp
     AI_Goat_5C06D0.cpp
     AI_Goat_5C0E10.cpp
@@ -259,6 +265,7 @@ src/
     AI_Torsoid_Update.cpp
     AI_UnusedCommoner.cpp
     AI_VampireBat.cpp
+    AI_VampireBat_105.cpp
     AI_VampireBat_5B1560.cpp
     AI_VampireBat_RemoveHeadEffect.cpp
     AI_Vulture.cpp
@@ -417,6 +424,7 @@ src/
     ConversationProcess_GetTwoHandedLevel.cpp
     Conversation_661000.cpp
     Conversation_6F9280.cpp
+    Conversation_Malchir_107.cpp
     DaraConversationProcess_Run.cpp
     DartaneConversationProcess_Run.cpp
     DaveyConversationProcess_Run.cpp
@@ -470,6 +478,7 @@ src/
     GeoffreyGhostConversationProcess_Run.cpp
     GiovanniConversationProcess_InitParticipants.cpp
     GiovanniConversationProcess_Run.cpp
+    GiveItemQuantity_107.cpp
     GoblinBossConversationProcess_Run.cpp
     GreyConversationProcess_InitParticipants.cpp
     GreyConversationProcess_Run.cpp
@@ -641,6 +650,7 @@ src/
     SynnoveaConversationProcess_Run.cpp
     TalorniaConversationProcess_Run.cpp
     TeresaConversationProcess_Run.cpp
+    TextBlockGump_107.cpp
     ThadiousConversationProcess_Run.cpp
     TommyConversationProcess_Run.cpp
     TopicsProcessor_Run.cpp
@@ -709,6 +719,7 @@ src/
     PoofState_Load.cpp
     PoofState_Save.cpp
     PoofStats.cpp
+    Poof_105.cpp
     Poof_50B0B0.cpp
     Poof_50B3F0.cpp
     Poof_50F660.cpp
@@ -732,6 +743,7 @@ src/
     ResourcesDeleteManagers.cpp
     SaveGame.cpp
     SaveGameMakeThumbnail.cpp
+    SaveGame_107.cpp
     SaveGame_51DD50.cpp
     SaveGame_51EC10.cpp
     SavedGameEntry.cpp
@@ -910,6 +922,7 @@ src/
     SpellLightningStorm_Save.cpp
     SpellListNode.cpp
     SpellManaBreath.cpp
+    SpellManaBreath_6413A0.cpp
     SpellManager.cpp
     SpellManager_5ECA90.cpp
     SpellMeteorite.cpp
@@ -988,6 +1001,7 @@ src/
     MeshHandle_Set.cpp
     MeshInstance.cpp
     MeshInstanceFace_Destructor.cpp
+    MeshInstance_105.cpp
     MeshInstance_5762A0.cpp
     MeshInstance_576830.cpp
     MeshInstance_Construct.cpp
@@ -996,6 +1010,7 @@ src/
     MeshInstance_GetFacePoint.cpp
     MeshInstance_GetMarkerFace.cpp
     MeshInstance_InitFromMesh.cpp
+    MeshLoadGlobals_107.cpp
     MeshLoadThread.cpp
     MeshLoadThread_Shutdown.cpp
     MeshMemoryWarningIcon.cpp
@@ -1058,6 +1073,7 @@ src/
     GazerMovementController.cpp
     GhostMoveCon.cpp
     GiantRatMovementController.cpp
+    GiantRatMovementController_105.cpp
     GiantRatMovementController_UpdateStrideSpeed.cpp
     GoatMovementController.cpp
     Head.cpp
@@ -1081,6 +1097,7 @@ src/
     MovementCon_4E8FE0.cpp
     Moving.cpp
     MovingSupport.cpp
+    MovingSupport_107.cpp
     MovingSupport_4E9B70.cpp
     MovingSupport_4EBE90.cpp
     MovingSupport_Load.cpp
@@ -1264,6 +1281,7 @@ src/
     Camera_ProjectVertices.cpp
     ClipVertexAssign.cpp
     Fog.cpp
+    Fog_105.cpp
     Palette_5E38D0.cpp
     Palette_Destructor.cpp
     PolygonWarningIcon.cpp
@@ -1286,6 +1304,7 @@ src/
     Surface_DrawSprite16From8.cpp
     SwitchCameraProcess.cpp
     TableFog.cpp
+    TableFog_105.cpp
     TextureConvert.cpp
     TextureConvertAlpha8To4444.cpp
     TextureConvertAlpha8To8888.cpp
@@ -1307,6 +1326,7 @@ src/
       Direct.cpp
       DirectX6Fog.cpp
       DirectX6Rasterizer.cpp
+      DirectX6Rasterizer_105.cpp
       DirectX6Rasterizer_58ECC0.cpp
       DirectX6Rasterizer_58F9F0.cpp
       DirectX6Rasterizer_5907C0.cpp
@@ -1317,13 +1337,14 @@ src/
       DirectX6Rasterizer_5938C0.cpp
       DirectX6Rasterizer_594140.cpp
       DirectX6Rasterizer_594C80.cpp
-      DirectX6Rasterizer_ChooseDevice.cpp
       DirectX6Rasterizer_Construct.cpp
       DirectX6Rasterizer_EmitTriangle.cpp
       DirectX6Rasterizer_GetSkippedMipLevels.cpp
       DirectX6Rasterizer_ReleaseInterfaces.cpp
       DirectX6Rasterizer_SaveScreenshot.cpp
       DirectX6TextureCache.cpp
+      DirectX6TextureCache_105.cpp
+      DirectX6TextureCache_107.cpp
       DirectX6TextureCache_5A9D50.cpp
       DirectX6TextureCache_5AA2E0.cpp
       DirectX6TextureCache_5AAB50.cpp
@@ -1370,11 +1391,13 @@ src/
       GlideTextureCache_5AD010.cpp
       GlideTextureCache_SelectTexture.cpp
       GlideTextureCache_UpdateDebugScreen.cpp
+      Glide_105.cpp
     software/
       ShadeTable.cpp
       Soft.cpp
       SoftPolygon_AdvanceTile.cpp
       SoftPolygon_ClipToTileColumn.cpp
+      SoftPolygon_Loops.s
       SoftPolygon_SetupShadeLarge.cpp
       SoftPolygon_SetupShadePacked.cpp
       SoftPolygon_SetupTextureLarge.cpp
@@ -1385,6 +1408,7 @@ src/
       SoftTileCopyBackgroundToScreen.cpp
       SoftTile_5181D0.cpp
       SoftTile_5181F0.cpp
+      SoftTile_Copy.s
       Soft_51AFB0.cpp
       SoftwareRasterizer.cpp
       SoftwareRasterizer_518B10.cpp
@@ -1863,8 +1887,10 @@ src/
     UxaFile_Load.cpp
     WorldSettleObjectsAfterLoad.cpp
 include/
+  addr.h
   u9.h
   u9assert.h
+  ver.h
   activity/
     ActivityBase_401230.h
     ActivityBase_4020C0.h
@@ -1948,14 +1974,20 @@ include/
     CharacterFile_554160_2.h
     CharacterFile_5552F0.h
     CharacterFile_555B80.h
+    DebugWindow_4FAEF0.h
     Gold_4A2D40.h
     Gold_4AD2F0.h
     Gold_4AD470.h
     Inventory_431AA0.h
     Inventory_431F80.h
     Inventory_440220.h
+    ItemHandleWindow_4FBB80.h
     Loot_546410.h
     Loot_546610.h
+    NpcActivityWindow_4FB700.h
+    NpcDebugRecords_4FAEF0.h
+    NpcHighwayWindow_4FB3B0.h
+    NpcListWindow_4FAEF0.h
     NpcManager_4F3600.h
     NpcManager_4F5930.h
     NpcManager_4F5DC0.h
@@ -2124,6 +2156,7 @@ include/
     SpiritReturn.h
     ent_vt.inc
     pos_vt.inc
+    ver_ai.h
     vt_ent_4F8D10.inc
     vt_pos_4F8D10.inc
   animation/
@@ -2917,6 +2950,7 @@ include/
       CD3DFramework_444680.h
       CD3DFramework_4446B0.h
       CD3DFramework_4446B0_2.h
+      ChooseDevice.h
       D3DEnum_443950.h
       D3DEnum_443BE0.h
       D3DMath.h
@@ -3257,6 +3291,7 @@ include/
     WorldMapGump_5C6000.h
     WorldMapGump_5D0330.h
     WorldMapGump_7539B0.h
+    ver_ui.h
   usecode/
     AnimateBellowsProcess.h
     AnimateChestOfFourProcess.h
@@ -3505,6 +3540,7 @@ include/
     UxaFile_415FB0.h
     World.h
 stubs/
+  stub_107_meshload.cpp
   stub_A10a.cpp
   stub_A10b.cpp
   stub_A10c.cpp
@@ -4763,6 +4799,7 @@ stubs/
   stub_Z29n.cpp
   stub_Z29o.cpp
   stub_Z29p.cpp
+  stub_addr.cpp
   stub_area_4e1ec0_4e3760.cpp
   stub_area_4e1ec0_4e37b0.cpp
   stub_area_589f50_58c0d0.cpp
@@ -4952,7 +4989,7 @@ stubs/
   stub_tw3_63d0c0.cpp
   stub_tw3_648d90.cpp
   stub_tw3_654270.cpp
+  stub_v118.cpp
   stub_zombiemovementcontroller_5c27b0_2.cpp
 asm/
   dead.s
-  rasterizer.s

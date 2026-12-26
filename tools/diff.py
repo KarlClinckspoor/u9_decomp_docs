@@ -71,7 +71,7 @@ EXTRA_ROWS = []   # extra manifest files (try.py --rows), same TSV format
 
 
 def load(exe):
-    rows = mcheck.load_manifest(os.path.join(HERE, 'config', 'manifest.tsv'))
+    rows = mcheck.load_manifest(mcheck.ver.MANIFEST)
     for extra in EXTRA_ROWS:
         rows += mcheck.load_manifest(extra)
     syms = mcheck.parse_map(exe)
@@ -283,7 +283,7 @@ def main():
     if not args:
         print(__doc__)
         return 2
-    exe = "build/candidate.exe"
+    exe = mcheck.ver.build("candidate.exe")
     if "--rows" in sys.argv:
         rf = sys.argv[sys.argv.index("--rows") + 1]
         EXTRA_ROWS.append(os.path.abspath(rf))

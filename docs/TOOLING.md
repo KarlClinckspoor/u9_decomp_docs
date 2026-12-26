@@ -59,7 +59,7 @@ Tools that were only needed during the matching work, such as `pool.py`, `nearmi
 | `crtnames.py` | Recognises functions of the compiler's own library |
 | `join.py` | Joins the files of a class where that changes no byte |
 | `truncated.py`, `vftsize.py` | Find entries of the list that end too early, and tables of virtual functions that are too long |
-| `asmgen.py` | Writes an assembly source for the hand-written software renderer, and checks it |
+| `asmobj.py` | Assembles the hand-written code of the software renderer for the link, and compares it with every version, also as linked |
 | `deadgen.py` | Did the same for code nobody calls, until that was decompiled too |
 | `place.py`, `extract_data.py` | Early helpers: a rough placement test, and a copy of data tables (the second is not published) |
 
@@ -141,6 +141,24 @@ Some of the virtual functions were finished by hand, so these scripts can't repe
 ## `versions/`
 
 `versions.py` keeps the known versions of the program apart. The comparison target is the unofficial patch 1.19f. The program sold today differs from it by about ten later edits. The script stores such a version as a list of edits, can apply them to your own copy, and checks the result with a checksum. The edit lists and the programs are not part of this repository.
+
+## `tools/ver*.py`: several versions from one source
+
+The source has both forms wherever two versions differ, and `ver.py` chooses the version for a build. What differs in [the versions themselves](VERSIONS.md) is a page of its own.
+
+| Tool | What it does |
+|---|---|
+| `ver.py` | Chooses the version, with its program, its lists and its build folder |
+| `vercompare.py` | Pairs all functions of two versions by order and content, and says for each pair whether the code, only the numbers or only the order differs |
+| `verdiff.py` | Shows the instructions that differ between two original programs |
+| `vermanifest.py`, `verhidden.py`, `vergaps.py` | Make the function list of an older version from that of the newer one, and find functions the list left out |
+| `verlayout.py`, `vershift.py` | Show how the fields of a class moved between two versions |
+| `verfail.py` | Lists what does not match yet, with the first difference |
+| `vertry.py`, `verpad.py`, `versweep.py`, `verobj.py` | Try one function or one file without linking |
+| `verpredict.py`, `verregs.py`, `versched.py` | The compiler tracers from `tools/c2trace/`, for an older version |
+| `verstubs.py`, `vermergerows.py` | Placeholders for a program that does not link yet; collecting the results of several workers |
+| `asmobj.py`, `test_asmobj.py` | Link the hand-written assembly and compare it; the test spoils one thing at a time and expects the check to notice |
+| `equiv_gettexture118.py` | The behaviour test for the one function of 1.18 whose bytes differ |
 
 ## Limits you should know
 

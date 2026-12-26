@@ -160,8 +160,18 @@ def read_funcinfo(img, fi):
 def funclet_ins(img, start, limit=0x400):
     """Instructions of a funclet/catch block: up to the ret/jmp that is not followed
     by a pending internal branch target."""
+    import mcheck
+    s = mcheck.sweep_from(img.exe, start, limit)
+    if s:                              # from the disassembly in memory, when the block ends inside it
+        out, ended = _funclet_end(s)
+        if ended:
+            return out
+    return _funclet_end(img.disasm(start, limit))[0]
+
+
+def _funclet_end(ins):
     out, pending = [], set()
-    for a, b, t in img.disasm(start, limit):
+    for a, b, t in ins:
         out.append((a, b, t))
         m = re.match(r"j\w+\s+0x([0-9a-f]+)", t)
         if m and not t.startswith("jmp"):
@@ -170,8 +180,8 @@ def funclet_ins(img, start, limit=0x400):
                 pending.add(tgt)
         pending = {p for p in pending if p > a}
         if (t.startswith("ret") or t.startswith("jmp")) and not pending:
-            break
-    return out
+            return out, True
+    return out, False
 
 
 def compare_code(io, inn, same_ref, what):

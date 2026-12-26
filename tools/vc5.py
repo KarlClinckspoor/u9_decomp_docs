@@ -11,12 +11,14 @@ ensure_wineserver() starts one persistent server with its output sent to
 import tempfile
 import os, subprocess, shutil, hashlib, re
 
+import ver
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 U9 = ROOT
 TC = os.path.join(U9, "toolchain")
 CL = os.path.join(TC, "msvc5-sp3", "BIN", "CL.EXE")
 LINK = os.path.join(TC, "vc5link", "link.exe")
-ORIG_EXE = os.path.join(U9, "u9.exe")
+ORIG_EXE = ver.ORIG
 
 BASE_FLAGS = ["/O2", "/GX"]
 
@@ -90,7 +92,7 @@ def _marker_flags(src):
 
 
 def flags_for(src, extra=None):
-    return (BASE_FLAGS + _marker_flags(src) + list(extra or []))
+    return (BASE_FLAGS + ver.flags(src) + _marker_flags(src) + list(extra or []))
 
 
 def compile_one(src, obj, extra_flags=None, include="include", cwd=ROOT):
@@ -159,16 +161,46 @@ def _write_code_obj(path):
             f.write(blob)
 
 
+def _write_ver_obj():
+    """Placeholders of an older version: config/versions/V/stubs.txt lists the names (as the linker prints them, 'func' or
+    'data' behind a tab) that only this version uses and that no source defines. Written by verstubs.py. Returns the object or None."""
+    import struct
+    lst = os.path.join(ROOT, "config", "versions", ver.V, "stubs.txt")
+    if ver.V == ver.BASE or not os.path.exists(lst):
+        return None
+    L = [l.rstrip("\n").split("\t") for l in open(lst) if l.strip() and l[0] != "#"]
+    text, bss, syms, strtab = b"", 0, b"", b""
+    for name, kind in L:
+        if kind == "func": off, sec, ty = len(text), 1, 0x20; text += b"\xC3" + b"\xCC" * 15
+        else: off, sec, ty = bss, 2, 0; bss += 64
+        nb = name.encode()
+        sname = nb.ljust(8, b"\0") if len(nb) <= 8 else struct.pack("<II", 0, 4 + len(strtab))
+        if len(nb) > 8: strtab += nb + b"\0"
+        syms += sname + struct.pack("<IhHBB", off, sec, ty, 2, 0)
+    raw = 20 + 80
+    secs = b".text\0\0\0" + struct.pack("<IIIIIIHHI", 0, 0, len(text), raw if text else 0, 0, 0, 0, 0, 0x60500020) + \
+           b".bss\0\0\0\0" + struct.pack("<IIIIIIHHI", 0, 0, bss, 0, 0, 0, 0, 0, 0xC0300080)
+    blob = struct.pack("<HHIIIHH", 0x14C, 2, 0, raw + len(text), len(L), 0, 0) + secs + text + syms + struct.pack("<I", 4 + len(strtab)) + strtab
+    path = ver.build("obj", "_verstubs.obj"); os.makedirs(os.path.dirname(path), exist_ok=True)
+    if not os.path.exists(path) or open(path, "rb").read() != blob:
+        with open(path + ".tmp", "wb") as f: f.write(blob)
+        os.replace(path + ".tmp", path)
+    return path
+
+
 def link(objs, out, cwd=ROOT):
     """Link objs (+ the CRT absolute-symbol and helper-code objs) -> out (+ .map)."""
     _write_abs_obj(ABS_OBJ)
     _write_code_obj(CODE_OBJ)
+    vo = _write_ver_obj()
+    import asmobj
+    ao = [os.path.relpath(o, cwd) for o in asmobj.build()]                     # hand-written assembly of the renderer (src/**/*.s)
     # object list in a response file: with 944 sources the command line passed Windows' 32767-character limit and
     # link.exe failed without any message (2026-12-12)
     fd, rsp = tempfile.mkstemp(suffix=".rsp", prefix="link_", dir=cwd)
     try:
         with os.fdopen(fd, "w") as f:
-            f.write("\n".join(list(objs) + [os.path.relpath(ABS_OBJ, cwd), os.path.relpath(CODE_OBJ, cwd)]) + "\n")
+            f.write("\n".join(list(objs) + [os.path.relpath(ABS_OBJ, cwd), os.path.relpath(CODE_OBJ, cwd)] + ao + ([os.path.relpath(vo, cwd)] if vo else [])) + "\n")
         return run(["wine", LINK, "/nologo", "/map", "/opt:noref", "/nodefaultlib",
                     "/entry:main", "/subsystem:console", "/base:0x400000",
                     "/out:" + out, "@" + os.path.basename(rsp)],
@@ -223,13 +255,15 @@ def dep_stamp(src):
 
 
 def dep_sha1(src):
-    """Content hash of the headers src really includes plus vc5.py (per-TU build key)."""
+    """Content hash of the headers src really includes plus the compile command (per-TU build key)."""
     d = deps_of(src)
     if d is None:
         return inputs_sha1()
     h = hashlib.sha1()
-    for p in sorted(d) + [os.path.abspath(__file__)]:
+    for p in sorted(d):
         h.update(os.path.relpath(p, ROOT).encode() + b"\0" + open(p, "rb").read() + b"\0")
+    import inspect                       # the command itself, not all of vc5.py (until 2026-12-25): the flags are in the key already
+    h.update(f"{os.path.relpath(CL, ROOT)}\0{inspect.getsource(compile_one)}".encode())
     return h.hexdigest()
 
 
