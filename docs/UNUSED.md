@@ -26,7 +26,7 @@ No patch is needed for the things in this chapter, only a text editor. Make a co
 
 ### Commands you can still switch on
 
-The game knows 98 commands by name (`KeyCommandList::RegisterCommands`, 4D2A10). The file `Default.kmp` connects names with keys. In the shipped file, the sections for cheats and code tests are empty, but the commands are still registered, and nothing tests whether this is a developer's version (`KeyCommandList::Dispatch`, 4D3430). So a line such as `ctrl+alt+h = pass_one_hour` should work. The section does not matter. ESC, F1 to F12 and PrintScrn cannot be used. At the helm of a ship only a few commands are accepted.
+The game knows 98 commands by name (`KeyCommandList::RegisterCommands`, 4D2A10). The file `Default.kmp` connects names with keys. In the shipped file, the sections for cheats and code tests are empty, but the commands are still registered, and nothing tests whether this is a developer's version (`KeyCommandList::Dispatch`, 4D3430). So a line such as `ctrl+alt+h = pass_one_hour` works (tried in the running game on 2026-12-26 with other commands of this list, in the original program too). The section does not matter. ESC, F1 to F12 and PrintScrn cannot be used. At the helm of a ship only a few commands are accepted.
 
 **Cheats and tests**
 
@@ -93,7 +93,7 @@ Seven other keys are read but never used, for example QuickSpellTargeting and So
 
 ## Test keys that are not connected
 
-These functions are complete, but no command name leads to them. Only a patch of the program could bring them back.
+These functions are complete, but no command name leads to them. In the original, only a patch of the program could bring them back. In our clang build many of them are on the page "Spicy" of the menu (Ctrl+F11).
 
 | Function | What it did | Address |
 |---|---|---|
@@ -104,7 +104,7 @@ These functions are complete, but no command name leads to them. Only a patch of
 | `Debug_PushTarget` | throws the thing under the mouse | 4EDB80 |
 | `Debug_TossObjectsNearTarget` | throws everything within 150 units into the air | 4EDC90 |
 | `Debug_RunMichaelTest` | "michael_test1" to "michael_test8": effects at the Avatar, pictures, a grid of 25 effects | 4E5000, 4E5210 |
-| `Command_StretchAvatar` | changes the size of the Avatar | 49BA70 |
+| `Command_StretchAvatar` | not what the name says: colors the Avatar blue | 49BA70 |
 | `Command_StepAvatarInSquare` | walks a square | 49B8F0 |
 | `Command_ToggleAvatarLight` | a light on the Avatar | 49B650 |
 | `Command_ChangeWalkSpeed` | "walkspeed_increase" and "walkspeed_decrease"; by mistake it changes the speed of the mouse | 49C060 |

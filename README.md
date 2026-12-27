@@ -6,7 +6,7 @@
 
 ![Matched functions over time, and the share of the game code matched from C++](docs/img/progress.svg)
 
-## Where it stands (26 December 2026)
+## Where it stands (27 December 2026)
 
 ### All versions
 
@@ -43,6 +43,10 @@ purpose.
 
 **Which version.** The main target is the unofficial patch 1.19f from January 2000. The pages below describe that version unless they say otherwise. The program GOG sells today is 1.19f plus about ten later edits, which are kept as a separate variant.
 
+### Running it
+
+Our source can also be compiled by a modern compiler, clang. The result, `u9_clang.exe`, is the original program with 9,565 of its 10,033 functions replaced by new ones. It runs on Linux without Wine, with a new OpenGL renderer, and in Wine; real Windows has not been tried yet. A menu in the game switches 17 corrections of old faults on and off, and changes keys and settings. A script went through the whole story to the good ending, in the original and in this program, with the same result. [The Linux port](docs/LINUX_PORT.md) tells more, also what is not tested. **There is nothing to download:** the program contains the game.
+
 ## What to read
 
 | | |
@@ -56,8 +60,8 @@ purpose.
 | [The source tree](docs/SOURCE_TREE.md) | how the private source is organised, by subsystem, with the number of files and functions |
 | [The engine](docs/ENGINE.md) | how the program is built: its parts and the technology behind them |
 | [Unused code](docs/UNUSED.md) | what lies in the program but is never used |
-| [Code review](docs/CODE_REVIEW.md) | bugs and fragile spots of the original program, sorted by how serious they are |
-| [Linux port](docs/LINUX_PORT.md) | what ties the game to Windows, and how it runs on Linux without Wine. The port itself (`port/`) is not in this repository |
+| [Code review](docs/CODE_REVIEW.md) | bugs and fragile spots of the original program, sorted by how serious they are, and which of them we have corrected |
+| [Linux port](docs/LINUX_PORT.md) | how the game runs on Linux without Wine, the corrections and the menu, how it was compared with the original, and what ties the game to Windows. The port itself (`port/`) is not in this repository |
 | [Research notes](docs/EXE-RESEARCH.md) | combat tables, dialogue files, fonts, trigger scripts |
 | [data/source_tree.txt](data/source_tree.txt) | the names of all source files, as a tree |
 | [data/functions.tsv](data/functions.tsv) | every function: address, size, our name, class, kind, how sure we are of the name (H high, M medium, L low), and one line on what it does |

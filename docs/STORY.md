@@ -159,7 +159,7 @@ The C and C++ run-time libraries are outside the goal. They came with the compil
 
 The first plan expected years. It took 19 days, and we see three main reasons. The program repeats itself more than we knew. The compiler can be read like any other program. And a comparison with the original bytes tells an AI worker immediately whether it is wrong, as long as the comparison itself is right.
 
-A matched program is not yet an understood one. So the next step was to read it. In one night, twenty groups of functions were read and named after what they do: about 9,800 of 10,031 functions now have a name and a line of description. Every new name went through the full build again, because in this compiler a name can change the machine code. The same reading gave the documents on the [engine](ENGINE.md), the [unused code](UNUSED.md), the [bugs](CODE_REVIEW.md) and the [game mechanics](mechanics/README.md). Nothing in them has been tried in the running game yet. Some source forms are still stand-ins, and some names of virtual functions are still numbers.
+A matched program is not yet an understood one. So the next step was to read it. In one night, twenty groups of functions were read and named after what they do: about 9,800 of 10,031 functions now have a name and a line of description. Every new name went through the full build again, because in this compiler a name can change the machine code. The same reading gave the documents on the [engine](ENGINE.md), the [unused code](UNUSED.md), the [bugs](CODE_REVIEW.md) and the [game mechanics](mechanics/README.md). At that time nothing in them had been tried in the running game. Some source forms are still stand-ins, and some names of virtual functions are still numbers.
 
 ## All versions
 
@@ -172,3 +172,15 @@ The older versions also needed old programs that can be read. All of them are co
 **The test without notes.** Five functions had resisted. Five fresh Opus workers each got one of them: the bytes, the compiler and a checker, and nothing of our source or our attempts. Three were solved, among them 4F3CE0, the last open function of 1.19f. The cause sat at the start of the function, while the difference showed at its end. We had looked at the end. (The test was not strictly blind: two lines of general advice from our notes were visible to the workers.) A fourth function fell to a search with 24 variants in each compile.
 
 **The last one.** A texture function of 1.18 is still not identical. The constant 0 belongs into one register and ours lands in another. An outside solver traced the compiler and found the exact spot: two tests in a loop count as uses of that 0, and the compiler cuts its lifetime there. By that report our source matches when the compiler is changed in that one place. So the source is probably right or very close. About 17,000 forms have not moved it, and we stopped. A special test ran both machine codes on 25,000 generated texture caches: same results, same calls, same memory.
+
+## Does it run?
+
+A match says that the bytes are right. It does not say that the source can be used for anything. So on Christmas Eve we gave it to clang, a compiler of today, and put the new functions into the original program, beside the old ones. The game started. The same day a small loader ran it on Linux without Wine, with a renderer of our own.
+
+"It starts" is not much of a test either. So the loader learned to run the game without picture and sound, on a clock of its own, the same in every run. Then the original and the new program could be compared event by event.
+
+**The match had hidden something.** Beaches were silent, and the Avatar sat down wrongly. The cause was in our source: in about 80 places an argument belonged to the outer of two nested calls, and we had given it to the inner one. The old compiler makes the same bytes from both texts. Only a second compiler could show the difference.
+
+**To the end of the story.** On 26 December a script went from Earth to the good ending in 88 stages, in both programs, with the same result. It jumps between places and does not fight, so it is no replacement for a person who plays. On the way it met three crashes of the original that were not in our list. It also explained a known one: at a high frame rate, the rune and the relic of a cleansed shrine stay up in the sky and never come down. The physics takes a very short step for rest.
+
+These four and 13 other old faults can now be corrected, each by its own switch in a menu in the game. The matched source keeps them all. More in [the Linux port](LINUX_PORT.md).
