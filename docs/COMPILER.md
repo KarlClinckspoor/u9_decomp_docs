@@ -525,9 +525,11 @@ With `/O2`, `a` calls `twice`. With `/O2 /Ob2` the call is gone, and only `lea e
 | The game was built without `/Ob2` | It was built with it (rule 75) |
 | An `if (0)` block is sometimes needed | It only moved the declaration count (rule 64) |
 
-Some things are still open. One function of version 1.18 remains, with the right instructions and the wrong registers in one block. The cause is known since 26 December, and it is a rule of its own:
+The last function of version 1.18 had the right instructions and the wrong registers in one block. Its cause is a rule of its own:
 
 **A constant without a register of its own is cut into pieces.** When 0 is used often, the compiler treats it like a variable. If no register is free for the whole function, it is cut. The allocator walks through the blocks with a list of free registers and cuts just before the use where the list becomes empty; then the list starts again without the registers that are taken *at that place*. So a piece can only get a register such as `edi` if its first use comes after the end of the variable that held `edi`, with no other use of the constant in between. A comparison of a loaded value with 0 (`while (p)`) is such a use, however it is written. A comparison of the result of a call or of a calculation is not. This was traced by an outside solver; we repeated the last point only.
+
+**How `if` tests nest can decide a register, even when no instruction changes.** The walk through the blocks follows the order of the code and the ways between the blocks. `if (!e) { search } if (!e) { create }` and `if (!e) { search; if (!e) { create } }` give the same instructions in the function above, but only the first gives the original registers. So when only registers differ, also try the nesting of tests far from the difference. This one we checked in the whole program.
 
 We also have a few matches that use `volatile` without knowing what stood there in 1999.
 

@@ -158,7 +158,7 @@ The source has both forms wherever two versions differ, and `ver.py` chooses the
 | `verpredict.py`, `verregs.py`, `versched.py` | The compiler tracers from `tools/c2trace/`, for an older version |
 | `verstubs.py`, `vermergerows.py` | Placeholders for a program that does not link yet; collecting the results of several workers |
 | `asmobj.py`, `test_asmobj.py` | Link the hand-written assembly and compare it; the test spoils one thing at a time and expects the check to notice |
-| `equiv_gettexture118.py` | The behaviour test for the one function of 1.18 whose bytes differ |
+| `equiv_gettexture118.py` | The behaviour test for the last function of 1.18, from the time when its bytes still differed |
 
 ## Limits you should know
 

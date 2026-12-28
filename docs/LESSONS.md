@@ -92,6 +92,6 @@ From 16 December to the end, the records add up to 71.6 million worker tokens fo
 
 - **Stop on a function** when the list of ideas is empty, not when the difference is small. "Three instructions left" says nothing about the distance. More spellings without a new cause almost never helped.
 - **Come back when something changed:** a new rule, a new tool, a matched neighbour or a new person. A fresh worker who sees none of the old attempts counts as a new person: three of five stuck functions were solved that way. Several of our oldest near misses fell that way.
-- **Stop on the project** when the next match teaches nothing. For the last open function of all versions the cause is known and the behaviour is tested, but not the source text. We stopped there.
+- **Stop on the project** when the next match teaches nothing. We did so with the last open function of all versions: the cause was known and the behaviour tested, but not the source text. Two days later new evidence solved it. Stopping does not mean closing the file.
 - **Leave time for the end checks.** Natural source, honest counts and a review of the exceptions are worth more than the last hundredth of a percent.
 - **Decide what comes after.** Matched code full of addresses is not yet readable. Names, structure and documentation are a project of their own.

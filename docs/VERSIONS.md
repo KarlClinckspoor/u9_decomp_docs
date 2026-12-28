@@ -11,10 +11,10 @@ This page tells what we found. It describes the program only. Texts, maps and ot
 | 1.03, the oldest we have | 2 November 1999 | 9,943 | all |
 | 1.05 | 20 November 1999 | 9,950 | all |
 | 1.07 | 18 December 1999 | 10,016 | all |
-| 1.18 | 24 January 2000 | 10,175 | all but one |
+| 1.18 | 24 January 2000 | 10,175 | all |
 | 1.19f, unofficial | 31 January 2000 | 10,147 | all |
 
-The one exception is the function of 1.18 that looks up a texture for DirectX 7 (1,119 bytes). Ours has the same instructions apart from the choice of registers in one block. In a test with 25,000 generated texture caches it gave the same results, the same calls and the same memory as the original.
+The last one was the function of 1.18 that looks up a texture for DirectX 7 (1,119 bytes). It has matched since 28 December 2026.
 
 The version that GOG sells is 1.19f with about ten later edits made in the finished program. It is not a sixth build.
 

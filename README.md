@@ -1,6 +1,6 @@
 # Ultima IX, decompiled
 
-*Ultima IX: Ascension* (Origin Systems, 1999), turned back into C++ source that the original compiler, Microsoft Visual C++ 5, compiles to the same machine code as the shipped `u9.exe`. Since 26 December 2026 this holds for every version of the program we have, from 1.03 to 1.19f, with one function left whose registers differ.
+*Ultima IX: Ascension* (Origin Systems, 1999), turned back into C++ source that the original compiler, Microsoft Visual C++ 5, compiles to the same machine code as the shipped `u9.exe`. Since 28 December 2026 this holds for every version of the program we have, from 1.03 to 1.19f, without exception.
 
 **This is the public view of the project: how it was done, what we learned and the tools. It does not contain the source code or any part of the game.**
 
@@ -17,11 +17,11 @@ One source tree builds every version; a switch chooses which.
 | 1.03 | 2 November 1999 | 9,943 | 100 % |
 | 1.05 | 20 November 1999 | 9,950 | 100 % |
 | 1.07 | 18 December 1999 | 10,016 | 100 % |
-| 1.18 | 24 January 2000 | 10,175 | all but one |
+| 1.18 | 24 January 2000 | 10,175 | all |
 | 1.19f (unofficial patch) | 31 January 2000 | 10,147 | 100 % |
 | GOG | 1.19f, edited later | the whole file | 100 %, after applying the list of edits |
 
-The one exception is a texture function of version 1.18, 1,119 bytes long. Our source gives the same instructions, but in one block the compiler chooses other registers. In 25,000 generated cases it behaved exactly like the original, and every instruction was run. We know why the compiler decides differently, but not which source text would change its mind.
+The last function, a texture lookup of version 1.18, followed on 28 December 2026. [The story](docs/STORY.md) tells how.
 
 [How the program changed from version to version](docs/VERSIONS.md) tells what the programmers repaired.
 
