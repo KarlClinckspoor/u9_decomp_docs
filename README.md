@@ -45,7 +45,7 @@ purpose.
 
 ### Running it
 
-Our source can also be compiled by a modern compiler, clang. The result, `u9_clang.exe`, is the original program with 9,565 of its 10,033 functions replaced by new ones. It runs on Linux without Wine, with a new OpenGL renderer, and in Wine; real Windows has not been tried yet. A menu in the game switches 17 corrections of old faults on and off, and changes keys and settings. A script went through the whole story to the good ending, in the original and in this program, with the same result. [The Linux port](docs/LINUX_PORT.md) tells more, also what is not tested. **There is nothing to download:** the program contains the game.
+Our source can also be compiled by a modern compiler, clang. The result, `u9_clang.exe`, is the original program with 9,566 of its 10,034 functions replaced by new ones. It runs on Linux without Wine, with a new OpenGL renderer, and in Wine; real Windows has not been tried yet. A menu in the game switches 17 corrections of old faults on and off, and changes keys and settings. A script went through the whole story to the good ending, in the original and in this program, with the same result. [The Linux port](docs/LINUX_PORT.md) tells more, also what is not tested. **There is nothing to download:** the program contains the game.
 
 ## What to read
 

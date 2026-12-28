@@ -7,7 +7,7 @@
 A small Linux program loads the player's own copy of the game and stands in for Windows. A new OpenGL renderer stands in for Glide. No Wine is needed. It runs two programs:
 
 * **the original `u9.exe`**, unchanged;
-* **the clang build**, `u9_clang.exe`: `u9.exe` with 9,565 of its 10,033 functions compiled anew by clang from our source. The rest is original: very short functions, assembly, and what GOG changed. The same file is meant for Windows too, with our `glide2x.dll`; that was tried in Wine only.
+* **the clang build**, `u9_clang.exe`: `u9.exe` with 9,566 of its 10,034 functions compiled anew by clang from our source. The rest is original: very short functions, assembly, and what GOG changed. The same file is meant for Windows too, with our `glide2x.dll`; that was tried in Wine only.
 
 Neither program can be downloaded here: the clang build contains the game, and the source of the port is not public.
 
