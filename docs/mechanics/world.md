@@ -3,10 +3,10 @@
 What the world of Ultima IX does by itself, and what it does to the Avatar. Movement of people is in
 [npc-movement.md](npc-movement.md), their daily life in [npc-schedules.md](npc-schedules.md).
 
-**How this was found.** All of it comes from reading the decompiled code of `u9.exe`. Nothing was tried in the running
-game. Tags: **[H]** read directly at the address given, **[M]** read, but the meaning is inferred, **[L]** a guess. A
-statement without a tag that names its function is [H]. Addresses are hexadecimal. Distances are world units: 128 units are
-one terrain tile, 64 are meant as one metre. Times are real time unless the text says game time.
+**How this was found.** All of it comes from reading the decompiled code of `u9.exe`. Most of it was not tried in the
+running game. Tags: **[H]** read directly at the address given, **[M]** read, but the meaning is inferred, **[L]** a
+guess. A statement without a tag that names its function is [H]. Addresses are hexadecimal. Distances are world units:
+128 units are one terrain tile, 64 are meant as one metre. Times are real time unless the text says game time.
 
 ## 1. Clock and calendar
 
@@ -17,11 +17,12 @@ one terrain tile, 64 are meant as one metre. Times are real time unless the text
 | 1 hour | 540,000 | 9 min |
 | 1 day | 12,960,000 | 3 h 36 min |
 
-- One clock unit is one millisecond of play: `WorldClock::Run` (42F200). The clock stands while the game is paused, and a frame longer
-  than one second counts as one second, so waiting for the disk costs no game time: `Clock_SetFrameTime` (42F250).
+- One clock unit is one millisecond of play: `WorldClock::Run` (42F200). The clock stands while the game is paused, and
+  a frame longer than one second counts as one second, so a long wait for the disk costs at most one second of game
+  play: `Clock_SetFrameTime` (42F250).
 - A new game starts at 6:00 on map 14, the Avatar's home world: `SaveGame::ReadHeader` (51E770).
 - The journal counts months of 28 days: `Journal_AppendText` (42E0C0).
-- Clocks in houses are real: the hands follow the game time (`AnimateClockProcess::Run` (654B10)), and using a clock tells it (`Usecode_UseClock` (654D80)).
+- Clocks in houses work: the hands show the game time (`AnimateClockProcess::Run` (654B10)), and using a clock tells it (`Usecode_UseClock` (654D80)).
 - Map scripts can set or advance the clock, but never past 23:59 of the same day, and can test if it is before or after a minute of the
   day: `Trigger_RunScript` (54F850).
 
@@ -32,7 +33,7 @@ numbers, so evening greetings never appear.
 
 ## 2. Day and night
 
-- The sun gives light from 5:30 to 18:30. The moonlight is on before 7:30 and after 16:30, so both shine at dawn and dusk:
+- The sun gives light from 5:30 to 18:30. Moonlight is on before 7:30 and after 16:30, so both shine at dawn and dusk:
   `Weather::Update` (5B8BA0).
 - Daylight for surfaces rises from 6:30 to 7:30 and falls from 16:30 to 17:30: `Weather::UpdateSkyLightLevel` (5BC6F0). The night is therefore longer than the sky suggests.
 - Colour and direction of the light come from a table with ten times of day, blended in between: 0:00, 4:30, 5:30, 6:30, 7:30, 12:00,
@@ -57,9 +58,9 @@ of it the daylight is gone, from there to the full radius it comes back: `Weathe
 
 ## 4. Moongates
 
-Moongates do **not** depend on the moons or the time of day. In the circle of stones the game asks for a mantra. The right word, for a gate that the
-story has opened, makes a gate that can be used after 2 s: `MoongateInputProcessor::Run` (65BB90). It stays until somebody steps through. The Orb of the Moons, if it lies there, goes back
-into the inventory.
+Moongates do **not** depend on the moons or the time of day. In the circle of stones the game asks for a mantra. The
+right word, for a gate that the story has opened, opens a gate that can be used after 2 s: `MoongateInputProcessor::Run`
+(65BB90). It stays until somebody steps through. The Orb of the Moons, if it lies there, goes back into the inventory.
 
 `Usecode_TouchMoongate` (6336A0) moves the traveller: always the Avatar, turned by 180 degrees at the arrival. A gate that would lead to a place less than 256
 units away only closes. The table is in `MoongateTable::MoongateTable` (65B840):
@@ -84,9 +85,9 @@ A gate without a number runs the script of a marker within 384 units instead.
 The weather is one round storm that drifts over the map. It has a centre, a radius of 25,000 units (about 195 tiles) and a strength from 0 to
 1. The weather at a place is the strength of the storm there: `Weather::GetWeatherAt` (5B8890).
 - In the inner fifth of the radius it is full, then it falls evenly to 0 at the edge.
-- Every 45 s (300 game seconds) the storm changes its course by up to half a radian (29 degrees) and its speed by up to 50, at most 200
-  (units per 5 game seconds). Its strength grows by 0.05; from 0.7 on it grows or shrinks by 0.05
-  with equal chance. At the edge of the map it comes in again on the other side: `Weather::Update` (5B8BA0).
+- Every 45 s (300 game seconds) the storm changes its course by up to half a radian (29 degrees) and its speed by up to
+  50, at most 200 (units per 5 game seconds). Its strength grows by 0.05; from 0.7 on it grows or shrinks by 0.05 with
+  equal chance. When it leaves the map on one side, it comes in again on the other: `Weather::Update` (5B8BA0).
 - It starts in the middle of the map with strength 0: `Weather::Reset` (5B7E00). A new storm therefore needs about 10 minutes to become strong,
   and then it stays strong. Whether you get wet depends on whether it passes over you.
 - Map 61 always has a strength of 0.6: `Weather::Update` (5B8BA0).
@@ -103,9 +104,9 @@ The weather is one round storm that drifts over the map. It has a centre, a radi
 
 ### Rain
 
-Up to 256 drops fall in a square of 1024 units around the camera, at 960 units per second. Their number is 512 × (strength − 0.5). Each drop
-looks for a roof, the ground or water below and makes a splash there for half a second: `Weather::UpdateRain` (5BCE50). "Acid" rain only has other pictures
-here; no damage was found in the weather code. **[M]**
+Up to 256 drops fall in a square of 1024 units around the camera, at 960 units per second. Their number is 512 ×
+(strength − 0.5). Each drop looks for a roof, the ground or water below and makes a splash there for half a second:
+`Weather::UpdateRain` (5BCE50). "Acid" rain only looks different here; no damage was found in the weather code. **[M]**
 
 ### Lightning and thunder
 
@@ -114,7 +115,7 @@ here; no damage was found in the weather code. **[M]**
 - The bolt falls up to 6,250 units from the centre of the storm in each direction, not at the Avatar. **It harms
   nobody**: it is a flash of up to a quarter second, a bolt effect without a target if you look that way, and a thunder: `Weather::StrikeLightning` (5BD440). **[M]**
 - The thunder comes late, by the true speed of sound: about 21,200 units per second, which is 331 metres at 64 units
-  each. Under a roof it has 30 % of its loudness: `Weather::UpdateThunder` (5BD8D0).
+  each. During a conversation or a scene it has 30 % of its loudness: `Weather::UpdateThunder` (5BD8D0).
 
 ### Wind
 
@@ -220,8 +221,9 @@ A thing moves freely after a push (explosions, the Gust and Fireball spells, bre
 bounces until it lies still: `PhysicsManager::ApplyImpulse` (4AADE0), `RigidBody::Update` (4ED440). Fixed
 objects and types with weight byte 255 never move.
 - The heavier the thing, the slower it spins; the weight includes the contents: `GameObject::ApplyImpulseWithSpin` (4BF900).
-- **Floating**: the program divides weight by volume. Lighter than water floats, heavier sinks: `RigidBody::ComputeForces` (4ED030). The brake of the water is applied once per step of the
-  program, not by time, so things stop sooner at a high frame rate.
+- **Floating**: the program divides weight by volume. Lighter than water floats, heavier sinks:
+  `RigidBody::ComputeForces` (4ED030). The drag of the water is applied once per step of the program, not by time, so
+  things stop sooner at a high frame rate.
 - The motion ends at rest, or after 2 s in all of being stuck: `RigidBody::Update` (4ED440).
 - **Gust** pushes items with a weight byte up to 254 within 128 units: `BlowItems::Run` (643C80).
 - **Attractors** (type 0x8BA) pull or push the Avatar, creatures and items lighter than 128 (weight byte), out to 1920 units. They move things
@@ -265,8 +267,9 @@ At the end or at each marker they run script event 2, at an obstacle event 3.
 
 - Its sea level is fixed at 2008, whatever the map says: `Ship::Update` (61EFE0). On maps with other water it would float in the air or under water.
 - It sails 200 units per second (`Ship::HandleMessage` (6210F0)) and needs 4 s for a turn of 180 degrees (`Ship::StartTurn` (621010)).
-- It rocks by itself: 8 units up and down, about 6 degrees one way and 3.4 the other, with periods of about 22 to 30 s. Storm and
-  waves make no difference: `Ship::Update` (61EFE0). One flag makes it rock ten times as fast for 4 s, probably after a hit **[L]**.
+- It always rocks: 8 units up and down, about 6 degrees one way and 3.4 the other, with periods of about 22 to 30 s.
+  Storm and waves make no difference: `Ship::Update` (61EFE0). One flag makes it rock ten times as fast for 4 s,
+  probably after a hit **[L]**.
 - Before each step it tests for ground above sea level and stays 1024 units from the edge of the world: `Ship::IsWaterAt` (620E80). Blocked, it tries 70 degrees to each side, then
   stops. The test applies only when the Avatar steers.
 - Taking or leaving the helm near a dock marker moves the ship in or out by itself in 4 s: `Ship::ToggleSailing` (61FB70), `Ship::UpdateDocking` (620B80).
@@ -295,7 +298,7 @@ The clock does not move on. Weather belongs to all maps together; indoor maps ju
 
 - Things counted **per frame** change with the computer: drowning damage, damage of the deep sea, attractors, braking in water. Their values were surely chosen at 20 to 30 frames per second **[L]**.
 - Water needs no terrain work: place a "Water" object with option 0x8000 and property 0x60.
-- To stop drowning for a whole map would need map number 14; that number also switches off fall damage and the moons.
+- Drowning can be switched off only by giving a map the number 14, which also switches off fall damage and the moons.
 - A lift or platform needs a gap: it is blocked by anything solid in its way.
 
 ## 15. Open

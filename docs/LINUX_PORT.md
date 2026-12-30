@@ -16,18 +16,18 @@ Neither program can be downloaded here: the clang build contains the game, and t
 | Loader: files, threads, time, settings, window, mouse, keyboard | works |
 | Renderer | works. The same scene drawn by nGlide and by the new renderer differed by 1.8 of 255 on average, moving clouds included |
 | Movies | work, with the free decoder pl_mpeg (MIT license) |
-| Sound | mixed and handed to SDL; only tested with a silent output. Without Doppler effect and EAX reverb |
+| Sound | mixed and handed to SDL; sounds right in play on Linux. Without Doppler effect and EAX reverb |
 | Saving and loading | works, both ways between Windows and Linux; tested by calling the functions, not by clicking through the journal |
 | Changed tables, texts and conversations | work, from text files, also with the original program |
-| Corrected faults | 17, each with a switch; clang build only ([list](CODE_REVIEW.md#corrected-by-switches)) |
+| Corrected faults | 34, with 33 switches; clang build only ([list](CODE_REVIEW.md#corrected-by-switches)) |
 | Menu in the running game | works; clang build only (below) |
 | Dialog windows of Windows, file windows | missing. The game needs them only for debugging and for error messages |
-| Clean-up after a fault through the Windows mechanism | missing; no use of it was seen |
+| Clean-up after a fault through the Windows mechanism | missing; we never saw the game use it |
 | 64 bits, other processors | not planned |
 
 Needed on the computer: 32-bit SDL2 and 32-bit OpenGL drivers. The renderer setting in `Options.ini` does not matter on Linux; the loader always answers with Glide.
 
-**Not tested yet:** a real graphics card, audible sound, real Windows (the Windows version was only tried in Wine), hours of play by a person.
+**Not tested yet:** real Windows (the Windows version was only tried in Wine), many hours of play by a person. Shorter sessions on a computer with a graphics card and sound went well.
 
 ### The menu
 
@@ -35,11 +35,11 @@ Ctrl+F11 opens a window over the game, drawn with Dear ImGui. The game stands st
 
 | Page | What |
 |---|---|
-| Fixes | the 17 switches |
+| Crash fixes, Bug fixes, Balance | the switches for corrected faults, on three pages |
 | Keys | a new key for every command. The original file of keys stays as it is |
-| Cheats | the commands of the makers that are still in the program |
+| Cheats | the developers' commands that are still in the program |
 | Settings | 26 options of `Options.ini`; those that can change at once do |
-| Spicy | 61 test functions of the makers that are complete in the program but had no name in its list of commands ([Unused code](UNUSED.md#test-keys-that-are-not-connected)) |
+| Spicy | 61 of the developers' test functions that are complete in the program but had no name in its list of commands ([Unused code](UNUSED.md#test-keys-that-are-not-connected)) |
 
 ### How it was compared with the original
 
@@ -50,7 +50,7 @@ The loader can run the game with a clock of its own, without picture and sound. 
 | 44 places on 25 maps, two minutes each | no crash; 21 the same in everything compared, 23 inside the spread of the original |
 | A whole day: hours and light | the same |
 | Saved games of these places, value by value | only rounding, addresses and values that the game never sets |
-| 17 fixes, on, off and in the original | 70 of 70 checks |
+| 17 fixes (state of 2026-12-27), on, off and in the original | 70 of 70 checks |
 | 38 spells and the binding ritual | 42 of 42 checks |
 | Menu | 109 of 109 checks |
 | The story from Earth to the good ending, in 88 stages | both programs reach the end, with the same story flags and items |
@@ -80,7 +80,7 @@ The clang build matters for a port because it shows that the source compiled by 
 
 ## What ties the program to Windows
 
-Of 10,132 functions, **502 call Windows directly**. 192 of these only ask for the time. Outside the window library OFC, the game uses 155 different Windows functions.
+Of 10,132 functions (counted in the source of 1.19f), **502 call Windows directly**. 192 of these only ask for the time. Outside the window library OFC, the game uses 155 different Windows functions.
 
 The column "Replacement" is the plan. In the port, sound is mixed by a mixer of our own over SDL2 instead of OpenAL, and the new renderer stands behind Glide.
 
@@ -108,7 +108,7 @@ This is easier than usual. The program computes movement, light and projection i
 3. **Data.** The source has the code, but nearly all tables and texts (about 1 MB) still come from `u9.exe`. The port must read them from the player's program at the start, or they must be written out as source, which could then not be published.
 4. **Object layout.** Tables of virtual functions and the way functions are called follow Microsoft's rules. clang can produce such code on Linux, and our linker can place it. gcc cannot, so clang is the compiler for a port.
 5. **Exceptions.** No `throw` was found in the source, and only one file has a `try` block. The clean-up code that the compiler added everywhere uses a Windows mechanism (`fs:0`); with exceptions switched off it disappears.
-6. **Inline assembly.** 61 blocks. clang accepts them. The hand-written drawing routines belong to the software renderer and could be left out.
+6. **Inline assembly.** About 150 blocks in about 100 files. clang accepts them. The hand-written drawing routines belong to the software renderer and could be left out.
 7. **Run-time library.** `printf`, `fopen` and the like are Microsoft's, inside the program. They would be connected to the ones of Linux.
 
 ## Ways to do it

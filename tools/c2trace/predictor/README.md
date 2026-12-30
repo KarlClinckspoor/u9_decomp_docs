@@ -5,11 +5,10 @@ for every K in a range. Use it instead of sweeping pad counts.
 
 ## Setup (once)
 - wine with a 32-bit prefix that already runs CL.EXE.
-- VC5BIN = the folder with CL.EXE, C1.DLL, C1XX.DLL, C2.EXE, MSPDB50.DLL (default: ../bin next to this folder).
+- VC5BIN = the folder with CL.EXE, C1.DLL, C1XX.DLL, C2.EXE, MSPDB50.DLL (default: `toolchain/msvc5-sp3/BIN` in the project's main folder).
 - Build the C2 stand-in (our own small debugger; it runs the real C2.EXE and logs breakpoints):
       i686-w64-mingw32-gcc -O2 -o tr/mytr.exe tr/mytr.c
-  (a prebuilt tr/mytr.exe is included).
-
+  
 ## Use
     VC5BIN=/path/to/bin python3 predict.py FILE.cpp [--func NAME] [--range 0-600] \
         [--pad 'typedef int Tp#;'] [--at 3] [--keep DIR] [--check N --mk path/mk.sh] [-v]
@@ -30,7 +29,7 @@ The highest key becomes the base register / the two-address destination.
 
 ## Declaration costs (symbol numbers per declaration before the function)
 typedef, extern variable, global, `struct S;` 1 each; function prototype 1 + params; empty struct or data-only struct 7;
-+1 per member function (+1 more if virtual); enum 1 + enumerators; #define, struct data members, name length 0.
++1 + params per member function, +1 once if the class has virtual functions (constructors and destructors differ: rule 31 in COMPILER.md); enum 1 + enumerators; #define, struct data members, name length 0.
 Each distinct #include'd header before the function +1 (measured: nothing more on returning to the .cpp).
 
 model.py: the empirical unit-cost table and a no-compile probe set (`python3 model.py probe`, `python3 model.py units FILE [LINE]`).

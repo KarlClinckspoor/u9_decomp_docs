@@ -2,13 +2,13 @@
 
 This page explains how a function gets from the game program to a checked match, and then lists the scripts. Most of them are published as they were used, in [tools/](../tools): many small Python files, written while the work went on. They expect the full project around them, so read and borrow from them, but do not expect them to run as they are.
 
-**What you need yourself:** your own copy of the game, your own copy of Visual C++ 5 with Service Pack 3, Wine (to run the compiler on Linux) and Python 3.12 or newer with the packages `capstone` (a disassembler) and `unicorn` (a processor emulator). None of the first two is in this repository.
+**What you need yourself:** your own copy of the game, your own copy of Visual C++ 5 with Service Pack 3, Wine (to run the compiler on Linux) and Python 3.12 or newer with the packages `capstone` (a disassembler) and `unicorn` (a processor emulator). To build the tracers and the assembly you also need the mingw compiler and assembler (`gcc-mingw-w64-i686`, `binutils-mingw-w64-i686`). The game and the compiler are not in this repository.
 
 ## From the program to a checked match
 
-**1. A list of all functions.** One table holds the address and the size of each function, with our name and class. It is the only source for sizes. We started with the list of a decompiler (Ghidra), but it had wrong borders and missed functions, so it is now only a hint. The table was corrected by following the jumps in the original code.
+**1. A list of all functions.** One table holds the address and the size of each function, with our name and class. It is the only source for sizes. We started with the list of a decompiler (Ghidra), but it had wrong function boundaries and missed functions, so it is now only a hint. The table was corrected by following the jumps in the original code.
 
-**2. Context for one function.** `ctx.py` collects what is known: the original instructions, who calls the function, what it calls, which global data and texts it uses, and the decompiler's guess.
+**2. Context for one function.** `ctx.py` collects what is known: the original instructions, who calls the function, what it calls, which global data and strings it uses, and the decompiler's guess.
 
 **3. Writing C++.** A person or, in this project, nearly always an AI model writes a source file. It is compiled with the original compiler, through Wine.
 
@@ -40,7 +40,7 @@ Tools that were only needed during the matching work, such as `pool.py`, `nearmi
 | `objrel.py` | Finds out which symbol an instruction really refers to, from the compiled object file |
 | `eh.py` | Compares the tables for exceptions |
 | `diff.py` | Shows original and candidate side by side |
-| `test_masking.py` | Planted errors that the checker must find |
+| `test_masking.py` | Planted errors that the checker must find (its test cases are not published) |
 | `rowcheck.py` | Finds addresses in the list of names that no matched code supports |
 | `gate0.py` | Rejects source that cheats, such as raw bytes or assembly inside C++ |
 | `equiv.py` | Runs original and candidate in the emulator and compares the results |
@@ -51,16 +51,16 @@ Tools that were only needed during the matching work, such as `pool.py`, `nearmi
 | `pool.py` | Lists open functions, sorted by how promising they are |
 | `progress.py`, `pass_set.py` | Totals, and which functions were gained or lost |
 | `fnindex.py` | Reads the function table |
-| `bound_check.py`, `boundfix.py`, `uncovered.py` | Find wrong borders, and code that no entry covers |
+| `bound_check.py`, `boundfix.py`, `uncovered.py` | Find wrong boundaries, and code that no entry covers |
 | `classfind.py`, `classsweep.py`, `classify_free.py` | Work out which class a function belongs to, from the way it uses `this` |
 | `classpack.py` | Groups open functions by class, as work packages |
 | `famgen.py` | Takes one matched function and makes its near-identical relatives |
-| `tumap.py`, `oaflags.py` | Guess the borders of the original source files and their compiler options |
+| `tumap.py`, `oaflags.py` | Guess where the original source files begin and end and their compiler options |
 | `crtnames.py` | Recognises functions of the compiler's own library |
 | `join.py` | Joins the files of a class where that changes no byte |
 | `truncated.py`, `vftsize.py` | Find entries of the list that end too early, and tables of virtual functions that are too long |
 | `asmobj.py` | Assembles the hand-written code of the software renderer for the link, and compares it with every version, also as linked |
-| `deadgen.py` | Did the same for code nobody calls, until that was decompiled too |
+| `deadgen.py` | Kept unused code as assembly until it was decompiled too |
 | `place.py`, `extract_data.py` | Early helpers: a rough placement test, and a copy of data tables (the second is not published) |
 
 ## `tools/c2trace/`: asking the compiler
@@ -70,7 +70,7 @@ Tools that were only needed during the matching work, such as `pool.py`, `nearmi
 | Question | Tool |
 |---|---|
 | How far is this file from the original? | `quick.py`; `mq.py` for all functions of a file |
-| No difference in the text, but is it really the same? Which number, text or branch is wrong? | `operands.py`, `jumps.py` |
+| The listings look the same, but are they? Which number, string or branch is wrong? | `operands.py`, `jumps.py` |
 | Which entries are missing in the list of names? | `autorows.py` |
 | Which saved version was the closest? | `bestof.py` |
 | Do our declarations fit the functions we call? | `argcheck.py` |
@@ -78,7 +78,8 @@ Tools that were only needed during the matching work, such as `pool.py`, `nearmi
 | Which of my variants is best? | `ev.py`, `variants.py`, `batch.py` |
 | Can a known rewrite fix it? | `respell.py` (`test_respell.py` checks the tool itself) |
 | Would unused declarations in front change it? | `pads.py`, `declsweep.py` |
-| Other compiler options, or another function in front? | `flagsweep.py`, `flagtest.py`, `oasweep.py`, `posweep.py`, `impsweep.py` |
+| Other compiler options, or another function in front? | `flagsweep.py`, `flagtest.py`, `oasweep.py`, `posweep.py` |
+| Is it a real Windows import instead of a pointer? | `impsweep.py` |
 | Why this register? | `ctrace.py` with `tracer.c`; `temps.py` for short-lived values |
 | Why were endings joined, slots ordered or blocks moved like this? | `passes.py` with `passes/passes.c` |
 | Why this order of instructions? | `sched/sched.py` with `sched/sched.c` |
@@ -87,6 +88,8 @@ Tools that were only needed during the matching work, such as `pool.py`, `nearmi
 | Does a changed header break finished code? | `headcheck.py` |
 | What do all near misses have in common? | `inventory.py`, `sortmiss.py`, `classify.py`, `side.py`, `dd.py`, `tails.py` |
 | Where in `C2.EXE` is something? | `callers.py`, `show.py`, `xr.py`, `map.py` (they need your own disassembly of it) |
+
+Helpers of the others: `rowpick.py` picks the function in an object file and its flags; `tbatch.py`, `declprom.py`, `sched/corpus.py`, `predictor/tc.sh` with `predictor/tr/mytr.c`; and a `build.sh` for each tracer.
 
 Three of these did more than the rest to replace guessing:
 
@@ -113,7 +116,8 @@ Some are described here but **not published**, because they are tied to our mach
 | `equiv_open.py`, `equiv_nearmiss.py`, `nearmiss_collect.py`, `nearjobs.py` | Test and sort the unfinished functions |
 | `patterns.py`, `shapescan.py`, `quirk_*.py` | Look for one known cause in all near misses |
 | `flag_sweep.py`, `padsweep.py`, `respell_sweep.py` | Try options, declarations or rewrites on all near misses |
-| `deadfn.py`, `strcase.py` | Checks of the function list and of special cases |
+| `deadfn.py` | Splits the unused code into functions and, with `apply`, writes the function list |
+| `strcase.py` | Compares the order of `case`s with the order of their texts in the program |
 | `progress_page.py`, `tree.py` (both in `tools/public/`) | Make the progress page and the list of source files |
 | `score*.py`, `lean_agent.py`, `kimi_*.py`, `codex_*`, `run_qwen.sh`, `lane_*.sh` | Compare other AI models on the same tasks |
 | `milestone.sh`, `ci.sh`, `sysmon.sh` | Save the state, watch the machine |
@@ -130,7 +134,7 @@ The names were proposed by AI workers who read the finished source, and then wri
 
 | Tool | What it does |
 |---|---|
-| `mkdb.py`, `mklanes.py`, `view.py` | Collect what is known about each function, cut the work into groups, show one function with its callers and texts |
+| `mkdb.py`, `mklanes.py`, `view.py` | Collect what is known about each function, cut the work into groups, show one function with its callers and strings |
 | `check.py`, `harmonize.py`, `mknames.py` | Check the proposals, make them agree with each other, write one table |
 | `apply.py` | Writes the names into source, headers and the list of names. It resolves clashes: base and derived class, variables with the same name, two functions with one linker symbol |
 | `virt.py`, `rounds.sh`, `trial.py` | Give virtual functions their names, class by class, with a trial build each time |
@@ -151,7 +155,7 @@ The source has both forms wherever two versions differ, and `ver.py` chooses the
 | `ver.py` | Chooses the version, with its program, its lists and its build folder |
 | `vercompare.py` | Pairs all functions of two versions by order and content, and says for each pair whether the code, only the numbers or only the order differs |
 | `verdiff.py` | Shows the instructions that differ between two original programs |
-| `vermanifest.py`, `verhidden.py`, `vergaps.py` | Make the function list of an older version from that of the newer one, and find functions the list left out |
+| `vermanifest.py`, `verhidden.py`, `vergaps.py` | Build an older version's function list from the newer one's, and find functions it left out |
 | `verlayout.py`, `vershift.py` | Show how the fields of a class moved between two versions |
 | `verfail.py` | Lists what does not match yet, with the first difference |
 | `vertry.py`, `verpad.py`, `versweep.py`, `verobj.py` | Try one function or one file without linking |

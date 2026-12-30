@@ -2,8 +2,8 @@
 
 What the things in the world of Ultima IX: Ascension do, how you carry them, and the numbered properties with which the
 map makers set them up. Read out of the program; every statement names its function as `Class::Name` and its address in
-hexadecimal. The names are ours, except those of the properties, which the program holds. **Nothing here was tried in the
-running game.** There is no code in this document. Potions, reagents, shrines and moongates are in
+hexadecimal. The names are ours, except those of the properties, which the program holds. Most of this was not tried in
+the running game. There is no code in this document. Potions, reagents, shrines and moongates are in
 [rituals-and-alchemy.md](rituals-and-alchemy.md); spells in [spells.md](spells.md).
 
 Tags: **[H]** read directly at the address given; **[M]** read, but the meaning is inferred; **[L]** a guess. A paragraph
@@ -52,9 +52,10 @@ by events. For each event the program looks for a handler of the type, then of i
 A thing with no use handler can still be usable: if it has property 0x3E (a trigger), using it runs its script
 (`GameObject::IsUsable` (4C19C0)).
 
-**Using.** When the Avatar uses such a thing in the world, the hand movement comes first, then the event
-(`GameObject::Use` (4BEE70)). The event follows 200 ms after the start, for food 1000 ms
-(`PlayerControl::StartUseAnimation` (525A40)). Chairs, beds and bags skip the movement.
+**Using.** When the Avatar uses such a thing in the world, a movement comes first (drinking for potions, eating for food
+and bandages, reaching for the rest), then the event (`GameObject::Use` (4BEE70)). The event follows 200 ms after the
+start, for food and bandages 1000 ms (`PlayerControl::StartUseAnimation` (525A40)). Chairs, beds and bags skip the
+movement.
 
 **Flags.** Each object has 32 yes/no flags. The ones that matter here:
 
@@ -95,9 +96,7 @@ Avatar is dead or in a scene.
 | Any other person | 10 |
 | Chests, boxes and everything else | none: you can take things out but not put them in |
 
-A bag does not go into a bag. For a chest the test always ends in "no"; only a thing marked as lying on the toolbelt (property 0x70 = 1) gets past
-it. The reason: for a type without an entry the table answers -1, perhaps meant as "no limit" **[M]**, but `GameObject::CanTakeItem` (4C0F60)
-accepts a thing only if the limit is at least 1. This was read in the machine code, because it surprised us; a try in the game would be welcome.
+A bag does not go into a bag. A chest refuses everything, except a thing marked as lying on the toolbelt (property 0x70 = 1): a type without an entry in the table has the limit -1, perhaps meant as "no limit" **[M]**, but `GameObject::CanTakeItem` (4C0F60) wants at least 1. Not tried in the game.
 
 **No weight limit.** Every type has a weight byte w, and the weight is 10 to the power of w / 32: 0 weighs 1, 32 weighs 10, 64 weighs 100, 96
 weighs 1000. A container adds its contents (`GameObject::GetWeight` (4BEB60)). But all callers are pushes, explosions and
@@ -118,9 +117,7 @@ A dropped item is tried at growing distances until it fits **and** can be seen f
   (`ToolbeltGump::OnEquipDone` (5CBE60), `ToolbeltGump::PutItemAway` (5CC030)).
 * A spell on the belt is an item of class 0x1593. Dropped anywhere else it is destroyed at once
   (`ItemGump::DestroyBoundSpell` (5CD8D0), `ItemDrag::Drop` (44EDC0)). You can make a new one from the book.
-* When a scroll or spell is used from the belt, property 0x71 notes which of two ways of casting applies: 1 if no container window is open and
-  a switch of the belt is set (perhaps "used with a key" **[L]**), else 0, and then all container windows close
-  (`ToolbeltGump::UseItem` (5CB950)).
+* When a scroll or spell is used from the belt, property 0x71 notes which of two ways of casting applies. It is 1 if the item was used with a **number key** and no container window was open: the thing under the mouse is then the target at once. Otherwise it is 0, all container windows close and the player picks a target (`ToolbeltGump::UseItem` (5CB950)). **[H]**
 
 **Screen buttons.** Spellbook, journal, backpack, compass and the toolbelt itself are items too. Picked up, they become a button on the screen
 (`InterfacePanel::GetElementForItem` (5AEA40), `Item_StoreInInterface` (44CF80)).
@@ -160,8 +157,7 @@ in property 0x5A of the object is used first, once (`InterfacePanel::SignalItemT
 | Dirty bandages 0xC36 | 1 health, one used | same |
 | Poisoned bread 0x1311 | 5 points of poison; the bread **stays** | `Usecode_EatPoisonedFood` (5E8DD0) |
 
-The random numbers are made so that 32,767 possible values share the lower results and only one gives the top: 5 health from food and 10 from
-bandages come once in 32,768. In practice food heals 1-4 and bandages 5-9.
+All values are about equally likely. Once in 32,768 times the result is one higher: 6 health from food, 11 from bandages.
 
 **Baking.** Drop one thing on the other, or use the flour or water with the pan within 64 units.
 
@@ -174,7 +170,8 @@ bandages come once in 32,768. In practice food heals 1-4 and bandages 5-9.
 | Dough | two eggs, one after the other | dough prepared to become something else in the heat **[M]** |
 
 (`Usecode_DropFlaskOfWater` (5EAA60), `Usecode_UseFlaskOfWater` (5EAC20), `Usecode_DropFlour` (5EAE00),
-`Usecode_UseFlour` (5EAFB0), `Usecode_DropEgg` (5EB1A0)). Used, a sack of flour is never empty. The step in the oven was not found in these handlers.
+`Usecode_UseFlour` (5EAFB0), `Usecode_DropEgg` (5EB1A0)). Using a sack of flour never empties it. The step in the oven
+was not found in these handlers.
 
 **Water.** An empty flask (0x31E) or bucket (0x2FA) is filled when it is dropped below the surface of water, but only for two of the kinds of water (0 and
 3) (`Usecode_DropFlask` (5EA590), `Usecode_DropBucket` (5EA410)). A flask also fills in the water of the fountains 0x747 and 0x756.
@@ -185,10 +182,9 @@ A sink fills the first empty flask or bucket within 64 units (`Usecode_UseSink` 
 ## 5. Torches, lanterns and candles
 
 * **Lanterns** (0x23E, 0x35F; lit 0x23F, 0x360) burn **600 s**, a **torch** (0x240) **240 s**. The first time one is lit in the hand it gets the full time
-  (`AvatarTorch::StartBurning` (419D70)). *(Earlier notes of this project called the lanterns torches.)*
+  (`AvatarTorch::StartBurning` (419D70)).
 * The time left is property 0x07, in seconds. Putting the light away saves it.
-* It loses half a second at most every half second of real time, but never more than that in one frame. A long pause of the program costs
-  nothing.
+* It loses half a second of fuel every half second of real time, and never more than that in one frame. So a long pause of the program costs almost nothing.
 * In the last 15 s the light shrinks. An empty lantern goes back to its unlit type.
 * **Swimming or diving puts it out at once and uses up all of the fuel** (`AvatarTorch::Run` (41A3C0)).
 * An empty lantern cannot be lit again: taking it in hand lights it only if property 0x07 is above 0 (`NpcRecord::Equip` (4F0530)). No handler
@@ -196,7 +192,7 @@ A sink fills the first empty flask or bucket within 64 units (`Usecode_UseSink` 
 * Two lights side by side do not make a place brighter than one; lights are averaged **[M]** *(from the notes, not read again)*.
 
 **Lights in the world.** Fire or lightning lights them, cold puts them out (`Usecode_DamageLight` (624CE0)). The torches 0x240 and 0x3B7 have a
-limit of 240 s, and a lantern that has burned before (flag 0x20000) one of 600 s; all others burn for ever (`Light_GetTypeInfo` (624D60)). Orders from scripts: 0 change, 1 off, 2 on, 4 flicker for
+limit of 240 s, and a lantern that has burned before (flag 0x20000) one of 600 s; all others burn forever (`Light_GetTypeInfo` (624D60)). Orders from scripts: 0 change, 1 off, 2 on, 4 flicker for
 750 ms, 8 burned out, 16 new fuel (`Usecode_TriggerLight` (6247D0)).
 
 | Light | Radius (`Light_CreateForItem` (626780)) |
@@ -215,11 +211,11 @@ Property 0x22 on the object replaces the radius.
 
 ## 6. Containers, doors and keys
 
-**Keys.** All door and chest keys are of class 0x23D: gold, copper, iron and silver keys, Laszlo's, Bastion, Destard, jail and inn keys. A key fits if its
-**link** number is the same as that of the lock. The color does not matter. You do not use the key; it is enough to
-carry it when you use the door. **It is used up.** The Hythloth Key (0x1564) has a class of its own and opens no
-ordinary lock; a script must ask for it **[M]**. A process for using a key on a door exists (`UseKeyProcess::Run` (63D2E0)), it
-could even lock doors, but nothing starts it.
+**Keys.** All door and chest keys are of class 0x23D: gold, copper, iron and silver keys, Laszlo's, Bastion, Destard,
+jail and inn keys. A key fits if its **link** number is the same as that of the lock. The color does not matter. You do
+not use the key; it is enough to carry it when you use the door. **It is used up.** The Hythloth Key (0x1564) has a
+class of its own and opens no ordinary lock; a script must ask for it **[M]**. There is a process for using a key on a
+door (`UseKeyProcess::Run` (63D2E0)), which could even lock doors, but nothing starts it.
 
 **Chests and boxes** (0x24E, 0x4C5, 0x75F, 0x760, 0xCF9), **bags** (`Usecode_UseContainer` (658060))
 
@@ -320,8 +316,9 @@ fixed direction.
 **Cannon** 0x264 (`Usecode_FireCannon` (5E9EA0)). It needs a cannonball (0x1075) within 512 units and uses it up. The ball flies 2000 units and explodes
 with power 50 (`Cannonball_OnImpact` (5EA320)).
 
-**Explosion** (`Explosion_Apply` (6234E0)). The radius is 4 x power, at most 480; for the cannon 200. Everything inside takes power x (1 - distance / radius) + 1.
-Things within three quarters of the radius are pushed, light ones more, and get a second hit whose number is broken (section 14).
+**Explosion** (`Explosion_Apply` (6234E0)). The radius is 4 x power, at most 480; for the cannon 200. Every creature and
+every thing that is not fixed takes power x (1 - distance / radius) + 1. Things within three quarters of the radius are
+pushed, light ones more, and get a second hit whose number is broken (section 14).
 
 **Monster generator** 0xEDB (`Usecode_StartMonsterGenerator` (5E9C60), `MonsterGeneratorProcess::Run` (5E9A30)). It works once each time the
 area is loaded, not by the clock. Property 0x81 is the chance in percent, 0x80 the kind, 0x82 the most of that kind within 1900 units. So
@@ -338,7 +335,7 @@ lies exactly there, a new one appears (`ObjectStore::InstantiateChunk` (4C9F60))
   `Usecode_ReadScroll` (65D160)).
 * **Signs, plaques and gravestones** show it over the thing for (length / 10) + 2 seconds (`Usecode_ReadSign` (5E96F0)).
 * **Maps**: 17 items open map pages 1-17: seven treasure maps, nine town and area maps, and the Charts of Britannia (`Usecode_ReadMap` (5EB4F0)).
-* **Clock** 0xA2F: tells the game time in words (`Usecode_UseClock` (654D80)).
+* **Clock** 0xA2F: tells the game time, in words in the English game, as numbers in the others (`Usecode_UseClock` (654D80)).
 * **Sextant** 0x584: gives the position in degrees (`Usecode_UseSextant` (6547B0)).
 * **Telescope** 0xC6F: only runs its script (`Usecode_UseTelescope` (5EBFB0)).
 * **Chairs** run their script and the Avatar sits down (`Usecode_UseChair` (65D0C0)).
@@ -347,9 +344,9 @@ lies exactly there, a new one appears (`ObjectStore::InstantiateChunk` (4C9F60))
 
 ## 11. Digging and other things that do nothing
 
-**Digging.** There is a Shovel (0x387), but no handler for it, and no function was found that has to do with digging. If a treasure can be dug up, a
-trigger script of the map does it. The program also has a finished show for a found treasure, in which the Avatar holds it up in a
-white light; nothing starts it (`SpecialTreasureProcess::Run` (545C00)).
+**Digging.** There is a Shovel (0x387), but no handler for it, and no function was found that has to do with digging. If
+a treasure can be dug up, a trigger script of the map does it. The program also has a complete scene for a found
+treasure, in which the Avatar holds it up in a white light; nothing starts it (`SpecialTreasureProcess::Run` (545C00)).
 
 **Empty or without use:** lockpick, oil flask (use only), Rune of Compassion and coverstone (639C40, 639C60), bellows, which work once and
 without an animation (`Usecode_UseBellows` (655F40)), and the mortar and pestle.
@@ -370,7 +367,7 @@ number found none; a call with a computed number would be missed.
 | 0x04 | Handle | link to the handle table while the object is in use | `ObjectHandle::Release` (4C3B90) |
 | 0x05 | Contents | first thing inside | `GameObject::FirstChild` (4BF250) |
 | 0x06 | Sound Effect | sound record of this object | `GameObject::GetSoundRecord` (4C0D30) |
-| 0x07 | Candle Time | seconds of fuel left; default 20; 0xFFFF = for ever | section 5 |
+| 0x07 | Candle Time | seconds of fuel left; default 20; 0xFFFF = forever | section 5 |
 | 0x08, 0x09 | Portal data | doors between inner and outer spaces | `Space::ContainsBody` (53D740) |
 | 0x0A | Avatar's Inventory | marks things that were taken from the Avatar and come back later | `Inventory_GiveBackMarkedItems` (440220) |
 | 0x10 | Hit Points | start health of a creature; durability of a thing; damage of a trap | section 9 |
@@ -432,7 +429,7 @@ number found none; a call with a computed number would be missed.
 | 0x45 | Notice Enemy Data | how the creature notices enemies | same |
 | 0x46, 0x47 | Home Location | home; default -1 = where it stands | `NpcRecord::GetHomePosition` (4F3BB0) |
 | 0x48 | Path Egg Follow Link | path to follow | `PathEggFollower::Run` (54BA10) |
-| 0x56 | Npc Alive Time | two times in game minutes; low and high half. The NPC appears only between them, across midnight if the first is larger. Tested only when the area is loaded | `ObjectStore::CreateInstance` (4CBD80) |
+| 0x56 | Npc Alive Time | two times in game minutes; low and high half. A nameless creature appears only between them, across midnight if the first is larger. Tested only when the area is loaded | `ObjectStore::CreateInstance` (4CBD80) |
 | 0x59 | Npc Data is Hawkwind | uses Hawkwind's record | `GameObject::GetNpcRecord` (4BF6A0) |
 | 0x72, 0x73 | Spell List1, List2 | the spells a mage knows, one bit each | `AI_Mage::InitSpells` (4DD000) |
 | 0x75 | Stun Time | seconds a wyrmguard sleeps; 0 = 10 | `AI_Wyrmguard::ReadStunSettings` (5B5DB0) |
@@ -478,8 +475,7 @@ Most puzzles are not in the program but in scripts on the maps. A few commands t
 
 All read in the code; how often you meet them depends on the maps.
 
-* **Levers stand still above 200 frames a second.** The step is cut to a whole number of degrees; with frames shorter than 5 ms it is 0
-  (`LeverAnimationProcess::Run` (632940)).
+* **Levers need fewer than 100 frames a second.** The step is cut to whole degrees. From 100 to 200 frames a second a lever sticks in one direction, above 200 it does not move at all (`LeverAnimationProcess::Run` (632940)). The clock of Windows normally keeps the game below that ([UR-048](../CODE_REVIEW.md#3-limits)).
 * **The second half of a double door** does not see you standing in it: the distance to the second half is measured from a value that is never
   set (`AutomaticDoorTimer::Run` (63CC30)).
 * **Trap damage above 127** turns negative, because property 0x10 is cut to a signed byte. It affects fire traps (from a value of 43 on, as
@@ -487,7 +483,7 @@ All read in the code; how often you meet them depends on the maps.
 * **The second hit of an explosion** has the same fault: the number is far above 127 and what arrives is practically random
   (`Explosion_Apply` (6234E0)).
 * **A strong hit does not hurt a thing**, a weak one does (section 9).
-* **Poisoned bread** and used **flour** are never used up.
+* **Poisoned bread** is never used up, nor is **flour** when you *use* it. Dropped flour is.
 * **Property 0x56 and creatures**: the hours are tested only when the area is loaded, so nobody vanishes before your eyes.
 
 **Open:** where the oven step of baking is; whether chests really refuse everything; which script digs up treasure; what the values of the

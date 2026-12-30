@@ -1,6 +1,6 @@
 # The story: from one function to every version
 
-This is how the main program of *Ultima IX: Ascension* was turned back into C++ source code, between 5 and 23 December 2026. Most of the work was done by AI models, directed by one maintainer. The story includes the detours and the wrong claims, because they explain the result better than the final number does.
+This is how the main program of *Ultima IX: Ascension* was turned back into C++ source code, between 5 and 28 December 2026. Most of the work was done by AI models, directed by one maintainer. The story includes the detours and the wrong claims, because they explain the result better than the final number does.
 
 ## What "matched" means
 
@@ -11,7 +11,7 @@ A **matching decompilation** tries to write source code that the same old compil
 Two limits belong to that word here:
 
 - Addresses are compared through a list of names. When the original calls a function at some address, our code must call the function that the list puts at that address. We do not produce a complete, identical .exe.
-- The same machine code can come from different source texts. A match proves that our text does the same thing. It does not prove that the original programmer wrote it that way.
+- The same machine code can come from different source texts. A match proves that the machine code is the same. It does not prove that the original programmer wrote it that way, and not even that our text means the same: in about 80 places an argument stood in the wrong call, and the old compiler made the same bytes from it (see [Does it run?](#does-it-run)).
 
 A function that is almost right is called a **near miss**. Near misses take up much of this story.
 
@@ -53,7 +53,7 @@ Two days later other models were tried on fresh functions. Sonnet solved 6 of 9.
 
 ## Families and generators
 
-A large program repeats itself. Hundreds of functions differ only in a few addresses or numbers. In the night to 8 December, two rounds of nine workers solved sample members of such families, and a script wrote the rest. The count went from 273 to 2,087 matches in about nine hours.
+A large program repeats itself. Hundreds of functions differ only in a few addresses or numbers. On the night of 7 to 8 December, two rounds of nine workers solved sample members of such families, and a script wrote the rest. The count went from 273 to 2,087 matches in about nine hours.
 
 Bytes were another matter: 2,087 functions were still only 6.5 % of the code. The next large step came from the characters. Every person you can talk to in the game has a conversation function, some of them very long. They follow a fixed pattern, so a script was written that reads the original machine code and writes the C++ for it.
 
@@ -81,7 +81,7 @@ Every checker had holes, and we found them one at a time.
 
 **Missing code.** The function list came from Ghidra. An audit on 16 December found 925 stretches of code, 182 KB, that no entry covered. Nearly all of it was code that nothing in the game calls. The goal grew, so the matched share fell from 47.0 % to 43.7 % in one evening without a single match being lost.
 
-**Counting too kindly.** Those 182 KB were first filed as assembly and therefore as done. On 23 December this helped the total to 99.26 %. An independent review of all assembly, finished the same day, said that almost all of it was ordinary compiled C++. It was put back as open work, and within the hour the total read 94.4 %.
+**Counting too generously.** Those 182 KB were first filed as assembly and therefore as done. On 23 December this helped the total to 99.26 %. An independent review of all assembly, finished the same day, said that almost all of it was ordinary compiled C++. It was put back as open work, and within the hour the total read 94.4 %.
 
 **Truncated matches.** Some functions in the list ended too early. Three "matches" had only been compared up to the wrong end. One had been checked for 15 of its 343 bytes. They were taken out and solved again later.
 
@@ -97,7 +97,7 @@ Each hole was closed in the tools, and the important ones got a test that has to
 
 Since 9 December there had been a second kind of check, and on 21 December a better version was ready. It runs the original and our version in an emulator with the same inputs and compares what they do. It proves nothing about a match, but it finds mistakes in the logic. A near miss with wrong logic can look closer than one with right logic.
 
-During the night to 22 December, four rounds of twelve Sonnet 5.6 workers added 391 matches. By then half of the code was matched from C++. The easy functions were nearly gone.
+On the night of 21 to 22 December, four rounds of twelve Sonnet 5.6 workers added 391 matches. By then half of the code was matched from C++. The easy functions were nearly gone.
 
 From then on most of the work went to Claude Opus 5.6. By the afternoon of 23 December its rounds had matched another 1,221 functions. Among them was the interpreter for visual effects, 12 KB, which needed a study of how the compiler schedules instructions. Then came the giants: the conversation of Raven (30 KB), the function that builds effects (36 KB), and one single function of 91 KB, which Ghidra had split into four.
 
@@ -115,7 +115,7 @@ On 23 December the project switched its target to 1.19f. The edited functions co
 
 The unused code was then decompiled as well: 1,423 functions in the final count. This was quick, because most of them are small and by now the rules were known. Four rounds matched 1,415 functions for about 5,500 tokens each.
 
-It is also some of the most interesting code: debugging keys, cut drawing functions, an older version of the moongate travel, parts of Microsoft's own DirectX samples.
+It is also some of the most interesting code: debugging keys, drawing functions that were cut, an older version of the moongate travel, parts of Microsoft's own DirectX samples.
 
 After that came a clean-up. Some matches relied on tricks, such as a condition that is never true. Fresh workers were asked what a person would have written, and natural forms were found for most of them. This also corrected the old claim about the inlining option. Large parts of the game *were* built with it (`/Ob2`); the user interface library was not, and the conversations probably not. More than 2,500 workaround lines could be deleted, and the compiled code stayed the same.
 
@@ -169,7 +169,7 @@ Version 1.19f was the start. For each older program a script found the functions
 
 The older versions also needed old programs that can be read. All of them are copy-protected. The patch to 1.05 carries almost the whole new program, but needs the old one for the rest, and only with 1.03 at hand could 1.05 be put together completely.
 
-**The test without notes.** Five functions had resisted. Five fresh Opus workers each got one of them: the bytes, the compiler and a checker, and nothing of our source or our attempts. Three were solved, among them 4F3CE0, the last open function of 1.19f. The cause sat at the start of the function, while the difference showed at its end. We had looked at the end. (The test was not strictly blind: two lines of general advice from our notes were visible to the workers.) A fourth function fell to a search with 24 variants in each compile.
+**The test without notes.** Five functions had resisted. Five fresh Opus workers each got one of them: the bytes, the compiler and a checker, and nothing of our source or our attempts. Three were solved, among them 4F3CE0, the last open function of 1.19f. The cause was at the start of the function, but the difference showed at its end. We had looked at the end. (The test was not strictly blind: two lines of general advice from our notes were visible to the workers.) A fourth function fell to a search with 24 variants in each compile.
 
 **The last one.** One texture function of 1.18 held out for two more days. The constant 0 belongs into one register and ours landed in another. An outside solver traced the compiler and found the exact spot: two tests in a loop count as uses of that 0, and the compiler cuts its lifetime there. About 17,000 forms did not move it. A special test ran both machine codes on 25,000 generated texture caches: same results, same calls, same memory. We published it as the one exception.
 
@@ -177,12 +177,12 @@ Then we asked again, with better evidence: three solved relatives of the functio
 
 ## Does it run?
 
-A match says that the bytes are right. It does not say that the source can be used for anything. So on Christmas Eve we gave it to clang, a compiler of today, and put the new functions into the original program, beside the old ones. The game started. The same day a small loader ran it on Linux without Wine, with a renderer of our own.
+A match says that the bytes are right. It does not say that the source can be used for anything. So on Christmas Eve we gave it to clang, a modern compiler, and put the new functions into the original program, beside the old ones. The game started. The same day a small loader ran it on Linux without Wine, with a renderer of our own.
 
 "It starts" is not much of a test either. So the loader learned to run the game without picture and sound, on a clock of its own, the same in every run. Then the original and the new program could be compared event by event.
 
 **The match had hidden something.** Beaches were silent, and the Avatar sat down wrongly. The cause was in our source: in about 80 places an argument belonged to the outer of two nested calls, and we had given it to the inner one. The old compiler makes the same bytes from both texts. Only a second compiler could show the difference.
 
-**To the end of the story.** On 26 December a script went from Earth to the good ending in 88 stages, in both programs, with the same result. It jumps between places and does not fight, so it is no replacement for a person who plays. On the way it met three crashes of the original that were not in our list. It also explained a known one: at a high frame rate, the rune and the relic of a cleansed shrine stay up in the sky and never come down. The physics takes a very short step for rest.
+**To the end of the story.** On 26 December a script went from Earth to the good ending in 88 stages, in both programs, with the same result. It jumps between places and does not fight, so it is no replacement for a person who plays. On the way it met three crashes of the original that were not in our list. It also explained a known one: at a high frame rate, the rune and the relic of a cleansed shrine stay up in the sky and never come down. The physics code mistakes a very short step for standing still.
 
-These four and 13 other old faults can now be corrected, each by its own switch in a menu in the game. The matched source keeps them all. More in [the Linux port](LINUX_PORT.md).
+These four and other old faults can now be corrected, each by its own switch in a menu in the game. The matched source keeps them all. More in [the Linux port](LINUX_PORT.md).

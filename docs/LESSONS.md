@@ -41,7 +41,7 @@ Three rules came out of this.
 
 ## Matches you should not fully trust
 
-A match proves the behaviour, not the wording. Three signs of a stand-in:
+A match proves the machine code, not the wording. Compiled with another compiler, a matched text can still behave differently: about 80 of our calls did. Three signs of a stand-in:
 
 - **Padding.** Unused declarations in front of a function shift the compiler's internal numbering and can fix the order of operands. At one count, 97 of our files had 20 or more written out, and 7 had more than 20,000. The original had real headers there.
 - **`volatile` without a reason.** It forces a second read from memory. In most cases we later found the natural cause. A clean-up replaced 110 of 150.
@@ -91,7 +91,7 @@ From 16 December to the end, the records add up to 71.6 million worker tokens fo
 ## When to stop
 
 - **Stop on a function** when the list of ideas is empty, not when the difference is small. "Three instructions left" says nothing about the distance. More spellings without a new cause almost never helped.
-- **Come back when something changed:** a new rule, a new tool, a matched neighbour or a new person. A fresh worker who sees none of the old attempts counts as a new person: three of five stuck functions were solved that way. Several of our oldest near misses fell that way.
+- **Come back when something has changed:** a new rule, a new tool, a matched neighbour or a new person. A fresh worker who sees none of the old attempts counts as a new person: three of five stuck functions were solved that way, and so were several of our oldest near misses.
 - **Stop on the project** when the next match teaches nothing. We did so with the last open function of all versions: the cause was known and the behaviour tested, but not the source text. Two days later new evidence solved it. Stopping does not mean closing the file.
 - **Leave time for the end checks.** Natural source, honest counts and a review of the exceptions are worth more than the last hundredth of a percent.
 - **Decide what comes after.** Matched code full of addresses is not yet readable. Names, structure and documentation are a project of their own.

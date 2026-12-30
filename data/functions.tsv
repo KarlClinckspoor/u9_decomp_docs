@@ -7958,7 +7958,7 @@ address	bytes	name	class	kind	confidence	description
 00615EB0	259	Text_GetNpcText		C++, used by the game	H	Looks up a line with the prefix "<name of the NPC> : ", sets speaker and gesture; returns the text line.
 00615FC0	342	Text_LookUp		C++, used by the game	H	Joins prefix and key, looks the id and the translated text up in the text file and returns a new text line; without a translation the key itself is the text.
 00616120	182	MiscText_Get		C++, used by the game	H	Reads record idx of misctext.flx and returns a new text line with it; the second argument is the English text that is used if the record is missing.
-006161F0	129	AddReply	ReplyList	C++, used by the game	H	Appends an answer the player can choose, with the state number the script gets for it; returns the list for chaining.
+006161F0	129	AddReply	ReplyList	C++, used by the game	H	Puts an answer the player can choose at the front of the list, so the last one added is shown first, with the state number the script gets for it; returns the list for chaining.
 00616280	21	SetReplyText	ReplyList	C++, used by the game	H	Sets the text line of the answer added last; returns the list for chaining.
 006162A0	65	Clear	ReplyList	C++, used by the game	H	Deletes all answers; inlined copy, unused.
 006162F0	64	BuildArrays	ReplyList	C++, used by the game	H	Fills the arrays of text pointers and text lines for the answer menu from the list.

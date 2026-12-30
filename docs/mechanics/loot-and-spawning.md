@@ -1,7 +1,7 @@
 # Ultima IX: loot and spawning
 
 What creatures leave behind when they die, and how creatures and things get into the world of Ultima IX: Ascension. It
-is read from the decompiled `u9.exe` and from the shipped data. Nothing here was tried in the running game. See
+is read from the decompiled `u9.exe` and from the shipped data. It was not tried in the running game. See
 [README.md](README.md) for the conventions and [enemy-ai.md](enemy-ai.md) for how the creatures behave.
 
 Functions are named `Class::Function` (address). Tags: **[H]** read directly at the address given; **[M]** read, but the
@@ -30,8 +30,8 @@ Contents
 * The Avatar gets no gold from the table once the purse is full (9999). **[H]**
 * New monsters come from three sources: **generators** (one monster at a fixed place), **areas** (random animals and monsters in
   the open country), and other creatures (demons, liches, creeper plants, zombies, skeleton bones). **[H]**
-* Generators and areas work **only when a piece of the world is loaded**. Nothing appears while you stand still. Walk away far
-  enough and come back, and the dice are thrown again. **[H]**
+* Generators and areas work **only when a piece of the world is loaded**. Nothing appears while you stand still. Walk
+  away far enough and come back, and they roll again. **[H]**
 * At most 159 nameless creatures can exist at the same time. **[H]**
 
 ---
@@ -42,7 +42,7 @@ Contents
 
 1. The creature is marked as dead (record +0x48 bit 0x20).
 2. **Everything it carries falls to the ground**, weapons included. Things with object flag 0x80 are deleted instead.
-3. The loot table is asked, with the creature number: `Loot_DropForCreature` (546610).
+3. The creature number is looked up in the loot table: `Loot_DropForCreature` (546610).
 
 Most bodies then fade out. Many creatures leave blood, a skull or entrails (type EAF) as well. Entrails are more than
 decoration: vultures eat them. `AI_Base::SpawnDeathDebris` (43D700) **[H]**
@@ -54,10 +54,10 @@ real object in its inventory, so it falls too. **[M]** Skeletons are the excepti
 
 ## 3. The loot table
 
-The table lies in the program at data address 790D50: 42 creatures, up to eight entries each. `Loot_DropForCreature` (546610)
-**[H]**:
+The table is in the program, at data address 790D50: 42 creatures, up to eight entries each. `Loot_DropForCreature`
+(546610) **[H]**:
 
-* Each entry is rolled alone: it falls if random 1 to 100 is not above its chance. So one body can give everything or nothing.
+* Each entry is rolled separately: it drops if a random number from 1 to 100 is not higher than its chance. So one body can give everything or nothing.
 * The line belongs to the **creature number**, not to the kind. A named goblin with a number of its own gives nothing from the table.
 * Things fall 30 units north, south, east or west of the body.
 * Gold is one pile. Its look depends on the amount: 1, up to 5, up to 20, up to 50, more.
@@ -150,7 +150,7 @@ return: `Usecode_StartSkeletonReform` (5E9770), `SkeletonReform::Run` (527210). 
 1. It waits 15 to 30 s.
 2. It looks for one free bone of each of the eleven types within 512 units: `SkeletonReform::CollectBones` (527500). Bones of
    different skeletons may be mixed. If a type is missing it tries again every 6 to 18 s.
-3. The bones fly together. If one is taken or destroyed now, the attempt ends for good.
+3. The bones fly together. If one is taken or destroyed now, this attempt ends. A new one starts when the bone of the waist appears again, for example after its area is reloaded **[M]**.
 4. A new Skeleton (creature 203) stands there, whatever kind of skeleton died.
 
 **To prevent it, carry one bone away**, more than 512 units or into the backpack. **[M]** This follows from the code; it was not tried.
@@ -185,9 +185,9 @@ When the area is left, the health of a wounded creature is stored in its propert
 A generator is an invisible object of type EDB. The shipped maps have **458 on 25 maps**; 27 of them are switched off. Most stand on
 map 9 (Britannia).
 
-Each time a generator appears, that is, when its chunk is loaded during play, it throws the dice **once**:
-`Usecode_StartMonsterGenerator` (5E9C60), `MonsterGeneratorProcess::Run` (5E9A30). It does nothing while a saved game is being
-loaded, nor when it has object flag 0x4000. **[H]**
+Each time a generator appears, that is, when its chunk is loaded during play, it rolls **once**:
+`Usecode_StartMonsterGenerator` (5E9C60), `MonsterGeneratorProcess::Run` (5E9A30). It does nothing while a saved game is
+being loaded, nor when it has object flag 0x4000. **[H]**
 
 | property | meaning |
 |---|---|
@@ -228,7 +228,7 @@ The number is mostly the AI kind plus one. **[H]**
 | 20 | Creeper Plant | 41 | Ninja 44 | 60, 61 | Swan, Chicken |
 | 21 | Giant Rat | | | 62, 63 | ghost 66, guard 302 |
 
-### What the shipped generators make
+### What the shipped generators make (the most common monsters)
 
 | monster | generators | monster | generators |
 |---|---|---|---|

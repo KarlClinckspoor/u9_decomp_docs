@@ -1,8 +1,8 @@
 # Ultima IX: gold, shops and prices
 
 What things cost in Ultima IX: Ascension, what traders pay, where gold comes from and where it goes. Read out of the
-program, the shop lists (`static/BOOKS-EN.FLX`) and the maps. **Nothing here was tried in the running game.** This page tells little of the story;
-[quests-and-characters.md](quests-and-characters.md) tells all of it.
+program, the shop lists (`static/BOOKS-EN.FLX`) and the maps. None of it was tried in the running game. This page gives
+away little of the story; [quests-and-characters.md](quests-and-characters.md) tells all of it.
 
 Tags: **[H]** read directly in the code or the data at the place given; **[M]** read, but the meaning is inferred; **[L]** a guess.
 A number in brackets such as (236) is a **story flag**: a number the game remembers
@@ -36,7 +36,7 @@ Gold is one stack (type 0x38C) that needs no place in the backpack. `Gold_GetAva
 * The limit is 9999 (`Gold_GetAvatarRoom` (4AD430)). When you pick up more, the pile is split and the rest stays (`Gold_SplitForAvatar` (4AD550)).
 * If a person gives you gold and it does not fit, it falls to the ground (`ConversationProcess::GiveItemQuantity` (61A920)).
 * When you pay a person, that person receives the gold only if they already carry some. Otherwise it vanishes. The same function does this.
-* Money piles in the world look different (one coin to a heap) but become the same gold.
+* Gold in the world has several looks, from one coin to a heap, but all of it becomes the same gold.
 
 ## 3. How a trade works
 
@@ -64,7 +64,7 @@ Every number is gold for one piece. **[H]** (the lists named in section 5)
 
 **Gems: only Cameron buys them** (`CameronConversationProcess::Run` (706B00))
 
-| Gem | Raw | Cut | Lying about on Britannia: raw, cut |
+| Gem | Raw | Cut | Found in Britannia: raw, cut |
 |---|---|---|---|
 | Diamond | 500 | 600 | 3, 3 |
 | Emerald | 250 | 300 | 8, 2 |
@@ -77,7 +77,7 @@ The four Kiran Stones bring 100 each. The three *unpolished* stones are not for 
 
 **Jewelry and household things**
 
-| Thing | Cameron | Bailey, Irene later, James, Lorence | Grond | Old Jak | Irene before Sacrifice | Herzog |
+| Thing | Cameron | Bailey, Irene after Sacrifice, James, Lorence | Grond | Old Jak | Irene before Sacrifice | Herzog |
 |---|---|---|---|---|---|---|
 | Emerald Necklace | 400 | 250 | 225 | 230 | 150 | 100 |
 | Gold Necklace | 250 | 125 | 120 | 110 | 75 | 75 |
@@ -160,19 +160,19 @@ Remarks **[H]**
 
 * **Herzog** speaks of a special price for members of the Guild. There is none: everybody sees the same list.
 * **Warrick** sells to anybody, not only to members. But when the Silver Serpent has been freed (59), he no longer trades.
-* **Dara** first wants 75 gold for debts that are not yours. See section 7.
+* **Dara** sells normally until you are back from Terfin (12). From then on you must first pay 75 gold for debts that are not yours, each time you talk to Dara (see section 7). Once the false Avatar is dealt with (11), nothing can be bought here any more.
 * **Vaclav** offers the Gypsy Breastplate only before Sacrifice is cleansed, and only until you own it (477).
 * The names in the lists are sometimes wrong. Old Jak's "Broadsword" is the type the game elsewhere calls Cutlass, and the smiths mix up the same two when they buy.
 
 ## 6. Prices from town to town
 
-There is **no price factor in the code**. Each shop has its own list, and the makers of the game typed in every price. **[H]** What the lists show:
+There is **no price factor in the code**. Each shop has its own list, and the developers entered every price by hand. **[H]** What the lists show:
 
 | Where | Compared with the others |
 |---|---|
-| Minoc before Sacrifice | about 1.36 times its later prices for nearly everything; Irene's drinks 3 times. It pays about half |
+| Minoc before Sacrifice | about 1.36 times its later prices for nearly everything; Irene's drinks 3 times. It pays about half, for armor 45 to 85 % |
 | Minoc after Sacrifice | about 10 % dearer than Britain and Moonglow |
-| Buccaneer's Den, Herzog | the dearest of all for simple goods (Sextant 961, Lantern 275, Oil Flask 167), and he pays about a fifth |
+| Buccaneer's Den, Herzog | the dearest of all for simple goods (Sextant 961, Lantern 275, Oil Flask 167), and he pays about a third of what others pay (10 to 60 %) |
 | Yew, James | odd: arms are very cheap (War Hammer 110, elsewhere 385 and more), torches the dearest anywhere |
 | Moonglow, Phillipa | by far the cheapest potions |
 | Terfin, Grond | the cheapest Garlic and Ginseng (50) |
@@ -217,9 +217,9 @@ To buy Ginwoo cheaply, come with little gold.
 
 **Donations** **[H]**
 
-* **Renald**, a beggar (`RenaldConversationProcess::Run` (6EA650)): 10 gold. The first gift adds 1 to your largest mana (758).
-* **Peg Leg Joe** collects for Paws (`PegLegJoeConversationProcess::Run` (6B8620)). You must own 20 gold and get 1 largest mana (423), **but the gold is not taken**.
-* The **Cathedral Funds** go back to Kimberly (`KimberlyConversationProcess::Run` (6F7890)): 1 largest mana, no gold.
+* **Renald**, a beggar (`RenaldConversationProcess::Run` (6EA650)): 10 gold. The first gift adds 1 to your maximum mana (758).
+* **Peg Leg Joe** collects for Paws (`PegLegJoeConversationProcess::Run` (6B8620)). You need at least 20 gold and gain 1 maximum mana, once (423), **but the gold is not taken**.
+* The **Cathedral Funds** go back to Kimberly (`KimberlyConversationProcess::Run` (6F7890)): 1 maximum mana, no gold.
 
 ## 8. What can be earned
 
@@ -245,14 +245,15 @@ So the money comes from the world:
 
 All of this follows from the lists and the code. **[H]** The effect in the game was not tried.
 
-* **One ring, sold twice.** In eight selling lists the "Jade Ring" carries the number of a copper necklace. With one such
-  necklace you get two lines. Choose both and both are paid, but only one necklace is taken: `Shop_SellItems` (431000) does not notice that the second is missing.
-  Cameron pays 40 + 50 for it. At Grond the same happens with Yellow Potions, Garlic, Ginseng and flasks. A real Jade Ring has no buyer.
+* **One ring, sold twice.** In eight selling lists the "Jade Ring" carries the type number of a copper necklace. One
+  such necklace therefore shows up in two lines. If you sell both, you are paid twice, but only one necklace is taken:
+  `Shop_SellItems` (431000) does not notice that the second is missing. Cameron pays 40 + 50 for it. At Grond the same
+  happens with Yellow Potions, Garlic, Ginseng and flasks. A real Jade Ring has no buyer.
 * **The Sextant without a price.** In the list of James and Lorence the second line for the Sextant has a quotation mark in place of the dollar sign. The
   reader runs on to the next dollar sign, so this line pays 30, the price of the cannonball after it, and cannonballs cannot be sold there at all. One Sextant can be sold through both lines for 80.
 * **Phillipa's "Cure Potion"** for 40 is the Black Potion, like her "Invisibility Potion" for 75. Take the cheaper one. Nicodemus, Grond, and Elena once Sacrifice is cleansed, pay 50 for a Black Potion.
 * **Oil Flasks** cost 8 at Irene's (12 before Sacrifice) and bring 16 at James' or Lorence's.
 * **Grond** offers 0 gold for the Silver and Gold Bracelet, which others buy for 75.
-* **Peg Leg Joe** has a second answer that was meant to take 1 largest mana from you if you lie about having no money. It looks for the wrong type of thing (1 instead of
+* **Peg Leg Joe** has a second answer that was meant to take 1 maximum mana from you if you lie about having no money. It looks for the wrong type of thing (1 instead of
   gold) and never works.
 * **Rupert** wants a day for the sword, but the test of the clock is wrong: the sword is ready at once, except between midnight and one o'clock.

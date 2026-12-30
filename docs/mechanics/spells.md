@@ -3,7 +3,7 @@
 How magic works in Ultima IX: Ascension (GOG `u9.exe`, SHA-256 `83915175...`), as the decompilation shows it. Every
 statement names the function that implements it, as `Class::Name` followed by its address in hexadecimal. The names are
 ours; the original ones are not known. This file holds descriptions, names, addresses, constants and formulas only, no
-decompiled code. Nothing here was tried in the running game. See [README.md](README.md) for conventions,
+decompiled code. Most of it was not tried in the running game. See [README.md](README.md) for conventions,
 [rituals-and-alchemy.md](rituals-and-alchemy.md) for rituals, reagents and potions, and
 [items-and-use.md](items-and-use.md) for item properties.
 
@@ -141,9 +141,9 @@ Notes on the table. **[H]** unless marked.
   Thrower"), entry 36 "Searing Rain" (literal "Acid Rain"), entries 39-45 take the ritual names (literals such as
   "Mana Recover", "Moongate", "Berserker", "Resurrect" are leftovers of an earlier design). The class names follow
   the literals.
-* The entries of the rituals are added in the order 39, 41, 42, 40, 44, 43, 45, while the code finds an entry by its number.
-  So a look-up of 40 gives the entry of Spirit Speak, 41 that of 42, 42 that of 40, and 43 and 44 are exchanged. As
-  rituals have no costs or damage, hardly anything comes of it.
+* The entries of the rituals are added in the order 39, 41, 42, 40, 44, 43, 45, while the code finds an entry by its
+  number. So a look-up of 40 gives the entry of Spirit Speak, 41 that of 42, 42 that of 40, and 43 and 44 are exchanged.
+  As rituals have no cost and no damage, this has almost no effect.
 * The numbering is by element and tier: spells 1-36 are four elements (E, A, F, W) by nine tiers in steps of four, but
   the **circle** (`SpellManager::GetSpellCircle` (5F0C20)) does not follow the tier; for example Lightning Bolt (10) is circle 1 and Telekinesis
   (6) circle 3. The circles are:
@@ -175,13 +175,15 @@ Notes on the table. **[H]** unless marked.
 ## 3. The spells, one by one
 
 Every spell class is a process, that is an object whose `Run` method the game calls once per frame (section 5). Times
-are in milliseconds. "From an item" means cast from a scroll, an enchanted item or a potion: no mana is paid, and a
-sustained spell then has a fixed time limit instead of a mana drain. Shape checks such as "needs open sky" are made
-before the mana is paid; if they fail the spell fizzles. **[H]** for this section unless marked.
+are in milliseconds. "From an item" means cast from a scroll or a potion, by a weapon with a spell, or by some trigger
+scripts: no mana is paid, and a sustained spell then has a fixed time limit instead of a mana drain. A spell on the
+toolbelt (class 0x1593) is **not** such a cast: it costs mana like one from the book. Shape checks such as "needs open
+sky" are made before the mana is paid; if they fail the spell fizzles. **[H]** for this section unless marked.
 
-**Skeleton.** In phase 0 `Run` starts the cast animation (`Spell::PlayCastAnimation` (5F3250), skipped for item casts)
-and makes the visual effect (`Effect_SpawnSpellObjectToObject` (5F59D0) or `Effect_SpawnSpellOnObject` (5F5490)). In
-phase 1 it waits until the effect object is gone, applies its result and ends itself.
+**Skeleton.** In phase 0 `Run` starts the cast animation (`Spell::PlayCastAnimation` (5F3250); Stone, Light Heal,
+Lightning Bolt, Infernal Armor, Cure, Fireball and Invisibility skip it for item casts) and makes the visual effect
+(`Effect_SpawnSpellObjectToObject` (5F59D0) or `Effect_SpawnSpellOnObject` (5F5490)). In phase 1 it waits until the
+effect object is gone, applies its result and ends itself.
 
 **Intelligence.** Where the text says "roll", it is the table damage plus a bonus of 2, 4 or 8 points for Intelligence
 1, 2 or 3 (section 6).
@@ -190,10 +192,10 @@ phase 1 it waits until the effect object is gone, applies its result and ends it
 
 * **1 Stone** (`SpellStone::Run` (643550)). A thrown stone. Blunt damage in a radius of 64 around the impact. The amount
   is random 1-3 plus the plain Intelligence value (0-3), not the usual bonus.
-* **2 Gust** (`SpellGust::Run` (644680), `BlowItems::Run` (643C80)). Pushes loose things within 128 units of a
-  point 64 ahead of the wind effect, with strength 1000 that falls off with distance and to the sides. Only types with a
-  weight byte of 1 to 254 move. Fixed hanging things (class 0x24D, such as signs) start to swing instead. Within 1280
-  units a marker object with link number 0xEF32 (at most 100 units higher or lower) gets its trigger script run: a
+* **2 Gust** (`SpellGust::Run` (644680), `BlowItems::Run` (643C80)). Pushes loose things within 128 units of a point 64
+  ahead of the wind effect, with a strength of at most 500 that falls off with distance and to the sides. Only types
+  with a weight byte of 1 to 254 move. Fixed hanging things (class 0x24D, such as signs) start to swing instead. Within
+  1280 units a marker object with link number 0xEF32 (at most 100 units higher or lower) gets its trigger script run: a
   puzzle hook for map makers. As long as the Avatar is that near to such a marker, nothing is pushed.
 * **3 Ignite** (`SpellIgnite::Run` (644C60)). Sends a fire event to the target. Accepts only torches and other lights
   (class 0x240), the binding ritual circle (0x14C6) and cobwebs (0xBB4) (`SpellIgnite::CanCastOn` (644A80)).
@@ -205,9 +207,9 @@ phase 1 it waits until the effect object is gone, applies its result and ends it
 
 * **5 Create Reagents** (`SpellCreateReagents::Run` (650BD0)). Makes **one** reagent, not a set. Which one depends on
   the ground under the caster; the table is in [rituals-and-alchemy.md](rituals-and-alchemy.md#create-reagents). It
-  appears at one of up to ten free places within 64 units (16 directions, 4 distances) where the ground is within 10
-  units of the caster's height. Without such a place, for example indoors or on a bridge, the spell is refused
-  (`SpellCreateReagents::CanCast` (650440)).
+  appears at one of up to ten places 16 to 64 units from the edge of the caster's body (16 directions, 4 distances)
+  where the surface below is the open ground itself (within 10 units of the height of the terrain). Without such a
+  place, for example indoors or on a bridge, the spell is refused (`SpellCreateReagents::CanCast` (650440)).
 * **7 Light** (`SpellLight::Run` (651A20)). A light that floats after the caster. The table drain is one point a minute.
   From an item it lasts 300,000 ms (5 minutes). It cannot be cast with the feet below the water surface
   (`SpellLight::CanCast` (651870)). A second Light takes over the lamp of the first.
@@ -219,11 +221,11 @@ phase 1 it waits until the effect object is gone, applies its result and ends it
 ### Circle 2
 
 * **9 Crystal Barrier** (`SpellCrystalBarrier::Run` (640B10)). A solid crystal wall (type 0x130F). It is refused within
-  160 units of another barrier. A creature within 80 units plus its body radius blocks it only if its feet are 0 to 80 units
-  **above** the aimed point; at the same height or lower it does not (`SpellCrystalBarrier::CanCastAt` (640690)). The search covers
-  80 units around the point, and only the first barrier or creature that it finds is tested, so a second one can slip through.
-  Its life value is 450 from the spellbook or a scroll and 999,999,999 from any other item, so a wall from a wand
-  practically stays. *(unit of the life value not settled)*
+  160 units of another barrier. A creature within 80 units plus its body radius blocks it only if its feet are 0 to 80
+  units **above** the aimed point; at the same height or lower it does not (`SpellCrystalBarrier::CanCastAt` (640690)).
+  The search covers 80 units around the point, and only the first barrier or creature that it finds is tested, so a
+  second one can slip through. It lasts about 30 s (450 steps of 66 ms) from the spellbook, the toolbelt or a scroll. If
+  a trigger script casts it as an item, it stays for good (999,999,999 steps).
 * **11 Infernal Armor** (`SpellInfernalArmor::Run` (642530)). A fire aura, 0.5 mana a second, 45,000 ms from an item. Every
   5000 ms it does **1 point** of fire damage to creatures within 128 units and to things within 32. Defence is
   subtracted, so against almost everything the result is 0. The table damage 5-10 is never used.
@@ -266,53 +268,62 @@ phase 1 it waits until the effect object is gone, applies its result and ends it
 * **22 Levitate** (`SpellLevitate::Run` (64B3C0)). A disc (0x1409) lifts the caster by 32 units a second, up to
   2048 units or to just below a ceiling (`LevitationSupport::FindCeiling` (62B950)). When it ends the caster falls. Story flag
   0x2F0 forbids it (`SpellLevitate::CanCast` (64B0A0)).
-* **23 Bolt of Flame** (`SpellFlameThrower::Run` (64B6E0)). A stream of fire for at most 3000 ms. The drain of 1.5 a second in
-  the table is never charged. A new roll (10-15) is made at each step of the stream, so the total damage depends on the
-  frame rate.
+* **23 Bolt of Flame** (`SpellFlameThrower::Run` (64B6E0)). A stream of fire for at most 3000 ms, which does damage
+  within 50 units. The drain of 1.5 a second in the table is never charged. A new roll (10-15) is made at each step of
+  the stream, so the total damage depends on the frame rate.
 * **24 Full Heal** (`SpellFullHeal::Run` (64BEB0)). All health for the caster, given when the effect of 2250 ms is over.
 
 
 ### Circle 6
 
-* **13 Meteorite** (`SpellMeteorite::Run` (64E4F0)). Needs 1500 units of free sky above the target; up to eight directions
-  within 22.5 degrees of the vertical are tried (`SpellMeteorite::CanCastAt` (64E2B0)). The roll as fire-and-blunt damage (0x42,
-  not the 0x20 of the table) within 128 units.
+* **13 Meteorite** (`SpellMeteorite::Run` (64E4F0)). Needs 1500 units of free sky straight above the target
+  (`SpellMeteorite::CanCastAt` (64E2B0)). The meteor comes from a random direction within 22.5 degrees of the vertical;
+  up to eight are tried for a clear way, and if none is clear the last one is used. The roll as fire-and-blunt damage
+  (0x42, not the 0x20 of the table) within 128 units.
 * **26 Invisibility** (`SpellInvis::Run` (63EB10)). Sets flag 0x200 in the caster's NPC record, overwriting the other flags of
   that field. 45,000 ms from an item or the black potion.
-* **27 Ring of Fire** (`SpellRingOfFire::Run` (63FB00), `FireRingWatcher::Run` (63F320)). A growing ring. Up to 32 enemies are
-  remembered at the start; each is hit once when the ring (64 units times the size of the effect, from 45 below to 83
-  above its center) reaches it, without resistance. Up to 64 lights within 512 units are lit on the way.
+* **27 Ring of Fire** (`SpellRingOfFire::Run` (63FB00), `FireRingWatcher::Run` (63F320)). A growing ring. Up to 32
+  enemies are remembered at the start; each is hit once when the ring (64 units times the size of the effect, from 45
+  below to 83 above its center) reaches it, without resistance. Up to 64 lights within 512 units are lit on the way.
+  Because of a fault each light that is lit makes the list of enemies one shorter, so some are not burned (UR-036 in the
+  [code review](../CODE_REVIEW.md#53-medium)).
 * **28 Mana Breath** (`SpellManaBreath::Run` (63FF50)). Breath under water. Time and mana count only while the Avatar's
-  movement state is 3, which is most likely diving **[M]**. So it waits, it does not run out on land. 60,000 ms from an
+  movement state is 3, which is most likely diving **[M]**. On land it pauses instead of running out. 60,000 ms from an
   item. It does not help in the deep sea of map 9.
 
 ### Circle 7
 
-* **25 Death** (`SpellDeath::Run` (63E130), `SpellDeath::CanCastOn` (63DFA0)). Refused if the target is invulnerable, has a base
-  maximum health of 100 or more, or is of creature class 0x82. From 2500 to 4000 ms after the start the target shrinks and is hurt
-  in every frame with magic damage, about its whole health in total. If the multiplier of the creature against
-  magic is at least 1, one blow of health + 255 kills it at once.
-  **The caster is hurt too**: up to 75 % of the caster's maximum health over the same 1.5 s. The share of each frame is
-  cut to a whole number, so a fast computer makes the spell cheap: at 60 frames a second a caster with less than about 120
-  maximum health loses nothing. *(computed from the formula)*
+* **25 Death** (`SpellDeath::Run` (63E130), `SpellDeath::CanCastOn` (63DFA0)). Refused if the target is invulnerable,
+  has a base maximum health of 100 or more, or is of creature class 0x82. From 2500 to 4000 ms after the start the
+  target is hurt in every frame with magic damage, meant to add up to its health (or to 100, see
+  [UR-013](../CODE_REVIEW.md#ur-013)). If its multiplier against magic is high enough for that to kill it (normally at
+  least 1), it also shrinks, and at 4000 ms a last blow of health + 255 finishes it. If not, a fast computer spoils the
+  spell: the share of each frame is cut to a whole number, so at 60 frames a second a target with less than about 90
+  health loses nothing. **The caster is hurt too**: up to 75 % of the caster's maximum health over the same 1.5 s. The
+  share of each frame is cut to a whole number, so a fast computer makes the spell cheap: at 60 frames a second a caster
+  with less than about 120 maximum health loses nothing. *(computed from the formula)*
 * **30 Teleport** (`SpellTeleport::Run` (649350)). An invisible marker (0x168F) is put at the aimed point for a moment. A map
   script that sees it can set story flag 0x2F1, and then the spell fails. Otherwise the Avatar looks for a place where the body
   fits, going back by half a body width at a time, and arrives turned by 180 degrees. Story flag 0x2F0 forbids the
   spell (`SpellTeleport::CanCast` (649020)).
-* **31 Summon Daemon** (`SpellSummonDeamon::Run` (649DC0)). A Demon (0xB8) appears, and then a **normal Charm** is cast on
-  it: 15 more mana and 0.25 a second. The Avatar needs 50 mana in all. Whoever has less gets a hostile demon.
-* **32 Frost Storm** (`SpellFrostStorm::Run` (64A390)). One storm with the roll as cold damage within 300 units. It fails if
-  a Frost Storm already runs.
+* **31 Summon Daemon** (`SpellSummonDeamon::Run` (649DC0)). A Demon (0xB8) appears, and then a **normal Charm** is cast
+  on it: 15 more mana and 0.25 a second. The Avatar needs 50 mana in all. With less, the demon is hostile.
+* **32 Frost Storm** (`SpellFrostStorm::Run` (64A390)). Hail falls for about 20 s **[M]** in a square of 300 units to
+  each side, near the place where the caster stood. Each hailstone that lands does the roll as **blunt** damage (type 2,
+  not the 0x80 of the table) within 50 units. All stones of one storm use the same roll. It fails if a Frost Storm
+  already runs.
 
 ### Circle 8
 
 * **33 Earthquake** (`SpellEarthquake::Run` (646440)). 20,000 ms. Every 1000-3999 ms one random creature from a list of up to 32
   enemies takes the roll as blunt damage; the view shakes.
-* **34 Lightning Storm** (`SpellLightningStorm::Run` (646E60)). First strike after 1000-1999 ms, then every 1000-4999 ms. It
-  aims at one of the three creatures nearest to the storm within 512 units; radius 50. The bolts at random places within 384
-  units are only for show. Cast from an item it can strike the Avatar.
-* **35 Inferno** (`SpellInferno::Run` (6476B0)). A ring of fire, then four fireballs at random enemies, one every 1000-2999
-  ms, with a random 30-45 as strength, then a second ring. Without enemies all waves pass at once.
+* **34 Lightning Storm** (`SpellLightningStorm::Run` (646E60)). First strike after 1000-1999 ms, then every 1000-4999
+  ms. It aims at one of the three creatures nearest to the storm within 512 units; radius 50. The bolts at random places
+  within 384 units are only for show. Cast from an item it can also aim at the Avatar. If the Avatar is the caster this
+  does the Avatar no harm, because area damage spares the caster, but it hits those who stand near.
+* **35 Inferno** (`SpellInferno::Run` (6476B0)). A ring of fire, then four fireballs at random enemies, one every
+  1000-2999 ms, with a random 30-45 as strength within 50 units, then a second ring. Without enemies all waves pass at
+  once.
 * **36 Searing Rain** (`SpellAcidRain::Run` (648070)). Moves the storm of the world to the caster and makes a list of up to 32
   enemies, once. Every 4000 ms one of them takes the roll as **cold** damage. Creatures that come later are safe. 2.5
   mana a second, or 30,000 ms from an item.
@@ -329,9 +340,10 @@ phase 1 it waits until the effect object is gone, applies its result and ends it
 ## 4. How a cast works
 
 Entry point: `SpellManager::CastSpell` (5ED950). It gets the caster, the spell number, the target, a **flag word**, an
-animation number (-1 = pick by spell) and one more value. Flag word: bit 0 = cast from an item (no mana, no
-animation), bit 2 = the creature already plays its own animation, bit 3 = a Crystal Barrier from a scroll; the high 16
-bits are a parameter, for example the creature type for Summon Undead. It returns the new spell, or nothing.
+animation number (-1 = pick by spell) and one more value. Flag word: bit 0 = cast from an item (no mana; for some spells
+no animation), bit 1 = used with a number key (the thing under the mouse becomes the target at once), bit 2 = the
+creature already plays its own animation, bit 3 = a Crystal Barrier from a scroll; the high 16 bits are a parameter, for
+example the creature type for Summon Undead. It returns the new spell, or nothing.
 
 It is called by `AI_Avatar::Update` (417150), by the creature AIs of section 8, by `KeyCommand_CastSpell` (5F34F0), by trigger
 scripts (`Trigger_SendToObject` (5510A0)), by five potions (`DrinkPotionProcess::ApplyEffect` (62CA20)), by
@@ -342,18 +354,19 @@ The steps, in order **[H]**:
 1. **Only for the Avatar.** While Time Stop runs, every other spell is ignored without a sound. Story flags 0x16D, 0x16E,
    0x16F and 0x170 block earth, air, fire and water, 0x171 blocks everything (names in the program:
    `EARTH_MAGIC_NEGATED` and so on); a blocked spell fizzles.
-2. **Missing target.** Charm and Death without a target take the creature the Avatar is locked on
+2. **Missing target.** If Charm or Death has no target, it takes the creature that the Avatar has locked on to
    (`NpcManager::GetLockedTarget` (4F8FD0)).
 3. **Weather.** Fog, Searing Rain and Frost Storm end each other. A second Frost Storm fizzles.
 4. **Only one at a time.** Levitate, Earthquake, Lightning Storm and Inferno fizzle while the same spell runs.
-5. **Switching off.** A sustained spell that the caster already has running is ended by the second cast (not when it comes from an
-   item). For Charm the target decides, not the caster.
-   After this the target is compared with the targeting flags of the table. Without a fitting target the spell fizzles.
-6. **The check** of the spell itself, `SpellManager::CanCastSpell` (5EF880). Spells 3, 4, 5, 7, 9, 13, 14, 17, 21, 22, 25, 30 and
-   31 have one; that of Summon Undead always says yes.
-7. **Mana or item.** Normal cast: `SpellManager::HasManaForSpell` (5ED7E0) compares the cost with the caster's mana, and
+5. **Target.** The target is compared with the targeting flags of the table. Without a fitting target the spell fizzles.
+6. **Switching off.** A sustained spell that the caster already has running is ended by the second cast (not if either of
+   the two came from an item). For Charm the target decides, not the caster; so Charm can be switched off only by casting it
+   at the charmed creature.
+7. **The check** of the spell itself, `SpellManager::CanCastSpell` (5EF880). Spells 3, 4, 5, 7, 9, 13, 14, 17, 21, 22,
+   25, 30 and 31 have one; that of Summon Undead always says yes.
+8. **Mana or item.** Normal cast: `SpellManager::HasManaForSpell` (5ED7E0) compares the cost with the caster's mana, and
    `SpellManager::SpendMana` (5F0ED0) takes it. Item cast: a scroll (class 0x1592) whose spell matches is deleted.
-8. **The spell object** is made and put into the manager's list (`SpellManager::AddSpell` (5F0FD0)). If the same
+9. **The spell object** is made and put into the manager's list (`SpellManager::AddSpell` (5F0FD0)). If the same
    sustained spell exists already, the second one sleeps until the first ends; one from an item goes first.
 
 Every failure makes a `SpellFailure` (`SpellFailure::Run` (6486F0)), which plays the fizzle sound.
@@ -362,9 +375,9 @@ Every failure makes a `SpellFailure` (`SpellFailure::Run` (6486F0)), which plays
 soon as more than one has come together. At 0 mana the spell ends.
 
 **Arms of the Magi** (arm armor of level 7, type 0x152C). They cut the cost of a cast to a quarter, but never below 1.
-For the drain of a sustained spell the same quarter is written in the code, but it hardly works: only the first point comes
-four times later. After each point the counter is set back by the time one point costs at the **full** rate, so the
-drain then runs at the full rate. **[H]**, read in the machine code.
+The code also quarters the drain of a sustained spell, but with little effect: only the first point takes four times as
+long. After each point the counter is set back by the time one point costs at the **full** rate, so the drain then runs
+at the full rate. **[H]**, read in the machine code.
 
 **Map changes.** Six sustained spells survive one: Light, Infernal Armor, Ethereal Sight, Day, Invisibility and Mana
 Breath. They are saved, ended and made again (`SpellManager::SaveAvatarSpellsForMapChange` (5F1760),
@@ -382,8 +395,9 @@ from the general effect builder at 60CBE0.
 
 ## 5. Spell classes and their virtual methods
 
-All spells derive from `Spell` (vtable 0x754800, 25 slots), which is a process. A second constructor of each class rebuilds a
-saved spell (`SpellManager::CreateSpellForRestore` (5F1A50)). **[H]**
+All spells derive from `Spell` (vtable 0x754800, 25 slots), which is a process. A second constructor of each class
+serves for loading a saved game. After a map change `SpellManager::CreateSpellForRestore` (5F1A50) uses it for the six
+spells that survive. **[H]**
 
 | slot | method | what it does |
 |---|---|---|
@@ -395,14 +409,14 @@ saved spell (`SpellManager::CreateSpellForRestore` (5F1A50)). **[H]**
 | 0x54 | `Spell::OnCastAnimEvent` (5F1E20) | the moment in the cast animation when the spell leaves the hand |
 | 0x58 | `Spell::OnCastAnimEnd` (5F1E30) | the end of the cast animation |
 | 0x5C | `Spell::SaveForMapChange` (5F1E70) | the six spells that survive a map change |
-| 0x60 | `Spell::RestoreAfterMapChange` (5F1F60) | the way back |
+| 0x60 | `Spell::RestoreAfterMapChange` (5F1F60) | restores them after the map change |
 
-**Fields** (offsets in the object): +0x18 process number (0x6A + spell number for 1-36; Armageddon 0x97, big stone 0xA9);
-+0xD8 flag word; +0xDC spell number; +0xE0 animation; +0xE4 phase; +0xE8 step; +0xEC elapsed ms; +0xF0 caster; +0xF4 target; +0xF8
-effect object; +0xFC parameter; +0x100 and +0x104 a callback; from +0x110 the fields of each spell. **[H]** for the layout,
-**[M]** for the names.
+**Fields** (offsets in the object): +0x18 process number (0x6A + spell number for 1-36, except Bolt of Flame, which has
+0 and so is not saved; Armageddon 0x97, big stone 0xA9); +0xD8 flag word; +0xDC spell number; +0xE0 animation; +0xE4
+phase; +0xE8 step; +0xEC elapsed ms; +0xF0 caster; +0xF4 target; +0xF8 effect object; +0xFC parameter; +0x100 and +0x104
+a callback; from +0x110 the fields of each spell. **[H]** for the layout, **[M]** for the names.
 
-**The callback** is not a per-spell function, as an earlier version of this document said. +0x100 is an index into a general table
+**The callback.** +0x100 is an index into a general table
 of 37 process callbacks (0x78F640), which missiles, ships and doors use as well; +0x104 is the function. Spells use entry
 0x10. It tells the AI of the caster, once, that the spell has done its work (`Spell::NotifyCaster` (5F2710)). If the spell ends before
 that, `Spell::Terminate` (5F22C0) makes the call.
@@ -428,12 +442,12 @@ disc). The "Magic Dart" (`AI_MagicDart`) is a creature with a natural attack, no
 
 | Resisted (flag 4) | Never resisted (flags 0) |
 |---|---|
-| Stone, Big Stone, Fireball, Meteorite, Infernal Armor, Lightning Bolt on a thing (area), Frost Storm, Lightning Storm: by area. Earthquake (type 2) and Searing Rain (type 0x80): directly | Lightning Bolt on a creature (0x410), Ring of Fire (0x40), Freeze (0x80), Death (0x100) |
+| Stone, Big Stone, Fireball, Meteorite, Infernal Armor, Lightning Bolt on a thing (area), Frost Storm (type 2), Lightning Storm, Bolt of Flame (0x40) and the fireballs of Inferno (0x40): by area. Earthquake (type 2) and Searing Rain (type 0x80): directly | Lightning Bolt on a creature (0x410), Ring of Fire and the two rings of Inferno (0x40), Freeze (0x80), Death (0x100) |
 
 So a creature that is immune to fire takes nothing from a Fireball but the full damage from a Ring of Fire.
 
 * **The type bits in the code count, not those in the table.** Meteorite passes 0x42 (table 0x20), Death 0x100 (table
-  0x20), Earthquake 2 (table 0). **[H]**
+  0x20), Earthquake 2 (table 0), Frost Storm 2 (table 0x80). **[H]**
 
 ---
 
@@ -444,22 +458,26 @@ builds its pages (circles, rituals, glossary, reagents, moongates). A click on a
 dragging it to the toolbelt makes a shortcut (`BookSpellEntry::OnMouse` (421590)). **[H]** The shortcut is an item of type
 0x1593; when it is dropped outside the toolbelt it is destroyed.
 
-**At the start of a new game** the Avatar knows spells 1-4 and the Bind ritual (`GameWindow::Init` (49D890)). The record byte +0x25
-is set when a spell is bound: spell number divided by 4, without the remainder (`BindRitual::Run` (65E4E0)). That is not the circle. **[H]** A cheat command teaches everything (`KeyCommand_FillSpellbook` (42DDA0)).
+**At the start of a new game** the Avatar knows spells 1-4 and the Bind ritual (`GameWindow::Init` (49D890)). The record
+byte +0x25 is raised, never lowered, when a spell is bound: spell number divided by 4, without the remainder
+(`BindRitual::Run` (65E4E0)). That is not the circle. **[H]** A cheat command teaches everything
+(`KeyCommand_FillSpellbook` (42DDA0)).
 
 **Learning a spell** needs the Bind ritual: a circle with five lit candles, the scroll, the reagents, the words of power and
 enough cleansed shrines. **Learning a ritual** happens in conversations. Both are described in
 [rituals-and-alchemy.md](rituals-and-alchemy.md). `NpcRecord::LearnSpell` (4F3740) sets the bit.
 
-**Casting.** `AI_Avatar::Update` (417150) keeps the chosen spell at +0x240 and the target at +0x244. Spells with targeting value 2
-start at once; the others ask for a target, and for a point on the ground a marker of type 0x6F6 is made. **[H]**
+**Casting.** `AI_Avatar::Update` (417150) keeps the chosen spell at +0x240 and the flags of the cast at +0x244; the
+target is looked up at the moment of casting. Spells with targeting value 2 start at once; the others ask for a target,
+and for a point on the ground a marker of type 0x6F6 is made. **[H]**
 
 **Items.**
 
 * *Scrolls* (types 0x14D2-0x14FB, `Usecode_UseScroll` (63AAD0)) cast their spell and are used up.
-* *Enchanted items* (class 0x1593, `Usecode_UseEnchantedItem` (63AB70)) cast the spell in the high half of property 0x14, if it is 1-45.
-  The low half is a number of charges, but the function that reads it (`ObjectHandle::GetEnchantCharges` (4C59A0)) has no
-  callers: the charges are **never counted**. **[H]**
+* *Enchanted items* (class 0x1593, `Usecode_UseEnchantedItem` (63AB70)) cast the spell in the high half of property
+  0x14, if it is 1-45. They are cast like a spell from the book: mana is paid. The low half is a number of charges, but
+  the function that reads it (`ObjectHandle::GetEnchantCharges` (4C59A0)) has no callers: the charges are **never
+  counted**. **[H]**
 * *Potions*: Invisibility, Mana Breath, Cure, Light Heal and Infernal Armor. See
   [rituals-and-alchemy.md](rituals-and-alchemy.md#4-potions).
 
@@ -471,9 +489,10 @@ start at once; the others ask for a target, and for a point on the ground a mark
 
 * **Mages** (kind 39). `AI_Mage::InitSpells` (4DD000) reads the spell list from properties 0x72 and 0x73 of the placed creature and
   sorts the spells into lists by category. **[H]**
-* **How a mage chooses** (`AI_Mage::ChooseSpell` (4DD940)). D is the distance to the target, R the range in the NPC record
-  (+0x54), M the present mana. First each category gets a weight; the highest one that has a usable spell wins, and ties go
-  to the one named first. **[H]**
+* **How a mage chooses** (`AI_Mage::ChooseSpell` (4DD940)). D is the distance to the target, R the range in the NPC
+  record (+0x54), M the current mana. First each category gets a weight. The highest wins; ties go to the one named
+  first. If the highest has no usable spell, only the categories **below it in this table** are still tried, so the mage
+  may cast nothing although an attack spell is ready. **[H]**
 
   | Category | Weight | Best spell in it |
   |---|---|---|
@@ -500,7 +519,7 @@ start at once; the others ask for a target, and for a point on the ground a mark
 | Gazer | from its first eye Fireball, 1 time in 50 Ring of Fire; the other eyes use effects that are no spells | `AI_Gazer::FireEye` (4A5B90) |
 | Demon | Summon Undead with another creature type: a hellhound, 1 time in 21 a goat | `AI_Demon::SummonMinion` (448E50) |
 | Hellhound | Fireball; within 15 units it bites instead | `AI_Hellhound::StartAttack` (4AFE40) |
-| Ice hound | Freeze, half the time at the spot where the target stands; within 20 units it bites | `AI_IceHound::StartAttack` (4BC860) |
+| Ice hound | Freeze, half the time at the spot where the target stands, which has no effect; within 20 units it bites | `AI_IceHound::StartAttack` (4BC860) |
 | Zombie | if it was charmed, its two halves are charmed again | `AI_Zombie::SplitIntoParts` (5C14B0) |
 
 * The Liche, Zhah, Gazer, demon and hounds fill up their mana before each spell, so mana never stops them. **[H]**

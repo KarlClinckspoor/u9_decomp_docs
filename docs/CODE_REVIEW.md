@@ -1,12 +1,12 @@
 # Code review of the original program (u9.exe)
 
-Reviewed on 2026-12-23; [UR-157](#ur-157), UR-158 and [UR-159](#ur-159) were added on 2026-12-24. [UR-160](#ur-160), [UR-161](#ur-161), [UR-162](#ur-162) and [UR-163](#ur-163) were added on 2026-12-26 and seen in the running game, [UR-164](#ur-164) and [UR-165](#ur-165) on 2026-12-27. The matched source keeps every fault; our clang build (`u9_clang.exe`) can correct 18 of them, each by a switch ([section 9](#corrected-by-switches)). **Most findings were not tried in the running game**. Tried were only UR-001, 002, 003, 005, 006, 007, 012, 015, 017, 157 and 159 on 2026-12-24, and UR-004, 008 and 009 on 2026-12-25. For all others, what the player sees is worked out from the code and the game data.
+Reviewed on 2026-12-23. The findings from [UR-157](#ur-157) on were added later, up to 2026-12-30 ([section 5.5](#55-added-after-the-review)). The matched source keeps every fault; our clang build (`u9_clang.exe`) can correct 34 of them with 33 switches ([section 9](#corrected-by-switches)). **Most findings were not tried in the running game**. Tried were UR-001 to 009, 012, 015 and 017, and all from UR-157 on except UR-158. For the others, what the player sees is worked out from the code and the game data.
 
 Contents: [1 What was reviewed](#1-what-was-reviewed) · [2 How](#2-how) · [3 Limits](#3-limits) · [4 Summary](#4-summary) · [5 Findings](#5-findings) · [6 Systematic causes](#6-systematic-causes) · [7 Checked and dropped](#7-checked-and-dropped) · [8 Fragile spots of the reconstruction](#8-fragile-spots-of-the-reconstruction) · [9 Recommendations](#9-recommendations)
 
 ## 1. What was reviewed
 
-The C++ source of Ultima IX's `u9.exe` (version 1.19f), recovered by decompilation. Compiled with Visual C++ 5, 10,146 functions give exactly the machine code of the original; one function differs in 3 instructions ([section 8](#8-fragile-spots-of-the-reconstruction)). **A fault described in sections 4 to 7 is therefore a fault of the original program**, not of the reconstruction. Faults that belong only to the reconstruction are in section 8.
+The C++ source of Ultima IX's `u9.exe` (version 1.19f), recovered by decompilation. Compiled with Visual C++ 5, all 10,147 functions and data tables match the original. **A fault described in sections 4 to 7 is therefore a fault of the original program**, not of the reconstruction. Faults that belong only to the reconstruction are in section 8.
 
 Conversations and shop lists are included where the fault is in the program or in the shipped data. Map scripts are not.
 
@@ -31,21 +31,21 @@ While the functions were named, notes were written about everything that looked 
 
 ## 3. Limits
 
-* No run of the game, except for [UR-001](#ur-001), [UR-002](#ur-002), [UR-003](#ur-003), [UR-004](#ur-004), [UR-005](#ur-005), [UR-006](#ur-006), [UR-007](#ur-007), [UR-008](#ur-008), [UR-009](#ur-009), [UR-012](#ur-012), [UR-015](#ur-015), [UR-017](#ur-017), [UR-157](#ur-157) and [UR-159](#ur-159) to [UR-165](#ur-165). Effects such as "crash" mean: the program reads or writes at an address that is not valid.
+* No run of the game, except for [UR-001](#ur-001), [UR-002](#ur-002), [UR-003](#ur-003), [UR-004](#ur-004), [UR-005](#ur-005), [UR-006](#ur-006), [UR-007](#ur-007), [UR-008](#ur-008), [UR-009](#ur-009), [UR-012](#ur-012), [UR-015](#ur-015), [UR-017](#ur-017), [UR-157](#ur-157) and [UR-159](#ur-159) to [UR-181](#ur-181). Effects such as "crash" mean: the program reads or writes at an address that is not valid.
 * **Frame rate.** The main loop, `GameTick::Run` (49CEF0), waits until `GetTickCount` has changed. On Windows NT and its successors that clock normally moves in steps of 10 to 16 ms, so the game runs at no more than about 64 to 100 frames per second there. Faults that need more than 100 or 200 frames per second appear only where the clock is finer (another system, a compatibility layer, a port). Numbers "per frame" below name the frame rate they are meant for.
 * Which objects, links and scripts the maps contain was not searched. Where this decides whether a fault appears, the entry says so.
 
 ## 4. Summary
 
-2 critical, 15 high, 60 medium and 80 low findings. Ten claims did not hold as written ([section 7](#7-checked-and-dropped)). The number UR-072 is no longer used.
+The review of 2026-12-23 gave 2 critical, 15 high, 59 medium and 78 low findings. The 25 added since ([section 5.5](#55-added-after-the-review)) are 10 critical, 12 high, 1 medium and 2 low. Eleven claims did not hold as written ([section 7](#7-checked-and-dropped)). The numbers UR-060 and UR-072 are no longer used.
 
 | Id | Severity | Where | What | Confidence |
 |---|---|---|---|---|
 | [UR-001](#ur-001) | critical | `SerpVenomEffect::SerpVenomEffect` (638540) | A game saved while silver serpent venom works crashes at every load | confirmed |
 | [UR-002](#ur-002) | critical | `NpcManager::Shutdown` (4F5D60) | Loading with a locked target uses a deleted model | confirmed |
-| [UR-003](#ur-003) | high | `PoisonCamCon::Load` (507DA0) | Loading a game that was saved while poisoned | confirmed |
+| [UR-003](#ur-003) | high | `PoisonCamCon::Load` (507DA0) | A game saved while poisoned loads wrongly | confirmed |
 | [UR-004](#ur-004) | high | `NpcManager::GetSideOfNpc` (4F8D10) | Shields and parries almost never stop a blow | confirmed |
-| [UR-005](#ur-005) | high | `NpcRecord::ApplyEquipEffect` (4F42F0) | The Mage Shield does not protect against magic when it is put on | confirmed |
+| [UR-005](#ur-005) | high | `NpcRecord::ApplyEquipEffect` (4F42F0) | The Mage Shield does not protect against fire, cold and lightning when it is put on | confirmed |
 | [UR-006](#ur-006) | high | `AI_Avatar::UpdateDamageMultipliers` (418060) | Protection by intelligence is lost at every load | confirmed |
 | [UR-007](#ur-007) | high | `NpcManager::LockNextTarget` (4F9340) | "Next target" often switches the lock off | confirmed |
 | [UR-008](#ur-008) | high | `AvatarMovementCon::Run` (418B80) | Drowning depends on the frame rate | confirmed |
@@ -56,10 +56,32 @@ While the functions were named, notes were written about everything that looked 
 | [UR-013](#ur-013) | high | `SpellDeath::SpellDeath` (63DA70) | The Death spell decides by what was in memory before | confirmed |
 | [UR-014](#ur-014) | high | `GenericPeasantMaleConversationProcess::Run` (68AD00) | Evening lines in conversations are never spoken | confirmed |
 | [UR-015](#ur-015) | high | `KimberlyConversationProcess::Run` (6F7890) | Kimberly never gives the two vials of Serpentwyne | confirmed |
-| [UR-016](#ur-016) | high | `AutomaticDoorTimer::Run` (63CC30) | Automatic double doors do not see who stands in the second half | likely |
+| [UR-016](#ur-016) | high | `AutomaticDoorTimer::Run` (63CC30) | Automatic double doors do not notice anyone standing in the second half | likely |
 | [UR-017](#ur-017) | high | `ObjectStore::SaveGame` (4D0DF0) | A save can miss all changes of the world without a message | likely |
+| [UR-160](#ur-160) | critical | `RigidBody::MoveTo` (4ECCC0) | At a high frame rate things hang in the sky, among them the relics of the shrines, so the story cannot be finished | confirmed |
+| [UR-162](#ur-162) | critical | `Spell_OnCastAnimEnd` (5EC650) | The end of a casting animation can crash the game, also in the duel in the Abyss that the story needs | confirmed |
+| [UR-163](#ur-163) | critical | `CameraMove::Save` (546940) | A game saved during a camera flight can crash after loading | confirmed |
+| [UR-168](#ur-168) | critical | `FadeArmorProcess::PostLoad` (641AE0) | A game saved within 2 seconds of drinking a white potion crashes at every load | confirmed |
+| [UR-169](#ur-169) | critical | `SpellArmageddon::Save` (645FB0) | A game saved while Armageddon is being cast crashes at every load | confirmed |
+| [UR-170](#ur-170) | critical | `NpcManager::WeaponHit` (4F9BE0) | A game saved in the last frame before a blow lands crashes at every load | confirmed |
+| [UR-171](#ur-171) | critical | `AnimateWardrobeProcess::Load` (5E60B0) | A game saved while the doors of a wardrobe move crashes at every load | confirmed |
+| [UR-172](#ur-172) | critical | `AvatarView_EndTargeting` (436A40) | A game can be saved during Time Stop, and loading it damages the scheduler | confirmed |
+| [UR-173](#ur-173) | critical | `PlayerControl::WalkToSeat` (523EE0) | A game saved while sitting or lying damages the movement of the Avatar for good | confirmed |
+| [UR-181](#ur-181) | critical | `SaveGame::SaveToSlot` (51D250) | If the temporary file cannot be written, saving deletes the older save | confirmed |
+| [UR-157](#ur-157) | high | `Game_RecenterView` (49C990) | Closing the program during a conversation crashes | confirmed |
+| [UR-161](#ur-161) | high | `Trigger_ConcealObject` (54F350) | Leaving the map while a thing with a sound vanishes crashes | confirmed |
+| [UR-165](#ur-165) | high | `SaveGame::LoadFromSlot` (51DD50) | "New Game" does not begin anew | confirmed |
+| [UR-166](#ur-166) | high | `TurnToAngleProcess::Run` (4B5290) | Somebody who leaves the loaded area while turning can crash the game | confirmed |
+| [UR-167](#ur-167) | high | `NpcManager::HitsWall` (4FA670) | Somebody who strikes while the map changes crashes the game | confirmed |
+| [UR-174](#ur-174) | high | `InvulnerabilityProcess::InvulnerabilityProcess` (63AD90) | A game saved within 5 seconds of a purple potion leaves the Avatar invulnerable | confirmed |
+| [UR-175](#ur-175) | high | `SpellInvis::SpellInvis` (63E850) | Invisibility can stay for good after a map change or a load | confirmed |
+| [UR-176](#ur-176) | high | `NpcManager::RemoveAI` (4F7010) | Changing the map with a locked target can crash | confirmed |
+| [UR-177](#ur-177) | high | `SpellLight::SaveForMapChange` (651D10) | Two Light spells and a map change crash | confirmed |
+| [UR-178](#ur-178) | high | `SpellInfernalArmor::Terminate` (6423E0) | Infernal Armor cast while a white potion works can crash when it ends | confirmed |
+| [UR-179](#ur-179) | high | `Avatar_EquipArmor` (413A50) | Loading after the Chest of the Troll was worn, then changing armor or map, crashes | confirmed |
+| [UR-180](#ur-180) | high | `PlayerControl::LieDown` (524D80) | Loading while lying in bed leaves the game 200 times too fast | confirmed |
 
-The medium findings are in [5.3](#53-medium), the low ones in [5.4](#54-low).
+The medium findings are in [5.3](#53-medium), the low ones in [5.4](#54-low); [5.5](#55-added-after-the-review) holds those added later.
 
 ## 5. Findings
 
@@ -69,7 +91,7 @@ The medium findings are in [5.3](#53-medium), the low ones in [5.4](#54-low).
 **UR-001: A game saved while silver serpent venom works crashes at every load**
 
 * **What happens:** Every attempt to load that saved game crashes. The save is lost unless an older one exists.
-* **When:** Any save made while the venom works: 30 seconds after drinking, up to 60 with more than one. **Also:** loading any other game while the venom works crashes at once.
+* **When:** Any save made while the venom is active: for 30 seconds after drinking, or up to 60 after several doses. **Also:** loading any other game while the venom works crashes at once.
 * **Why:** The venom is a process that is saved (`SaveGame::SaveWorld` (51EC10), type 0xD2). When it is built again (`SaveGame::LoadWorld` (51EFA0)), its loading constructor runs the normal start code, `SerpVenomEffect::Init` (638840), although the drinker is not known yet. The start code asks the empty reference for its creature record (`GameObject::GetNpcRecord` (4BF6A0)) and reads near address 0. The second case: a load deletes the health panel first (`WorldGump::ClearPanels` (498170)); then the destructor of the venom, `SerpVenomEffect::~SerpVenomEffect` (6386F0), flashes that panel.
 * **Where:** `SerpVenomEffect::SerpVenomEffect` (638540), `SerpVenomEffect::Init` (638840); started by `DrinkPotionProcess::StartSerpentVenom` (62D0B0).
 * **How sure:** Confirmed in the machine code; both crashes seen in the clang build (the program with functions compiled anew from this source) on 2026-12-24.
@@ -88,39 +110,39 @@ The medium findings are in [5.3](#53-medium), the low ones in [5.4](#54-low).
 ### 5.2 High
 
 <a id="ur-003"></a>
-**UR-003: Loading a game that was saved while poisoned**
+**UR-003: A game saved while poisoned loads wrongly**
 
 * **What happens:** The green edge of the screen jumps or is missing. In rare cases the game reports an error and the save can never be loaded.
 * **When:** Saved while the Avatar is poisoned. The rare case needs the end of a 4096-byte file buffer to fall inside a certain 14 bytes: about 1 in 300 of these saves.
 * **Why:** For the present file version the last five fields are **written** instead of read. The old C library does not refuse this: it puts the 14 bytes into the read buffer and moves on, so the place in the file stays right. Only at the end of the buffer does the write fail; then the rest of the load is skipped.
 * **Where:** `PoisonCamCon::Load` (507DA0), counterpart `PoisonCamCon::Save` (507CD0); process started by `NpcManager::ApplyPoison` (4F9850).
-* **How sure:** Confirmed in the machine code, with the library functions. The rate is calculated.
+* **How sure:** Confirmed in the machine code, with the library functions. The rate is calculated. Tried in the clang build: with the repair the green edge goes on where it was; without it, it does not.
 * **Repair:** Call the read function (`SaveGame::Read` (5221B0)) five times instead of the write function (`SaveGame::Write` (522160)).
 
 <a id="ur-004"></a>
 **UR-004: Shields and parries almost never stop a blow**
 
 * **What happens:** A raised shield does nothing against an attacker who looks at his victim, from whichever side he strikes. This holds for the Avatar and for creatures. The flinch animation is always the one for a blow from behind.
-* **When:** Every hit in close combat.
+* **When:** Every hit in close combat. For arrows the side is wrong too; that changes only the flinch and where the arrow sticks.
 * **Why:** A block needs the answer "front". The side is worked out from the direction attacker to victim and the stored rotation of the **attacker**; it should be that of the victim. A stored rotation is the heading plus 180 degrees (`UAMovementCon::UpdateRotation` (5829D0)), so an attacker who looks at his victim always gives "behind". "Front" comes out only if he looks away from the victim.
-* **Where:** `NpcManager::GetSideOfNpc` (4F8D10); used by `NpcManager::ApplyMeleeDamage` (4F79D0) and `NpcManager::ApplyNaturalDamage` (4F82F0), and then by `AI_Humanoid::BlocksWeaponAttack` (4B8CF0).
+* **Where:** `NpcManager::GetSideOfNpc` (4F8D10); used by `NpcManager::ApplyMeleeDamage` (4F79D0) and `NpcManager::ApplyNaturalDamage` (4F82F0), and then by `AI_Humanoid::BlocksWeaponAttack` (4B8CF0); for arrows by `NpcManager::ApplyBowDamage` (4F86B0).
 * **How sure:** Confirmed in the machine code. Tried in the clang build on 2026-12-25, with the Mage Shield (40 %) and a creature that looks at the Avatar: 0 of 30 blows from the front blocked; repaired 10 of 30 from the front and 0 of 30 from behind. An earlier version of this page said that blocks also work from behind; that was wrong, because it left out the 180 degrees.
 * **Repair:** Use the direction of the victim, as `NpcManager::GetSideOfPoint` (4F8E70) does.
 
 <a id="ur-005"></a>
-**UR-005: The Mage Shield does not protect against magic when it is put on**
+**UR-005: The Mage Shield does not protect against fire, cold and lightning when it is put on**
 
-* **What happens:** The shield should take 10 points off damage by fire, cold, lightning and two more kinds. Putting it on changes nothing; it only blocks.
+* **What happens:** The shield should lower damage from fire, cold, lightning and two more kinds by 10 percentage points. Putting it on changes nothing; it only blocks.
 * **When:** Always, unless intelligence happens to rise while it is worn.
 * **Why:** Effect 9 should work out the damage values again. The code compares the **address of a function** with 0 instead of calling the function, so this branch never runs. The Mage Shield (type 0x1348) is the only item with effect 9.
 * **Where:** `NpcRecord::ApplyEquipEffect` (4F42F0) (test at 4F4764) and `NpcRecord::RemoveEquipEffect` (4F4910); the function that never runs from here is `AI_Avatar::UpdateDamageMultipliers` (418060).
-* **How sure:** Confirmed in the machine code and in the item table. Tried in the clang build (the program with functions compiled anew from this source) on 2026-12-24: the factor for magic stays 1.0 with the shield on; repaired it is 0.9, and 1.0 again without the shield.
+* **How sure:** Confirmed in the machine code and in the item table. Tried in the clang build (the program with functions compiled anew from this source) on 2026-12-24: the factor for these kinds of damage stays 1.0 with the shield on; repaired it is 0.9, and 1.0 again without the shield.
 * **Repair:** Call the function that the comparison names, or remove the test. Tested.
 
 <a id="ur-006"></a>
 **UR-006: Protection by intelligence is lost at every load**
 
-* **What happens:** Intelligence lowers magic damage to 95, 90 and 80 per cent. After loading a game the Avatar takes full damage again.
+* **What happens:** Intelligence lowers damage from fire, cold, lightning and two more kinds to 95, 90 and 80 per cent (not damage of the pure magic type 0x100). After loading a game the Avatar takes full damage again.
 * **When:** Every load, until intelligence is raised the next time.
 * **Why:** The values are worked out only when intelligence rises (`NpcRecord::IncreaseIntelligence` (4F4120)). They are not saved (`AI_Avatar::Save` (416490), `AI_Avatar::Load` (416660), `AI_Base::Load` (43C760)), and a new AI object starts with 1.0 (`AI_Base::AI_Base` (43BFF0)). Nothing works them out after loading.
 * **Where:** `AI_Avatar::UpdateDamageMultipliers` (418060)
@@ -148,10 +170,10 @@ The medium findings are in [5.3](#53-medium), the low ones in [5.4](#54-low).
 * **Repair:** Add 100 ms to the timer after each hit.
 
 <a id="ur-009"></a>
-**UR-009: The ice hound casts Freeze again after 3 seconds instead of 200**
+**UR-009: The ice hound's pause of 200 seconds between two Freeze spells is lost**
 
-* **What happens:** The ice hound freezes far more often than its data says, and more often on faster computers.
-* **When:** Every fight with an ice hound: about 2.6 s pause at 60 frames per second.
+* **What happens:** The ice hound freezes far more often than its data says.
+* **When:** Every fight with an ice hound. The pause of 200 s is over after about 2.6 s at 60 frames per second (4.5 s at 20). What still holds it back is a general pause of 5 s after a cast, and that it must bite once before it can cast again.
 * **Why:** Each frame takes off the whole time since the cast, not the time since the last frame. The start time never moves on.
 * **Where:** `AI_IceHound::Update` (4BC810), `AI_IceHound::StartAttack` (4BC860)
 * **How sure:** Confirmed in the machine code; the 2.6 s are calculated. Tried in the clang build on 2026-12-25: at 20 frames per second the pause of 200 s is over after about 4.5 s; repaired, 194 s are left after 5.5 s.
@@ -172,7 +194,7 @@ The medium findings are in [5.3](#53-medium), the low ones in [5.4](#54-low).
 
 * **What happens:** The Slasher always throws lightning bolts.
 * **When:** Every spell of the Slasher.
-* **Why:** A long choice by mana, damage and cost stores a spell, but the call casts the fixed number 10.
+* **Why:** A long calculation from mana, damage and cost chooses a spell and stores it, but the call always casts spell 10.
 * **Where:** `AI_SlasherDemon::OnAnimEvent` (5299F0) (constant at 529BB2)
 * **How sure:** Confirmed in the machine code.
 * **Repair:** Pass the chosen spell to the call.
@@ -180,9 +202,9 @@ The medium findings are in [5.3](#53-medium), the low ones in [5.4](#54-low).
 <a id="ur-012"></a>
 **UR-012: A second Invulnerability potion takes the protection away**
 
-* **What happens:** Drinking a second purple potion while the first works ends the protection instead of lengthening it.
+* **What happens:** Drinking a second purple potion while the first works ends the protection instead of extending it.
 * **When:** Whenever two are drunk within the time of the first.
-* **Why:** The second one adds 5 s to the running process and ends its own, whose destructor clears the mark "invulnerable". The running process sets the mark again only if **all** marks of the creature are 0, which is seldom so: a negation stands in the wrong place.
+* **Why:** The second potion adds 5 s to the process that is already running and ends its own process, but the destructor of that one clears the mark "invulnerable". The running process sets the mark again only if **all** marks of the creature are 0, which is seldom so: a negation is in the wrong place.
 * **Where:** `InvulnerabilityProcess::InvulnerabilityProcess` (63AD90), `InvulnerabilityProcess::~InvulnerabilityProcess` (63AFE0), `InvulnerabilityProcess::Run` (63AF60)
 * **How sure:** Confirmed in the machine code. Tried in the clang build (the program with functions compiled anew from this source) on 2026-12-24: with the second potion two seconds after the first the mark is gone at once; repaired it lasts ten seconds.
 * **Repair:** Test only the one mark in Run. Better: clear it in the destructor only if this process set it. Testing the one mark in Run is enough. Tested.
@@ -191,16 +213,16 @@ The medium findings are in [5.3](#53-medium), the low ones in [5.4](#54-low).
 **UR-013: The Death spell decides by what was in memory before**
 
 * **What happens:** The same cast on the same creature does 100 damage or its full health.
-* **When:** Every cast of Death on a target with more than 100 hit points.
+* **When:** Every cast of Death. If the memory held a number above 100, the damage is 100, whatever the health of the target; else it is the health. (Targets with a base health of 100 or more are refused before.)
 * **Why:** The limit of 100 is tested on the damage field **before** it has a value. The health of the target was meant.
 * **Where:** `SpellDeath::SpellDeath` (63DA70) (test at 63DB8C)
-* **How sure:** Confirmed in the machine code. How often each case comes is open.
+* **How sure:** Confirmed in the machine code. How often each case occurs is unknown.
 * **Repair:** Set the field from the health of the target, then test it.
 
 <a id="ur-014"></a>
 **UR-014: Evening lines in conversations are never spoken**
 
-* **What happens:** Peasants, guards, townswomen and James never say what they have for the evening. Travellers never speak of the night.
+* **What happens:** Peasants, guards, townswomen and James never speak their evening lines, and travellers never speak their lines for the night.
 * **When:** Always.
 * **Why:** The hour is given as 0 to 23 (`ConversationProcess::GetGameHour` (61AF90)) but compared with 1700 and 1800. The travellers ask for "after 1700 **and** before 600", which no clock can fulfil.
 * **Where:** `GenericPeasantMaleConversationProcess::Run` (68AD00), `GenericPeasantFemaleConversationProcess::Run` (68B250), `GenericGuardConversationProcess::Run` (68C2D0), `TrinsicGenericFemaleConversationProcess::Run` (6ACEA0), `JamesConversationProcess::Run` (69E420), `WorldTravelerGenericMaleConversationProcess::Run` (66E4D0), `WorldTravelerGenericFemaleConversationProcess::Run` (66EAB0)
@@ -215,12 +237,12 @@ The medium findings are in [5.3](#53-medium), the low ones in [5.4](#54-low).
 * **Why:** The step runs only if flag 61 is set, and flag 61 is set only in this step. The item number is wrong as well: 0x38A, a type without a name, and not 0xC3A.
 * **Where:** `KimberlyConversationProcess::Run` (6F7890), state 25
 * **How sure:** Confirmed in the machine code: no other conversation touches the flag. That no trigger script sets it is taken from the notes. Tried in the clang build (the program with functions compiled anew from this source) on 2026-12-24: in state 25 neither the flag nor an item arrives; repaired, both do.
-* **Repair:** Turn the test round ("not yet given") and correct the item number. The number alone is not enough: `ConversationProcess::GiveItemQuantity` (61A920) only adds to an item that is already carried ([UR-159](#ur-159)); `GiveItemToNpc` (61A5A0), called twice, works. Tested.
+* **Repair:** Invert the test ("not yet given") and correct the item number. The number alone is not enough: `ConversationProcess::GiveItemQuantity` (61A920) only adds to an item that is already carried ([UR-159](#ur-159)); `GiveItemToNpc` (61A5A0), called twice, works. Tested.
 
 <a id="ur-016"></a>
-**UR-016: Automatic double doors do not see who stands in the second half**
+**UR-016: Automatic double doors do not notice anyone standing in the second half**
 
-* **What happens:** The door closes on the Avatar, or stays open without a reason.
+* **What happens:** The door closes on the Avatar, or stays open for no reason.
 * **When:** At the second half of an automatic double door.
 * **Why:** The distance to the second half is measured to a position that was never read. The first half does it right.
 * **Where:** `AutomaticDoorTimer::Run` (63CC30)
@@ -231,10 +253,10 @@ The medium findings are in [5.3](#53-medium), the low ones in [5.4](#54-low).
 **UR-017: A save can miss all changes of the world without a message**
 
 * **What happens:** The saved game looks fine, but taken, moved and dropped things are back in their old places after loading.
-* **When:** When the files of the fixed objects in the game folder cannot be opened **for writing**: a protected folder, files copied from a CD with the mark "read only".
+* **When:** When the files of the fixed objects in the game folder cannot be opened **for writing**: a protected folder, files copied from a CD and still marked read-only.
 * **Why:** Before the changed objects are written, the file of the fixed ones is opened with write access too, although it is not changed. If this fails, nothing of the map is written. `SaveGame::SaveWorld` (51EC10) does not look at the result.
 * **Where:** `ObjectStore::SaveGame` (4D0DF0)
-* **How sure:** The code is confirmed in the machine code. Whether it happens depends on the installation, so it is not rated critical.
+* **How sure:** The code is confirmed in the machine code. Whether it happens depends on the installation, so it is not rated critical. Tried in the clang build with write-protected files: the world was not written; repaired it was.
 * **Repair:** Do not open the fixed file for writing, and pass the error on to the player.
 
 ### 5.3 Medium
@@ -247,7 +269,7 @@ Fixes are given in a few words. C = confidence: c confirmed, l likely, p possibl
 |---|---|---|---|---|
 | UR-018 | `AI_VampireBat::OnHit` (5B2D50) | The health of the vampire bat (a ratio, at most 1) is compared with 25.0. The test is always true: at the first hit every bat attacks and no longer avoids light. | compare with 0.25 | c |
 | UR-019 | `Usecode_TouchFireball` (659A30), `Usecode_TouchFireTrap` (659AF0), `Usecode_TouchSpike` (5EB470), `Usecode_TouchFireMissile` (633200) | Trap damage from property 0x10 is cut to a signed byte before the limit. From 128 (fire traps from 43, as it is tripled) the damage is negative. Needs such a value on the map. | limit first | l |
-| UR-020 | `Arrow_ExplodeFire` (517040), `Arrow_ExplodeMana` (517160) | The explosion of fire and mana arrows names the arrow as attacker, not the shooter. Who shoots at something nearer than 64 or 128 units is hurt too, and nobody knows who attacked. | pass the shooter | c |
+| UR-020 | `Arrow_ExplodeFire` (517040), `Arrow_ExplodeMana` (517160) | The explosion of fire and mana arrows names the arrow as attacker, not the shooter. A shooter within 64 units (fire) or 128 units (mana) of the target is hurt too, and the victims do not know who attacked them. | pass the shooter | c |
 | UR-021 | `Usecode_DefaultDamage` (623B60) | A thing loses durability only if the damage is **smaller** than what is left. A strong blow never breaks a normal item. | treat larger damage as "destroyed" | c |
 | UR-022 | `CombatMult::ApplyMultiplier` (449F10) | Factors of 0 are left out of the product. A creature immune to one of two damage kinds takes the full other one. | decide by kind | p |
 | UR-023 | `SpellDeath::Run` (63E130) | Death: damage per frame is cut to a whole number, so part of it is lost at high frame rates. | keep the rest | c |
@@ -256,11 +278,11 @@ Fixes are given in a few words. C = confidence: c confirmed, l likely, p possibl
 | UR-026 | `AI_GiantRat::Save` (4A7FE0), `AI_GiantRat::Load` (4A8140) | The giant rat saves constants instead of its state. | save the fields | c |
 | UR-027 | `SkeletonReform::CollectBones` (527500) | Skeletons: for each bone only the first one near is looked at. Two skeletons that died side by side can stop each other from rising. | go on to the next bone | c |
 | UR-028 | `AI_SlasherDemon::Update` (528FE0) | The Slasher's ether cloud returns only on one exact day. If the demon is not updated then, it never returns. | "day or later" | l |
-| UR-029 | `AI_Wolf::Update` (5BEEF0), `AI_Wolf::UpdateBlockedTimer` (5C0380) | Wolves and dogs: the 5 s wait at a blocked way ends after about two frames, because the whole clock is taken off. | compare with the clock | c |
-| UR-030 | `AI_Chicken::UpdateIdleAction` (437A00), `AI_Dragonfly::FlyToRandomPoint` (451E90), `AI_Swan::OnMoveEnded` (53FB30) | Chicken, dragonfly and swan: degrees added to radians. They turn to nearly fixed directions of the world. | convert the turn alone | c |
+| UR-029 | `AI_Wolf::Update` (5BEEF0), `AI_Wolf::UpdateBlockedTimer` (5C0380) | Wolves and dogs: the 5 s wait at a blocked way ends after about two frames, because the whole clock value is subtracted, not the time that has passed. | compare with the clock | c |
+| UR-030 | `AI_Chicken::UpdateIdleAction` (437A00), `AI_Dragonfly::FlyToRandomPoint` (451E90), `AI_Swan::OnMoveEnded` (53FB30) | Chicken, dragonfly and swan: degrees added to radians. The present heading is almost lost. So they do not turn a little from where they look, but to a random direction around one fixed direction of the world: within 90 degrees (chicken) or 45 degrees (dragonfly, swan; 30 for a blocked swan). | convert the turn alone | c |
 | UR-031 | `AI_Avatar::GetAimPitch` (4181D0) | Aiming: "within 45 degrees" is asked with 45, but `AI_Base::IsFacingNpc` (43DDB0) expects radians. The test always passes. | 0.785 instead of 45 | c |
 | UR-032 | `AI_SeaMonster::Update` (5226E0) | Sea monster: the second of two tests for "near" compares the **squared** distance with the plain radius R (normally 1200). It is true only within about 35 units instead of 1200. The first test, squared distance against 0.8 x R x R, is right. | square the radius | c |
-| UR-033 | `HighwayManager::MoveAlongHighway` (4B5E50) | Travellers on roads outside the loaded area: the shorter axis is scaled with the already cut longer one. They leave the road for a while. | keep the uncut value | c |
+| UR-033 | `HighwayManager::MoveAlongHighway` (4B5E50) | Travellers on roads outside the loaded area: the shorter axis is scaled by the longer one after that has already been cut. They leave the road for a while. | keep the uncut value | c |
 | UR-034 | `BruteMoveCon::OnFootstep` (4300A0) | The shaking caused by a brute's steps grows again beyond 3000 units, since the strength becomes negative. | stop at 0 | c |
 
 **Spells and potions**
@@ -271,14 +293,14 @@ Fixes are given in a few words. C = confidence: c confirmed, l likely, p possibl
 | UR-036 | `FireRingWatcher::Run` (63F320) | Ring of Fire: the loop over the lights lowers the number of creatures. Some in the ring are not burned. | lower the right counter | c |
 | UR-037 | `SpellInferno::Run` (6476B0), `SpellInferno::SpellInferno` (647350) | Inferno: with nobody near, all four waves pass within a few frames and the mana is lost. The time to the first wave is never set. | wait in this case too; set the timer | c |
 | UR-038 | `StaticFlameThrower::Run` (64BA30) | Static flame thrower: a flame with a new damage roll in every frame. | add a timer | l |
-| UR-039 | `SpellFog::Save` (64FDC0), `SpellFog::Load` (64FDE0) | Fog does not save the old storm. After loading, the end of the spell moves the storm to a chance place. | save the fields | c |
+| UR-039 | `SpellFog::Save` (64FDC0), `SpellFog::Load` (64FDE0) | Fog does not save the old storm. After loading, the end of the spell moves the storm to a random place. | save the fields | c |
 | UR-040 | `SpellFog::Run` (64FE90) | Fog cast from an item has no time limit; all other lasting spells have one. | add one | p |
 | UR-041 | `SpellCrystalBarrier::CanCastAt` (640690) | Crystal Barrier: the first barrier or creature found decides if the place is free; others are not looked at. | test all | c |
 | UR-042 | `SpellManager::FindSpellNode` (5F0060) | The marks "caster fits" and "target fits" stay set from one spell to the next in the list. Spells of two creatures can be mixed up. | clear them for each entry | c |
 | UR-043 | `SpellCharm::~SpellCharm` (64C720) | A second Charm on the same creature: the end of the first frees it although the second still works. | test who charms | l |
 | UR-044 | `SpellLightningStorm::Run` (646E60), `SpellAcidRain::Run` (648070), `SpellFlameThrower::~SpellFlameThrower` (64B590) | Lightning Storm, Searing Rain and Bolt of Flame use a target or process without testing if it still exists. A crash is possible if it vanishes at that moment. | test first | l |
 | UR-045 | `SpellCreateReagents::ChooseReagent` (6508D0) | Create Reagents: the ground texture is an index into 58 entries without a limit. Other textures read what follows. | test the limit | c |
-| UR-046 | `CreeperGrowProcess::Run` (4421F0) | The creeper plant grows in about 1 s instead of 24 s. | move the start time on | c |
+| UR-046 | `CreeperGrowProcess::Run` (4421F0) | The creeper plant grows in about 1 s instead of 24 s. | set the start time to now in each frame | c |
 
 **Doors, traps, items**
 
@@ -302,11 +324,10 @@ Fixes are given in a few words. C = confidence: c confirmed, l likely, p possibl
 |---|---|---|---|---|
 | UR-058 | `Trigger_SendToObject` (5510A0) | "Pick N of many at random" replaces with chance N / (N + 1) instead of N / k. The last things found are strongly preferred; for N = 1 the last wins in half of all cases. | use the number seen so far | c |
 | UR-059 | `ObjectStore::FindContainedByClassThenType` (4CE410) | "Has this item with this link number" looks at the link only on the first level. Inside a bag any item of the type counts. | compare inside too | c |
-| UR-060 | `VassgralemConversationProcess::Run` (6981C0) | Vassgralem: a flag number was written as the next state (0x162). The talk ends, and the greeting comes each time. | set the flag, use a valid state | c |
 | UR-061 | `OrsonConversationProcess::Run` (6EC4E0), `TysonConversationProcess::Run` (6E5000) | Orson's warning (flag 52) and the first meeting with Tyson (flag 756) are locked behind their own flag. | turn the test round | c |
 | UR-062 | `PegLegJoeConversationProcess::Run` (6B8620) | Peg Leg Joe takes no gold for a donation but gives the mana. The penalty for a lie counts item type 1 instead of gold. | take the gold; type 0x38C | c |
 | UR-063 | `LorenceConversationProcess::Run` (6B4410), `JamesConversationProcess::Run` (69E420) | Shop data: the Sextant line has a quote mark instead of `$`. The reader (`BookGump::BuildSellPage` (42D2A0)) runs into the next line: 30 instead of 49 gold, and no cannonballs can be sold. | correct the text | c |
-| UR-064 | `PhillipaConversationProcess::Run` (6BFB10) | Shop data: Phillipa's "Cure Potion" is type 833, the black potion. Who buys a cure gets no cure. | correct the number | c |
+| UR-064 | `PhillipaConversationProcess::Run` (6BFB10) | Shop data: Phillipa's "Cure Potion" is type 833, the black potion. Anyone who buys it gets no cure. | correct the number | c |
 | UR-065 | `GrondConversationProcess::Run` (667C00) | Shop data: Grond pays 0 for a Silver & Gold Bracelet. | set a price | c |
 
 **Program, window, sound, picture**
@@ -338,7 +359,7 @@ One line each. ✓ = checked again for this review.
 | UR-080 | `SpellManager::BuildSpellTable` (5ECE90) | ✓ | spells 40 to 44 (rituals) stand in the wrong order, so each has the data of another |
 | UR-081 | `DrinkPotionProcess::DrinkPotionProcess` (62C4A0) | ✓ | the drinking animation is worked out and then switched off |
 | UR-082 | `Usecode_UseAlchemyLab` (62D680) |  | an empty flask without reagents becomes a green potion; of two flasks only one changes |
-| UR-083 | `CreeperGrowProcess::Load` (442150) | ✓ | loading writes instead of reads, see [UR-003](#ur-003); harmless, window of one second |
+| UR-083 | `CreeperGrowProcess::Load` (442150) | ✓ | loading writes the elapsed time instead of reading it, see [UR-003](#ur-003). The field was never set, so the plant can jump to a huge size in the first frame after loading and keep it (by reading, not tried). The window is about one second |
 | UR-084 | `AI_Demon::UpdateFadeIn` (448BF0) | ✓ | a demon fades in too fast above 250 frames per second |
 | UR-085 | `AI_Base::NoticeEnemies` (43EAB0) | ✓ | if the best enemy is not visible, no other is tried in that frame |
 | UR-086 | `Area::SpawnRandomObject` (413660) | ✓ | spawn chance is one per cent higher than written; 0 still spawns |
@@ -348,22 +369,22 @@ One line each. ✓ = checked again for this review.
 | UR-090 | `UAMovementCon::ExecuteJump` (57F310) | ✓ | a jump blocked at the very start does not call the "done" function |
 | UR-091 | `Weather::UpdateSunlight` (5B9F90) | ✓ | one value of the sun light is mixed wrongly between fair weather and storm |
 | UR-092 | `ItemGump::MoveToGumpUnderMouse` (5CD750) | ✓ | a dragged item jumps for a moment over another window (y taken off x) |
-| UR-093 | `ContainerGump::Open` (5C95A0) | ✓ | a window left partly outside the screen opens at the mirrored place |
+| UR-093 | `ContainerGump::Open` (5C95A0) | ✓ | a window left partly beyond the left edge of the screen opens at the mirrored place |
 | UR-094 | `FloatingItem::FloatingItem` (54C440) | ✓ | all floating things bob in step: the random start is 0 to 1 instead of 0 to 3000 ms |
 | UR-095 | `LightManager::SortLights` (4DBAD0) | ✓ | lights are sorted by one step per frame |
-| UR-096 | `UAMovementCon::SetStrideForAnimation` (582CA0) | ✓ | one animation has a stride of 2507 units, others 25 to 201; probably a typing error |
+| UR-096 | `UAMovementCon::SetStrideForAnimation` (582CA0) | ✓ | one animation has a stride of 2507 units, others 25 to 201; probably a typo |
 | UR-097 | `Usecode_TouchForceField` (6354A0) |  | linked force fields run the script for entering when the contact ends |
-| UR-098 | `AnimateWindmill::Run` (63A830) |  | the windmill head turns per frame |
+| UR-098 | `AnimateWindmill::Run` (63A830) |  | the windmill head turns by a fixed angle per frame, so faster at a high frame rate |
 | UR-099 | `Light::UpdateFlicker` (4D61C0) |  | flickering lights light all models near them again in every frame |
-| UR-100 | `AvatarMovementCon::StopMoving` (4196B0) |  | "not the same gesture twice" compares with a chance value |
+| UR-100 | `AvatarMovementCon::StopMoving` (4196B0) |  | "not the same gesture twice" compares with a value that was never set |
 | UR-101 | `SpellTeleport::Run` (649350) |  | a refused Teleport probably costs mana |
 | UR-102 | `SpellFreeze::Run` (64DD60) |  | a creature stays frozen if Freeze is ended from outside |
 | UR-103 | `SpellFullHeal::SpellFullHeal` (64BCF0) |  | the timer of Full Heal is not saved |
-| UR-104 | `SoundTemplate::PickRandomSound` (531D60) |  | sounds that all have weight 0 give a random number; data not checked |
+| UR-104 | `SoundTemplate::PickRandomSound` (531D60) |  | if all sounds of a group have weight 0, the sound number returned is garbage; the data was not checked |
 | UR-105 | `RupertConversationProcess::Run` (6AFDE0) |  | the Blackrock Sword that needs a night is ready at once: the test asks "hour not 0" |
 | UR-106 | `MathisConversationProcess::Run` (67E150), `SionaConversationProcess::Run` (6E65A0) |  | the question for the name is offered only when the name is known |
 | UR-107 | `AlgarConversationProcess::Run` (6D4CF0), `KilliganConversationProcess::Run` (6F94C0), `CiaraConversationProcess::Run` (6902E0), `SgtLambertConversationProcess::Run` (6A7660), `GenericWrongGuardConversationProcess::Run` (68A7F0), `BjornConversationProcess::Run` (6E21B0) |  | lines behind flags that nothing sets |
-| UR-108 | `BaneConversationProcess::Run` (66C170), `AltaraConversationProcess::Run` (70B7E0) |  | change of mana without "only once" |
+| UR-108 | `BaneConversationProcess::Run` (66C170), and those of Gwenno, Lindonia and Montego |  | a loss of mana without "only once" |
 
 **Only with damaged or changed files, or when memory or tables are full**
 
@@ -385,13 +406,13 @@ One line each. ✓ = checked again for this review.
 | UR-122 | `SoundManager::GetDistanceVolume` (53A6F0) |  | option Falloff2D = 10 divides by zero |
 | UR-123 | `Rasterizer::SetMaterial` (585C90) |  | above 1024 materials, or 256 translucent ones, faces get the texture used before |
 | UR-124 | `Poof::Run` (50B0B0) |  | below 15 frames per second particle effects run slower |
-| UR-125 | `HandleTable_AddReference` (4C39B0) |  | too many nearby items end the game with a message |
+| UR-125 | `HandleTable_AddReference` (4C39B0) |  | the table of object references grows by 256 entries when it is full; only when no memory is left does the game end with the message "Too many nearby items". (In 1.18 the table had a fixed size of 2,048.) |
 | UR-126 | `ActiveChunk::SetDetailLevel` (52B770) |  | the replacement for a mesh that cannot be built can itself be missing when memory is full |
-| UR-127 | `AI_MagicDart::AI_MagicDart` (4DE170) |  | spell clocks in `float` lose precision after hours of Windows running |
+| UR-127 | `AI_MagicDart::CanCharge` (4DEB00) |  | the magic dart keeps clock times in `float`; they lose precision after about 4.7 hours of Windows running |
 | UR-128 | `SoundManager::UpdateMusic` (536970) |  | a message box in each frame after 49.7 days of Windows running |
 | UR-129 | `BitmapFlx::AllocateMemoryBitmap` (41DE40) |  | the search for a free picture number does not see the end of its table |
 | UR-130 | `GlideRasterizer::Initialize` (59F4D0) | ✓ | Glide without its DLL crashes; it is the built-in default, but not the shipped one |
-| UR-131 | `PathGrid::PathGrid` (503F70) |  | a walk to the own place divides by zero |
+| UR-131 | `PathGrid::PathGrid` (503F70) |  | a walk to the place where the creature already stands divides by zero |
 
 **Wrong in the code, without a visible effect found**
 
@@ -404,44 +425,61 @@ One line each. ✓ = checked again for this review.
 | UR-136 | `AfterImageTrail::Update` (4BD410) | ✓ | removing the first image of a trail drops the whole list |
 | UR-137 | `GameObject::FindReachablePosition` (4BFC80) | ✓ | the goal is overwritten with the start before the way is computed |
 | UR-138 | `BitmapFlx::LoadMipLevels` (41D9E0) | ✓ | for pictures in memory the number is used without taking off 8000 |
-| UR-139 | `InitGlobal_VectorSmallestPositive` (5B34C0) |  | "smallest number" is the smallest **positive** one |
+| UR-139 | `InitGlobal_VectorSmallestPositive` (5B34C0) |  | a vector meant to hold the most negative numbers holds the smallest **positive** ones |
 | UR-140 | `TextPaginator::LayoutLine` (5C6B10) | ✓ | a page with several columns would skip every second one |
 | UR-141 | `TextPaginator::AddStep` (5C6520) |  | undo sizes are added twice and taken off once |
 | UR-142 | `ListBox::SetSelection` (5D32C0) | ✓ | a wrong line number is set to -1 and then stored all the same |
-| UR-143 | `BindRitual::CheckIngredients` (65DFC0) | ✓ | without a scroll the spell number of a binding is a chance value; 5 candles are needed too |
-| UR-144 | `Spit_StartTurning` (6553D0) | ✓ | two values are not set when no spit part, or several, are found |
+| UR-143 | `BindRitual::CheckIngredients` (65DFC0) | ✓ | without a scroll the spell number of a binding was never set (reached only with 5 lit candles) |
+| UR-144 | `Spit_StartTurning` (6553D0) | ✓ | the object is not set when several spit parts are found |
 | UR-145 | `GumpDispatcher::PushEvent` (5C3680) |  | with 32 waiting events the ring counts as empty |
 | UR-146 | `Matrix34::Invert` (4E2F40) |  | a matrix without inverse is not noticed |
 | UR-147 | `LightManager::Save` (4DC570) |  | one light setting is saved twice |
 | UR-148 | `InvulnerabilityProcess::InvulnerabilityProcess` (63AD90) |  | processes that are not saved share type 0, so the search for the running potion can find another |
 
-**Added on 2026-12-24**
-
-| Id | Where | ✓ | What |
-|---|---|---|---|
-| <a id="ur-157"></a>UR-157 | `Game_RecenterView` (49C990), `ConversationProcess::LeaveConversationMode` (61DBE0) | ✓ | closing the program during a conversation crashes: the interface is deleted before the conversation, which then still uses it. Seen in the running original |
-| UR-158 | `Combat_GetHitReactionAnim` (414360), `Combat_GetKnockbackAnim` (414390) | ✓ | only 28 of the 32 rows of each table are searched; the four for a light in the hand are never found |
-| <a id="ur-159"></a>UR-159 | `ConversationProcess::GiveItemQuantity` (61A920) | ✓ | for everything but gold it only adds to an item that the person already carries, else it does nothing and says nothing. Lydia's three apples ("take some food before you go", state 6) reach only an Avatar who has an apple already. The same call hands potions and Serpentwyne to Alara, Flann and Hayley. Seen in the clang build for the Avatar |
-| <a id="ur-160"></a>UR-160 | `RigidBody::MoveTo` (4ECCC0), `RigidBody::Update` (4ED440) | ✓ | a step shorter than 1.41 units counts as rest: the speed is halved, and after 2 s the body is given up. So at a high frame rate nothing starts to fall: from about 40 pictures a second in 1.19f, from about 330 in the GOG version, whose physics clock runs ten times as fast. The rune and the relic of a cleansed shrine then hang in the sky (all eight shrines), and without these relics the barrier before Terfin stays. Seen in the running original, 2026-12-26. Repair: collect the time until 33 ms are together |
-| <a id="ur-161"></a>UR-161 | `Trigger_ConcealObject` (54F350), called by `FadeItem::Terminate` (54D210) and `ScaleItem::Terminate` (54DA50) | ✓ | leaving the map while a thing vanishes (2 to 4 s) crashes if a sound belongs to it that lasts longer than the fading: the map change ends the fading, and this starts a `DelayConcealDestroy` to wait for the sound; its `Process::AddObject` needs the current object store (8515E8), which is 0 by then (signal at 4C924C). Without a sound the thing is hidden at once and nothing happens. Seen in the running original, 2026-12-26. **Corrected** by the switch `fade-on-leaving` (protect): do not wait for the sound when the map is being left; the thing is hidden or deleted as meant |
-| <a id="ur-162"></a>UR-162 | `Spell_OnCastAnimEnd` (5EC650) and seven more copies of the test "is this process a spell" | ✓ | the test takes the types 0x6A to 0x9A for spells, but the last three are helpers of spells: 0x98 `BlowItems` (Gust), 0x99 `FadeArmorProcess` (Infernal Armor), 0x9A `FireRingWatcher` (Ring of Fire). Their tables have 21 functions, those of spells 25. If a helper gets the process number of a spell that has just ended, the end of the casting animation calls slot 058, behind the end of the table: with Gust a jump to a number that is no code, with the other two a destructor of another class (4C3BA6). Seen in the duel of Lord British and Blackthorn in the Abyss, which the story needs: one run of the original, the same in three exact repeats, and once in our build; two runs with other timing went well. Gust and Infernal Armor: shown by a call only. **Corrected** by the switch `spell-watcher` (protect): the range ends at 0x97 |
-| <a id="ur-163"></a>UR-163 | `CameraMove::Save` (546940), `CameraMove::Load` (546C40) | ✓ | the last fields of a camera flight, among them the state of the interface to go back to (B0, B4, B8), are saved as zeros and thrown away when loading; the constructor for loading does not set them either. After loading a save made during a flight they hold what was in the memory. If B0 is not 0, the end of the flight sets the interface to a state that does not exist: crash at 5AE756. If it is 0, the interface stays hidden, because its own save says "hidden". Seen in the running original, 2026-12-26. The saves were made by a call; whether the player can save during a flight was not tried. **Corrected** by the switch `camera-save` (protect): the state goes into three spare numbers of the save, which the original reads and ignores; for older saves the normal state is taken |
-| <a id="ur-164"></a>UR-164 | `ObjectStore::FindSlot` (4CD220), reached from `Poof_DeleteAllEffects` (50B7A0) | ✓ | closing the window while a summoned demon is there crashes: the things of the map are deleted before their effects, and an effect that is stopped then looks for the thing its sound belongs to. Nothing is lost, because the game is ending anyway. Seen in the running original (signal at 4CD22C) and in our build, 2026-12-26; the way there was read from our build. Not corrected |
-| <a id="ur-165"></a>UR-165 | `SaveGame::LoadFromSlot` (51DD50) | ✓ | "New Game" in the journal does not begin anew. If the game that is open is on Earth, map 14 is not loaded again: what was taken from the house stays away, so there are no clothes, no journal and no gold key. From any map the records of the people stay as they were: 119 of 352 differ from those of a first start. Seen in the running original, 2026-12-27; from a game in Britannia the things in the house are there. Corrected: the program starts itself again |
-| <a id="ur-166"></a>UR-166 | `TurnToAngleProcess::Run` (4B5290) | ✓ | somebody who leaves the loaded area while still turning (a conversation stops them in the middle of it, for example) leaves the turn behind; it knows them by number only. If a thing that cannot move gets the number in the same moment, the turn asks for its movement control, gets 0 and reads at E8: crash at 4B5322. `Terminate` tests for 0, `Run` does not. Seen in our build in a conversation with Lucy, 2026-12-27: a ninja came, turned, and a stone circle got the number 508. The original did not crash in 44 runs of that conversation with small changes; ours crashed only on one path of events. With the number given away by hand both crash at the same instruction. **Corrected** by the switch `lost-turn` (protect): the turn ends |
-
 **Unused code**
 
 | Id | Where | ✓ | What |
 |---|---|---|---|
-| UR-149 | `Random_FloatRange` (4E1B80), `Physics_PushArea` (6232B0) |  | random number between two limits takes the lower one off instead of adding it |
+| UR-149 | `Random_FloatRange` (4E1B80), `Physics_PushArea` (6232B0) |  | the random number between two limits subtracts the lower limit instead of adding it |
 | UR-150 | `D3DMath_QuaternionSlerp` (445600), `D3DMath_QuaternionMultiply` (445520) |  | two quaternion functions with wrong signs |
 | UR-151 | `CharacterFile_SaveGoldAndArrows` (555760) |  | the export writes the gold as the number of arrows |
-| UR-152 | `SystemPalette::SystemPalette` (5E3CD0), `ShapeAnimation::NextFrame` (5E5890) |  | palette read twice too far; an animation mode that never gets past picture 1 |
+| UR-152 | `SystemPalette::SystemPalette` (5E3CD0), `ShapeAnimation::NextFrame` (5E5890) |  | twice as many palette entries are read as intended; an animation mode that stops at picture 0 or 2 |
 | UR-153 | `ElementInstance::GetReach` (5A6E00) |  | the first mesh reference is overwritten |
 | UR-154 | `BeeLinePathFind::Save` (4B4220), `BeeLinePathFind::Load` (4B4400), `WaitToHurl::Save` (4B37D0) | ✓ | save and load do not fit together; no shipped way creates these processes |
 | UR-155 | `UseKeyProcess::Run` (63D2E0) |  | locking one half of a double door unlocks the other |
-| UR-156 | `UAAnimCon::Attach` (558020) |  | a test with two limits exchanged can never be true |
+| UR-156 | `UAAnimCon::Attach` (558020) |  | a test with its two limits swapped can never be true |
+
+### 5.5 Added after the review
+
+Found later, mostly in the running game, from 2026-12-24 to 2026-12-30. A tick: checked in the source and the callers. UR-171 to UR-181 come from a second review by reading, made outside, and were then tried in the running original: a test program called the functions, nobody played there. A crash is rated below critical where nothing is lost and the conditions are narrow.
+
+| Id | Severity | Where | ✓ | What |
+|---|---|---|---|---|
+| <a id="ur-157"></a>UR-157 | high | `Game_RecenterView` (49C990), `ConversationProcess::LeaveConversationMode` (61DBE0) | ✓ | closing the program during a conversation crashes: the interface is deleted before the conversation, which then still uses it. Seen in the running original |
+| UR-158 | low | `Combat_GetHitReactionAnim` (414360), `Combat_GetKnockbackAnim` (414390) | ✓ | only 28 of the 32 rows of each table are searched; the four for a light in the hand are never found |
+| <a id="ur-159"></a>UR-159 | medium | `ConversationProcess::GiveItemQuantity` (61A920) | ✓ | for everything but gold it only adds to an item that the person already carries, else it does nothing and says nothing. Lydia's three apples ("take some food before you go", state 6) reach only an Avatar who has an apple already. The same call hands potions and Serpentwyne to Alara, Flann and Hayley. Seen in the clang build for the Avatar |
+| <a id="ur-160"></a>UR-160 | critical | `RigidBody::MoveTo` (4ECCC0), `RigidBody::Update` (4ED440) | ✓ | a step shorter than 1.41 units counts as rest: the speed is halved, and after 2 s the body is given up. So at a high frame rate nothing starts to fall: from about 40 frames per second in 1.19f, from about 330 in the GOG version, whose physics clock runs ten times as fast. The rune and the relic of a cleansed shrine then hang in the sky (all eight shrines), and without these relics the barrier before Terfin stays. Seen in the running original, 2026-12-26. Repair: add up the time until 33 ms have passed, then take one step |
+| <a id="ur-161"></a>UR-161 | high | `Trigger_ConcealObject` (54F350), called by `FadeItem::Terminate` (54D210) and `ScaleItem::Terminate` (54DA50) | ✓ | leaving the map while an object fades out (2 to 4 s) crashes if it has a sound that lasts longer than the fade: the map change ends the fading, and this starts a `DelayConcealDestroy` to wait for the sound; its `Process::AddObject` needs the current object store (8515E8), which is 0 by then (signal at 4C924C). Without a sound the thing is hidden at once and nothing happens. Seen in the running original, 2026-12-26. **Corrected** by the switch `fade-on-leaving` (protect): do not wait for the sound when the map is being left; the thing is hidden or deleted as meant |
+| <a id="ur-162"></a>UR-162 | critical | `Spell_OnCastAnimEnd` (5EC650) and nine more functions with a copy of the test "is this process a spell" | ✓ | the test takes the types 0x6A to 0x9A for spells, but the last three are helpers of spells: 0x98 `BlowItems` (Gust), 0x99 `FadeArmorProcess` (Infernal Armor), 0x9A `FireRingWatcher` (Ring of Fire). Their tables have 21 functions, those of spells 25. If a helper gets the process number of a spell that has just ended, the end of the casting animation calls slot 058, behind the end of the table: with Gust a jump to a number that is no code, with the other two a destructor of another class (4C3BA6). Seen in the duel of Lord British and Blackthorn in the Abyss, which the story needs: one run of the original, the same in three exact repeats, and once in our build; two runs with other timing went well. Gust and Infernal Armor: shown by a call only. Inferno cast 12 times in a row by calls, 0.6 s apart, also ends the original (4C3BA6), and our build only with this switch off (2026-12-30). **Corrected** by the switch `spell-watcher` (protect): the range ends at 0x97 |
+| <a id="ur-163"></a>UR-163 | critical | `CameraMove::Save` (546940), `CameraMove::Load` (546C40) | ✓ | the last fields of a camera flight, among them the state of the interface to go back to (B0, B4, B8), are saved as zeros and thrown away when loading; the constructor for loading does not set them either. After loading a save made during a flight they hold what was in the memory. If B0 is not 0, the end of the flight sets the interface to a state that does not exist: crash at 5AE756. If it is 0, the interface stays hidden, because its own save says "hidden". Seen in the running original, 2026-12-26. The saves were made by a call; whether the player can save during a flight was not tried. **Corrected** by the switch `camera-save` (protect): the state goes into three spare numbers of the save, which the original reads and ignores; for older saves the normal state is taken |
+| <a id="ur-164"></a>UR-164 | low | `ObjectStore::FindSlot` (4CD220), reached from `Poof_DeleteAllEffects` (50B7A0) | ✓ | closing the window while a summoned demon is there crashes: the things of the map are deleted before their effects, and an effect that is stopped then looks for the thing its sound belongs to. Nothing is lost, because the game is ending anyway. Seen in the running original (signal at 4CD22C) and in our build, 2026-12-26; the way there was read from our build. Not corrected |
+| <a id="ur-165"></a>UR-165 | high | `SaveGame::LoadFromSlot` (51DD50) | ✓ | "New Game" in the journal does not really start over. If the game that is open is on Earth, map 14 is not loaded again: what was taken from the house stays away, so there are no clothes, no journal and no gold key. From any map the records of the people stay as they were: 119 of 352 differ from those of a first start. Seen in the running original, 2026-12-27; from a game in Britannia the things in the house are there. **Corrected** by the switch `new-game` (protect): the program restarts itself |
+| <a id="ur-166"></a>UR-166 | high | `TurnToAngleProcess::Run` (4B5290) | ✓ | when somebody leaves the loaded area while still turning (for example because a conversation stopped them), the turning process stays behind; it knows its creature only by number. If a thing that cannot move gets the number in the same moment, the turn asks for its movement control, gets 0 and reads at E8: crash at 4B5322. `Terminate` tests for 0, `Run` does not. Seen in our build in a conversation with Lucy, 2026-12-27: a ninja came, turned, and a stone circle got the number 508. The original did not crash in 44 runs of that conversation with small changes; ours crashed only on one path of events. With the number given away by hand both crash at the same instruction. **Corrected** by the switch `lost-turn` (protect): the turn ends |
+| <a id="ur-167"></a>UR-167 | high | `NpcManager::HitsWall` (4FA670), called by `NpcManager::WeaponHit` (4F9BE0) | ✓ | somebody who strikes with a weapon while the map around them is being changed crashes the game: outside the loaded map nobody has a collision body, `ObjectSlot::GetOrCreateBody` returns 0, and `HitsWall` calls `CastSphere` with it: read at 4E, in 566880. Seen in our build when going to the football pitch and back several times, 2026-12-28 (2 of 5 longer runs); in normal play it was not seen. With an attacker put outside the map by hand the original crashes too. **Corrected** by the switch `lost-strike` (protect): without a body nothing is in the way |
+| <a id="ur-168"></a>UR-168 | critical | `FadeArmorProcess::PostLoad` (641AE0), `SpellInfernalArmor::PostLoad` (6422B0) | ✓ | a game saved within about 2 seconds of drinking a white potion (Infernal Armor) ends the program at every load. While the armor fades in, the spell leaves its model and light to the fade process. After a load the fade attaches both again, but then its `Init` takes them from the spell once more, which has none, and `Run` sets the color of a light at address 0: crash at 4D5FFD. Seen in the running original with real keys and clicks (journal opened 15, 30 and 60 pictures after the potion), 2026-12-30. Cast from the spellbook the journal opens only after the armor is there, and nothing happens. **Corrected** by the switch `armor-save` (protect): the fade gives model and light to the spell, which needs them again when the potion ends |
+| <a id="ur-169"></a>UR-169 | critical | `SpellArmageddon::Save` (645FB0), `SpellArmageddon::Load` (645FC0), `SpellArmageddon::Run` (645FE0) | ✓ | a game saved while Armageddon is being cast, before its film, ends the program at every load. The spell writes nothing into the save, not even who casts it; after a load `Run` starts again from the beginning and plays the casting animation of nobody: crash at 5F3273. Seen in the running original, 2026-12-30: the spell started by a call, the journal opened and the game saved with real keys and clicks, the save loaded in a fresh program. **Corrected** by the switch `armageddon-save` (protect): without a caster the spell ends, and the game goes on as if it had not been cast |
+| <a id="ur-170"></a>UR-170 | critical | `NpcManager::WeaponHit` (4F9BE0), `NpcManager::NaturalAttackHit` (4FA110), `NpcManager::ArrowHit` (4FA350) | ✓ | a game saved less than one picture before a blow lands ends the program at every load. Each hit adds a mark to the list of strike zones (98F328, only drawn for the programmers). `NpcManager::Shutdown` (4F5D60) sets the list to 0 at a load, and only `NpcManager::Update` (4F72F0) makes it again, after the animations have run once. If the blow lands in that first pass, `StrikeZoneDebug::AddSphere` writes to address 0 + E0: crash at 5E0E98. Found with a save editor, 2026-12-30, in a save the game had written; then made in the running original with real keys and clicks: the journal stops the world, so opening it in the last picture before a blow is enough (2 of 9 neighboring pictures in a fight with goblins). By reading, bites and arrows are the same. **Corrected** by the switch `blow-save` (protect): without the list no mark is made. Saves of this kind made before load again |
+| <a id="ur-171"></a>UR-171 | critical | `AnimateWardrobeProcess::Load` (5E60B0) | ✓ | a game saved while the doors of a wardrobe swing ends the program at every load. Load looks for the two hinges in the model of the wardrobe, but the map that leads to the model is set again only after all processes are read: crash at 4BF7BC. `Run` looks both hinges up in every frame anyway. Made in the running original. **Corrected** by the switch `wardrobe-save` (protect): Load leaves them out. Saves made before load again |
+| <a id="ur-172"></a>UR-172 | critical | `AvatarView_EndTargeting` (436A40), `SpellTimeStop::Save` (648BD0), `ProcessTable_ReAdd` (5DD700) | ✓ | Time Stop writes nothing into a save, because saving is forbidden while it works. But choosing another spell, a scroll or an enchanted item ends "the choice of a target" even if none was open, and that allows saving again. The loaded process has the number -1, so its address is written over the run mask of the scheduler (132E77C). By reading, the world stands still after some loads; in the running original the next Time Stop crashed at 5DD610. **Corrected** by the switch `time-stop` (protect): only an open choice allows saving again, a Time Stop that hands over to a second one gives its own ban back, and a process of this kind in a save is left out, also that of Armageddon ([UR-169](#ur-169)) |
+| <a id="ur-173"></a>UR-173 | critical | `PlayerControl::WalkToSeat` (523EE0), `PlayerControl::WalkToBed` (524B80), `PlayerControl::EndSitting` (5247F0) | ✓ | on the way to a chair or bed the height of a step is lowered from 50 to 15, and later marks for collision and animation are changed. The movement is saved with these values, but `PlayerControl`, which knows how to undo them, is not. The step height stayed 15 after the load, on the next map and in the next save, so the Avatar cannot climb steps. A save made in bed keeps the marks. Loading *during* the walk to a chair crashed at 52487C in one run: the end of the walk reaches for the Avatar, who is no longer at the controls. Made in the running original. **Corrected** by the switch `chair-save` (protect): the Avatar stands up before saving and loading, and older saves are mended while loading |
+| <a id="ur-174"></a>UR-174 | high | `InvulnerabilityProcess::InvulnerabilityProcess` (63AD90) | ✓ | the process of the purple potion is not saved, but its mark on the Avatar is. After the load nothing takes the mark away: still there 13 seconds later in the running original. **Corrected** by the switch `potion-save` (protect): the mark is cleared after loading, also in older saves |
+| <a id="ur-175"></a>UR-175 | high | `SpellInvis::SpellInvis` (63E850), `SpellInvis::Terminate` (63E910) | ✓ | the end of the spell makes the caster visible only if a member is not 0, and the constructor for loading never sets it. The same constructor is used after every map change. In the running original the Avatar stayed invisible with new memory at 0, and became visible with new memory filled with other values. **Corrected** by the switch `invisibility` (protect). A save in which it has already happened is not mended; casting the spell again and letting it end should clear it |
+| <a id="ur-176"></a>UR-176 | high | `NpcManager::RemoveAI` (4F7010), `NpcManager::LockNextTarget` (4F9340), `AI_Base::FaceNpc` (43DD60) | ✓ | a map change removes the Avatar first, and without the Avatar the lock on the target is not taken away. On the new map the Avatar turns to a creature with that number: crash at 43DD73 if there is none. Made in the running original. The switch `next-target` hid this, but is off by default. **Corrected** by the switch `lock-map-change` (protect) |
+| <a id="ur-177"></a>UR-177 | high | `SpellLight::Init` (6513A0), `SpellLight::SaveForMapChange` (651D10) | ✓ | a second Light (one from a scroll, one from the book, in either order) takes over the light of the first, but not the pointer to its effect, and the map change uses that pointer: crash at 5B37D6. Made in the running original. **Corrected** by the switch `two-lights` (protect): the effect is looked up again |
+| <a id="ur-178"></a>UR-178 | high | `SpellInfernalArmor::SpellInfernalArmor` (641E70), `SpellInfernalArmor::Terminate` (6423E0) | ✓ | the second armor skips the step that stores model and light, and never sets these pointers. When it ends, the fading uses them: crash at 4D5FFD in the running original with new memory filled with 205; with new memory at 0 not tried. **Corrected** by the switch `two-armors` (protect): the armor that ends first hands model and light on |
+| <a id="ur-179"></a>UR-179 | high | `Avatar_EquipArmor` (413A50) | ✓ | the chest keeps the address of its healing process (837F08). A load deletes the process, but not the address, and the next change of armor or map ends the deleted process: crash at 413B6E. Made in the running original. **Corrected** by the switch `troll-chest` (protect). Not corrected: every second change of armor or map switches the healing off |
+| <a id="ur-180"></a>UR-180 | high | `PlayerControl::LieDown` (524D80) | ✓ | lying down sets the factor of the clock (7876F8) to 200, and only getting up sets it back. A load clears the state of the bed, but not the factor. The factor was set by hand in the running original and was still 200 after a load. **Corrected** by the switch `bed-speed` (protect) |
+| <a id="ur-181"></a>UR-181 | critical | `SaveGame::SaveToSlot` (51D250) | ✓ | the game writes u9gameN.tmp, removes u9gameN.sav and renames the first to the second. If the first cannot be opened (locked or write-protected), it goes on all the same, and the good save is gone. Made in the running original. **Corrected** by the switch `save-error` ([UR-017](#ur-017), protect): the older save stays and the game tells the player |
 
 ## 6. Systematic causes
 
@@ -484,6 +522,7 @@ These claims did not hold, or not as they were written:
 | A saved creature outside the area shifts the whole file | Saving writes only the creatures of the loaded area. Kept as low. |
 | Faults above 200 or 250 frames per second hit every fast computer | The clock limits the frame rate, see [section 3](#3-limits). |
 | The chest left by a mimic vanishes after 30 s; resting heals only on one map | The code does this, but it looks like design. |
+| Vassgralem gets a flag number as his next state, 0x162 (`VassgralemConversationProcess::Run` (6981C0)), once UR-060 | 0x162 is 354, and the conversation has a state 354 with six lines and a menu. The conversation goes on normally. |
 | Zooming in has no limit (`KeyCommand_ZoomIn` (433690)), once UR-072 | The function that sets the angle of view, `Camera::SetFieldOfView` (55EC20), keeps it between 20 and 160 degrees. |
 
 ## 8. Fragile spots of the reconstruction
@@ -492,7 +531,6 @@ This section is about the recovered source, not about the original. It compiles 
 
 ### 8.1 Places that were shaped for the compiler
 
-* **The one open function**, unnamed (4F3CE0): 3 of its 114 instructions differ. It behaves the same (tested with many inputs). It is called when a creature gets its record and when a traveller is placed on a road. In the finished program the original bytes are used.
 * **Two marked devices** (`// device:`), both in `Trigger_RunScript` (54F850): a test whose two arms do the same, and one with two equal exits. They change no behaviour and may be simplified as soon as matching no longer matters.
 * **A stand-in block** `if (0)` in `Usecode_TouchMoongate` (6336A0): the original had code there that the compiler threw away. What it was is unknown.
 * **Volatile**: about 70 places in about 50 files. Few are real. One that is: the record of the mesh loader, `MeshResource::Load` (4E3870), which a background thread shares. Most others only force a second read and should go in a cleaned version; the shared record must keep its protection, in a modern program by proper synchronisation and not by `volatile`.
@@ -508,8 +546,8 @@ This section is about the recovered source, not about the original. It compiles 
 
 ### 8.3 Known by behaviour or by inference only
 
-* Meanings of fields and flags come from their use. Flag 0x20 of a creature record is read as "dead" from two places; one older note says otherwise.
-* The 16 numbers at +17C of a creature are set by the constructor of a 4 x 4 matrix (`AI_Base::AI_Base` (43BFF0)). They may be something else.
+* Meanings of fields and flags come from their use.
+* The 16 numbers at +17C of a creature are damage factors by weapon class and attack mode (`ClassModeMatrix::Get` (414330), used by `NpcManager::ApplyMeleeDamage` (4F79D0)). All are 1.0, because the function that should fill them, `Combat_LoadClassModeMatrix` (4143C0), is empty.
 * Some values look uninitialised in the gazer code, `AI_Gazer::OnHit` (4A58B0) and `AI_Gazer::OnEffectEvent` (4A6270). The original may have had a different control flow there.
 * 30 functions are written as assembly or contain long assembly parts, mostly software picture copying (5182F0 to 51B940 and 5E1730 to 5E3480) and `Surface::DrawSprite` (5E20E0). They were accepted as assembly after a separate review.
 
@@ -539,13 +577,13 @@ This section is about the recovered source, not about the original. It compiles 
 
 | Group | Without a setting | Findings |
 |---|---|---|
-| Crashes and lost saved games | on | UR-001, UR-002, UR-003, UR-017, UR-157, UR-161, UR-162, UR-163, UR-165, UR-166 |
+| Crashes and lost saved games | on | UR-001, UR-002, UR-003, UR-017, UR-157, UR-161, UR-162, UR-163, UR-165, UR-166, UR-167, UR-168, UR-169, UR-170, UR-171, UR-172, UR-173, UR-174, UR-175, UR-176, UR-177, UR-178, UR-179, UR-180, UR-181 |
 | Clearly not intended | off | UR-005, UR-006, UR-007, UR-012, UR-015, UR-160 |
 | Changes how hard the game is | off | UR-004, UR-008, UR-009 |
 
 The list below was written before that, for anybody who repairs the program.
 
-1. **Protect saved games first**: [UR-001](#ur-001), [UR-003](#ur-003), [UR-002](#ur-002), [UR-017](#ur-017). All four are small changes. For players of the original: do not save while silver serpent venom works, and better not while poisoned.
+1. **Protect saved games first**: [UR-001](#ur-001), [UR-003](#ur-003), [UR-002](#ur-002), [UR-017](#ur-017), and [UR-163](#ur-163), [UR-168](#ur-168), [UR-169](#ur-169), [UR-170](#ur-170). All are small changes. For players of the original: do not save while silver serpent venom works, and better not while poisoned.
 2. **Then the one-line repairs with a large effect**: side of a hit ([UR-004](#ur-004)), the Mage Shield and the multipliers after loading ([UR-005](#ur-005), [UR-006](#ur-006)), evening hours ([UR-014](#ur-014)), drowning ([UR-008](#ur-008)), the second Invulnerability potion ([UR-012](#ur-012)).
 3. **Decide about balance on purpose.** Shields that do not block, the ice hound and drowning are part of how hard the game feels. A port should keep the original behaviour as an option.
 4. **Repair by cause**, with the list of [section 6](#6-systematic-causes): one helper for "angle plus random turn", one for "timer has ended", one for "damage from a property", and a debug check when the object of a deleted reference is used.

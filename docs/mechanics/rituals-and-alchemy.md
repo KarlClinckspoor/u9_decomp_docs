@@ -2,15 +2,16 @@
 
 How the slower kind of magic works in Ultima IX: Ascension: binding a spell into the book, the nine rituals, alchemy,
 the shrines and the moongates. Read out of the program; every statement names its function as `Class::Name` and its
-address in hexadecimal. The names are ours. **Nothing here was tried in the running game.** There is no code in this
+address in hexadecimal. The names are ours. Most of this was not tried in the running game. There is no code in this
 document. [spells.md](spells.md) describes the spells themselves and [items-and-use.md](items-and-use.md) the items and
 their properties.
 
 Tags: **[H]** read directly at the address given; **[M]** read, but the meaning is inferred; **[L]** a guess. Distances are
 world units; the body of a person is about 35 units in radius and 128 high. Times are real time.
 
-Words used here: a **type** is the number of a kind of object, written in hexadecimal (0x890 is a Black Pearl). A **story
-flag** is one of 1024 yes/no values of the saved game. A **link** is a number that ties objects of the map together.
+Words used here: a **type** is the number of a kind of object, written in hexadecimal (0x890 is a Black Pearl). A
+**story flag** is one of 1024 small numbers (0 to 255, mostly used as yes or no) kept in the saved game. A **link** is a
+number that ties objects of the map together.
 
 Contents
 1. [Reagents](#1-reagents)
@@ -42,9 +43,10 @@ There are eight. Ordinary spells do not use them; you need them to bind a spell 
 
 ### Create Reagents
 
-The spell Create Reagents makes **one** reagent. The ground under the caster decides which. The program has a table of 58
-ground textures; each belongs to a group, and one reagent of the group is drawn with equal chances
-(`SpellCreateReagents::ChooseReagent` (6508D0)). **[H]**
+The spell Create Reagents makes **one** reagent. The ground under the caster decides which. The program has a table of
+58 ground textures; each belongs to a group, and one reagent of the group is drawn with equal chances
+(`SpellCreateReagents::ChooseReagent` (6508D0)). The number of the texture is not tested against the size of the table:
+a texture beyond it reads what follows (UR-045 in the [code review](../CODE_REVIEW.md#53-medium)). **[H]**
 
 | Ground textures in the table | One of |
 |---|---|
@@ -74,8 +76,8 @@ The Avatar knows the four linear spells and the Bind ritual from the start. Ever
 
 * A binding circle (type 0x14C6) sets up its own five candles (0xB60), 62 units from the middle, the first time it appears
   (`Usecode_RitualCircleAppear` (65CD20)).
-* Fire on the circle (`Usecode_DamageRitualCircle` (65CB30)) or lighting one of the candles (`Light_TurnOn` (6254E0)) starts the
-  ritual. With fewer than five burning candles it ends without a word.
+* Fire on the circle (`Usecode_DamageRitualCircle` (65CB30)) or lighting one of the candles (`Light_TurnOn` (6254E0))
+  starts the ritual. With fewer than five burning candles it ends without a message.
 * The spell's circle of magic must not be higher than the **number of cleansed shrines**
   (`Virtue_CountRestored` (4F4240)). Which shrines does not matter. So first-circle spells need one shrine.
 * If a reagent is missing, all candles go out.
@@ -144,8 +146,8 @@ happens is done by objects and conversations.
 | 41 | Spirit Speak | Myrea | Dupre's ghost **[M]**, below |
 | 42 | Reunite Body and Spirit | Shamino's voice | Shamino's return, below |
 | 43 | Summon Pyros | Malchir | below |
-| 44 | Barrier of Life | Hawkwind | below |
-| 45 | Armageddon | Hawkwind | below |
+| 44 | Barrier of Life | nobody (Hawkwind has the lines, but nothing starts them) | below |
+| 45 | Armageddon | nobody (the same) | below |
 
 The teachers call `NpcRecord::LearnSpell` (4F3740) in their conversations. **[H]**
 
@@ -158,17 +160,17 @@ order, read the Book of Truth (`Usecode_UseBookOfTruth` (65A490)), ring the Bell
 for a mantra: that of Spirituality, "om". It sets story flag 256 (`SHAMINO_RESURRECTED`); any other word makes you start
 again with the three things (`ResurrectShaminoRitual::Run` (65ED00)). **[H]**
 
-**Summon Pyros.** Light a red candle (0x1566) within 128 units of a pentagram (0xE58). Around it must lie sulphurous ash, silk,
-a demon skull (0x1565) and a piece of blackrock. The Avatar is taken to map 0x36, the place of Pyros
-(`Usecode_DamageRedCandle` (65B2D0), `SummonPyrosRitual::Run` (65F410)). The code means to use up the ingredients, but as a rule it
-does not. **[H]**
+**Summon Pyros.** Light a red candle (0x1566) within 128 units of a pentagram (0xE58). Around it must lie sulphurous
+ash, silk, a demon skull (0x1565) and a piece of blackrock. The Avatar is taken to map 0x36, the place of Pyros
+(`Usecode_DamageRedCandle` (65B2D0), `SummonPyrosRitual::Run` (65F410)). The code is meant to use up the ingredients,
+but normally it does not. **[H]**
 
 **Barrier of Life.** After story flag 280 (`POST_TERFIN`) each of the eight sigils can be dropped on a free pillar (0x1523)
 (`Sigil_PlaceOnPillar` (65ADC0)). The pillar lights up. With eight lit pillars within 3000 units, story flag 302
 (`LIFE_BARRIER_PREPARED`) is set (`LifeBarrierRitual::Run` (65F0D0)). Any sigil fits any pillar. **[H]**
 
-**Armageddon.** It only plays a movie: number 7 if flag 302 is set, else number 6 (`SpellArmageddon::Run` (645FE0)). So the end
-of the story hangs on the Barrier of Life. **[H]**
+**Armageddon.** It only plays a movie: number 7 if flag 302 is set, else number 6 (`SpellArmageddon::Run` (645FE0)). So
+the ending depends on the Barrier of Life. **[H]**
 
 ---
 
@@ -196,15 +198,16 @@ A potion is a one-time item. Drinking it leaves an empty flask (0x31E), serpent 
   of the health you have then, as magic damage (`SerpVenomEffect::~SerpVenomEffect` (6386F0)). Story flag 483 is set
   meanwhile, so people in the world can react to it **[M]**. **[H]** for the rest.
 * **White** is of little use: see Infernal Armor in [spells.md](spells.md#circle-2).
-* **Two purple potions** in a row can be worse than one. The first is made longer, but the second, no longer needed, ends and
-  takes the protection away with it (`InvulnerabilityProcess::InvulnerabilityProcess` (63AD90)). The first gives it back in its next
-  step, but only if no other state flag is set on you, for example poisoned, invisible or charmed
-  (`InvulnerabilityProcess::Run` (63AF60)). So it matters only then. **[M]**
+* **Two purple potions** in a row can be worse than one. The first is made longer, but the second, no longer needed,
+  ends and takes the protection away with it (`InvulnerabilityProcess::InvulnerabilityProcess` (63AD90)). The first
+  gives it back in its next step only if **no** state flag at all is set on you (`InvulnerabilityProcess::Run`
+  (63AF60)), and that is seldom so: a drawn weapon already sets one. So a second potion normally ends the protection at
+  once ([UR-012](../CODE_REVIEW.md#ur-012), tried in the clang build). **[H]**
 
-**Poison** is a stock of points. Every 8 s one point is used up and does 1 damage, so poison of strength 10 costs 10 health in 80 s,
-unless it is cured. New poison is added to the old, but never above the present health. Armor does not help. The time
-stands still while a window stops the game (`NpcManager::ApplyPoison` (4F9850), `NpcManager::UpdatePoison` (4F9920),
-`NpcManager::CurePoison` (4F9900)). **[H]**
+**Poison** is a stock of points. Every 8 s one point is used up and does 1 damage, so poison of strength 10 costs 10
+health in 80 s, unless it is cured. New poison is added to the old, but never above the current health. Armor does not
+help. The timer stops while a window pauses the game (`NpcManager::ApplyPoison` (4F9850), `NpcManager::UpdatePoison`
+(4F9920), `NpcManager::CurePoison` (4F9900)). **[H]**
 
 ---
 
@@ -268,9 +271,10 @@ to (`MoongateInputProcessor::Run` (65BB90)). **[H]**
 * Only the Avatar can go through (`Usecode_TouchMoongate` (6336A0)). You arrive turned by 180 degrees.
 * If the gate leads to the place where it stands (within 256 units), it just closes.
 * Seven gates lead to map 9, Britannia **[M]**; that of Spirituality leads to map 0x16.
-* A gate without a goal runs the script of a marker (type 0x46E) within 384 units: for the makers of the maps.
-* Property 0x3D of the gate object holds the goal (1-8), property 0x41 its effect; story flag 349 (`MOONGATE_DESTINATION`)
-  says that the Avatar came through a gate.
+* A gate without a goal runs the script of a marker (type 0x46E) within 384 units; this is a hook for map makers.
+* Property 0x3D of the gate object holds the goal (1-8), property 0x41 its effect; story flag 349
+  (`MOONGATE_DESTINATION`) gets a number from 1 to 6 that belongs to the goal; some gates share a number. It is set to 0
+  when a gate closes because it leads to its own place.
 
 ---
 
@@ -293,10 +297,12 @@ There is no limit: a good fountain can be used again and again. All but the plai
 
 ## 9. Oddities
 
-* The drinking animation of `DrinkPotionProcess` is never played.
+* `DrinkPotionProcess` has four drinking animations of its own that are never played; the one you see comes from the
+  general use of things in the world (`PlayerControl::StartUseAnimation` (525A40)).
 * Binding compares the typed text only with the words of power of the scroll that lies there. A typed word cannot bind another spell.
 * Of the ritual entries in the spell table, those of 40-44 are mixed up; see the notes in [spells.md](spells.md#the-table).
-* The mana value for a potion or a meditation is the **base** maximum. A temporary change of the maximum is not used up by it **[M]**.
+* A potion or a meditation fills mana only to the **base** maximum. A temporary bonus, such as that of the Kiran Shield,
+  stays empty **[M]**.
 
 **Open:** which ground texture is which in the table of Create Reagents; whether the ritual entries in the book do anything when you
 click them; the exact place names of the moongates; the flags that the shrine conversations need before the cleansing.

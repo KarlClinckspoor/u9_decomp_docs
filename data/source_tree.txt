@@ -1890,6 +1890,7 @@ include/
   addr.h
   u9.h
   u9assert.h
+  u9port.h
   ver.h
   activity/
     ActivityBase_401230.h

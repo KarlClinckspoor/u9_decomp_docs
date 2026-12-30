@@ -14,6 +14,7 @@ u9exe/
 ├── tools/      build, comparison, emulator checks (published in this repository)
 ├── tests/      recorded inputs for the behavior check
 ├── versions/   makes the other versions of the program from 1.19f
+├── port/       the clang build and the Linux port (not published)
 ├── docs/       notes
 ├── reference/  reports and the first decompiler export
 ├── Makefile    make build, make check
@@ -56,7 +57,7 @@ u9exe/
 | `world/` | maps, objects, ground, rooms, triggers | 123 | 651 | 207 |
 | **all** | | **1,857** | **9,929** | **2,621** |
 
-The functions are counted by their description lines; about 200 functions without one are missing here. There are also 1,611 class headers in `include/`, 1,461 placeholder files in `stubs/`, and 1 assembly files.
+The functions are counted by their description lines; about 200 functions without one are missing here. There are also 1,622 class headers in `include/`, 1,451 placeholder files in `stubs/`, and 1 assembly files.
 
 Why so many files, and several headers for one class? The old compiler lets the number and order of declarations influence its choice of registers. Files were matched one by one, each with the declarations that give the right bytes. Files of a class were joined afterwards wherever that changed no byte.
 

@@ -1,10 +1,11 @@
 # Ultima IX: creature and NPC AI
 
 How creatures and people decide what to do in Ultima IX: Ascension: whom they notice, whom they attack, when they
-strike, cast, block or run. It is read from the decompiled `u9.exe` and from the shipped data. Nothing here was tried in
-the running game. See [README.md](README.md) for the conventions. What a creature leaves behind and how it gets into the
-world is in [loot-and-spawning.md](loot-and-spawning.md); how it finds its way in [npc-movement.md](npc-movement.md);
-the spells in [spells.md](spells.md); the damage formulas in [`EXE-RESEARCH.md`](../EXE-RESEARCH.md).
+strike, cast, block or run. It is read from the decompiled `u9.exe` and from the shipped data. Most of it was not tried
+in the running game. See [README.md](README.md) for the conventions. What a creature leaves behind and how it gets into
+the world is in [loot-and-spawning.md](loot-and-spawning.md); how it finds its way in
+[npc-movement.md](npc-movement.md); the spells in [spells.md](spells.md); the damage formulas in
+[`EXE-RESEARCH.md`](../EXE-RESEARCH.md).
 
 Functions are named `Class::Function` (address). Tags: **[H]** read directly at the address given; **[M]** read, but the
 meaning is inferred; **[L]** a guess.
@@ -64,7 +65,8 @@ Contents
   and calls the brain, which is `Update` (slot 0x150) of the class. The brain runs only when
   * the creature is alive (or its class says that it still has something to do after death: `UpdatesWhenDead`, slot 0x120),
   * it is in a fight or `NoticeEnemies` has just found somebody,
-  * it is near enough to the camera (`AI_Base::UpdateInRange` (43E8D0); in a film scene always),
+  * it is near enough to the Avatar; the limit is the view distance of the camera (`AI_Base::UpdateInRange` (43E8D0); in
+    a film scene always),
   * it is not frozen, and bit 0x80 at record +0xC4 is clear. **[H]**
 * That last bit comes from **property 0x43 "Combat AI"** of the placed object. The values 1 and 0xFFFF set it in
   `NpcObjectTable::InitNpc` (4F29D0). Such an NPC takes no part in fights: its brain does not run and nobody can choose it
@@ -207,12 +209,12 @@ function there. The address is the version of the class in the heading. **[H]**
 | 114, 11C, 120 | `UpdateInRange` 43E8D0, `CanAct` 43CC50, `UpdatesWhenDead` 416B10 | may the brain run? `CanAct` is false when dead, held or stunned |
 | 124 | `CanAttack` 416B20 | returns 1; a class can say no |
 | 128, 12C | `SelectTarget` 43CF30, `GetBestCandidate` 43CEF0 | choice of the target |
-| 134, 138 | `ClearEnemyLists` 43CC30, `SuspendCombat` 43EFD0 | forget enemies; end the fight and notice nobody any more (no caller found) |
+| 134, 138 | `ClearEnemyLists` 43CC30, `SuspendCombat` 43EFD0 | forget enemies; end the fight and notice nobody any more (used by the Fog spell through `NpcManager::MakeAllLeaveCombat` (4F9AE0), see [spells.md](spells.md)) |
 | 13C, 140 | `BuildCandidateList` 43CD30, `WeightCandidates` 43CE60 | who is in range or has attacked it, who counts most |
 | 144, 14C | `ExpireAttachments` 43E9A0, `AddTimedAttachment` 43E870 | things that hang on the creature for a while |
 | 148, 150 | `NoticeEnemies` 43EAB0, `Update` 43CCA0 | notice test, brain |
 | 154, 15C | `IsTouchedBySphere`, `IsTouchingNpc` 43D5D0 | contact tests |
-| 160 | `AcceptsTarget` 416BA0 | a class can refuse a target |
+| 160 | `AcceptsTarget` 416BA0 | would let a class refuse a target, but no class uses it |
 | 164, 168, 16C | `StartIdleAction` 416BB0, `UpdateIdleAction` 416BC0, `IsIdleActionDone` | behaviour without a fight |
 
 ### AI_Humanoid adds or replaces
@@ -289,7 +291,7 @@ function there. The address is the version of the class in the heading. **[H]**
 * While the player has a container window open, the Avatar is not *newly* noticed. **[M]** same function, with
   `WorldGump::HasOpenContainer` (498630)
 * Properties 0x45 (range and field of view) and 0x10 (health) of a placed object replace the values of the record.
-  **[H]** `NpcObjectTable::InitNpc` (4F29D0)
+  Health cannot be set above the maximum in the record. **[H]** `NpcObjectTable::InitNpc` (4F29D0)
 
 ### Friend or enemy
 
@@ -307,8 +309,8 @@ function there. The address is the version of the class in the heading. **[H]**
    gargoyle, 81 Minoc, 74 wrong guard). All others are enemies.
 
 So monsters without link numbers leave each other in peace, because of rule 6. **To make two of them fight**, give the
-placed objects different link numbers that no script uses. **[M]** This was not tried. The other way is a patch of the
-program: at 43E4AB (file offset 0x3D8AB) the bytes `75 05` to `EB 05`. Then all creatures of different types are enemies,
+placed objects different link numbers that no script uses. **[M]** This was not tried. Or patch the program: at 43E4AB
+(file offset 0x3D8AB) change the bytes `75 05` to `EB 05`. Then all creatures of different types are enemies,
 townspeople included. **[M]**
 
 **Charm** (`NpcManager::CharmNpc` (4F99E0), `NpcManager::EndCharm` (4F9A50)) changes the side until it ends. Then the
@@ -323,7 +325,7 @@ charmer is an enemy again. The Guardian (160) is immune. **[H]**
 * The score is multiplied by 0.5 for those who have attacked it, by 0.075 for those who have chosen it as their target,
   and by 0.5 for the present target. The lowest score wins. In practice a creature stays with whoever fights it.
 * A creature that is not aggressive accepts only targets from these two lists.
-* The class can refuse a target through slot 0x160.
+* Slot 0x160 would let a class refuse a target, but no class uses it.
 * No sight test here. A creature that has started keeps its target behind a wall; many classes test sight before a blow.
 * Nobody left in range and no attacker left: the fight ends. There is no general timer for giving up.
 
@@ -334,8 +336,9 @@ charmer is an enemy again. The Guardian (160) is immune. **[H]**
 * It reaches friends within **4 x R** (4000 units if R is 0).
 * Friends are those with the same link number, or, if both have none, the same creature or the same kind.
 * A victim with the citizen flag (record +0xC4 bit 0x800) also calls all guards (kinds 35, 42, 57, 62).
-* Other peaceful victims do not call. Thirteen harmless types never do (small rat, butterflies, songbirds, goat, small fish,
-  fish school, dragonfly); dog, chicken, swan and pig only half of the time.
+* Other peaceful victims do not call. (The code also has a list of thirteen harmless types that never call and one of
+  four that call half of the time. The lists compare creature numbers, but a nameless copy holds the number of its
+  record slot there, and the citizen flag is needed anyway, so they have practically no effect **[M]**.)
 
 ### Being hit
 
@@ -381,7 +384,7 @@ damage is random between the two values; property 0x76 of the placed object repl
 | 7 | 40-50 | zombie, Leggy, Torsoid | poison |
 | 9 | 20-25 | predatory fish | |
 | 10, 11 | 25-30 | Crusty, left and right claw | |
-| 12 | 20-40 | giant spider | poison |
+| 12 | 20-40 | giant spider, phase spider | poison |
 | 13 | 1-8 | kick of a staff fighter | push back |
 | 14 | 60-65 | creeper plant | |
 | 15 | 70-80 | gazer | |
@@ -393,11 +396,11 @@ damage is random between the two values; property 0x76 of the placed object repl
 | 22 | 70-80 | hellhound (fire) | |
 | 23 | 65-75 | ice hound (cold) | |
 | 24 | 5-10 | small spider | poison |
-| 25 | 60-70 | phase spider | poison |
+| 25 | 60-70 | none (set for the phase spider, then overwritten) | poison |
 | 26 | 20-25 | giant bat | |
 | 27 | 40-50 | vampire bat | poison |
 
-* Rows 3, 8 and 18 have no user that was found. **[M]**
+* Rows 3, 8, 18 and 25 have no user that was found. **[M]**
 * **Poison**: besides the damage the victim gets a stored amount, random between 0 and that damage. It loses one point every
   8 seconds until the store is empty. **[H]** `NpcManager::ApplyNaturalDamage` (4F82F0), `NpcManager::ApplyPoison` (4F9850)
 * On map 14, where a new game starts, natural attacks do not hurt the Avatar. **[H]** same function
@@ -419,16 +422,20 @@ damage is random between the two values; property 0x76 of the placed object repl
 
 ### What they share (`AI_Humanoid`)
 
-* **Weapon**: the first carried one of the right class. Without one, the class makes a standard weapon out of nothing. **[H]**
+* **Weapon**: the first carried one of the right class. Without one, the class makes a standard weapon out of nothing.
+  Commoners, mages and the Guardian never arm themselves. **[H]**
 * **Attack modes** 0, 1 and 2 are different swings with different damage. Most fighters use mode 0 in half of the
   attacks, 1 and 2 in a quarter each. **[H]**
-* **Shield**: the chance to block is the mean shield value in percent. **[H]** `AI_Humanoid::BlocksWeaponAttack` (4B8CF0)
-* **Reaction to a hit** (`AI_Humanoid::OnHit`, 4BA7C0): a normal hit makes them flinch. Once the Avatar has
-  hit them in the present fight it is only half of the time, unless the hit is critical. Special hits knock down (1 s), push back two body radii, or stun (3 s). **[H]**
+* **Shield**: while the fighter is blocking, a blow from the front is stopped with the mean shield value in percent
+  (`AI_Humanoid::BlocksWeaponAttack`, 4B8CF0). Because of a fault in the test for "front" this almost never happens, and
+  a staff fighter without a shield never stops a blow: see [combat.md](combat.md#5-blocking). **[H]**
+* **Reaction to a hit** (`AI_Humanoid::OnHit`, 4BA7C0): a normal hit makes them flinch. Once the Avatar has hit them in
+  the current fight, they flinch only half of the time, unless the hit is critical. Special hits knock down (1 s), push
+  back two body radii, or stun (3 s). **[H]**
 
 | fighter | standard weapon | pause between attacks | ranged |
 |---|---|---|---|
-| Commoner | carried | 1-4 s | no |
+| Commoner | none: bare hands | 1-4 s | no |
 | Pirate | scimitar | 1-4 s | no |
 | Guard, ghost | longsword, kite shield | none | no |
 | Wyrmguard | broadsword, shield | 1-3 s | no |
@@ -438,7 +445,7 @@ damage is random between the two values; property 0x76 of the placed object repl
 | Goblin captain | battleaxe | 1-2.5 s | no |
 | Brute | spiked club | 4-7 s | no |
 | Archer | bow | 1-5 s, longer when far | yes |
-| Mage | carried | 2-4 s between spells | spells |
+| Mage | none: bare hands | 2-4 s between spells | spells |
 
 ### Peasants (kind 34) and commoners (kind 49)
 
@@ -481,8 +488,9 @@ cases, else wait 0.25 to 3 s. Against a stunned target they use mode 1, the kick
 
 * Arrows never run out: each shot makes a new one. **[H]** `AI_Archer::StartAttack` (51CA30)
 * Pause: 1 s plus 4 s x distance / range of the bow. Near enemies are shot at more often. **[H]** same function
-* Nearer than 500 units the archer steps back 256 to 640 units. The direction gets wilder with each failed try. Object flag
-  0x4000 means "hold the position": no stepping back. **[H]** `AI_Archer::FightStep` (51C930), `AI_Archer::Retreat` (51CBC0)
+* Nearer than 500 units the archer steps back 256 to 640 units. The direction gets wilder with each failed try, and the
+  distance shorter (divided by the number of failed tries plus one). Object flag 0x4000 means "hold the position": no
+  stepping back. **[H]** `AI_Archer::FightStep` (51C930), `AI_Archer::Retreat` (51CBC0)
 * Like every fighter with weapons an archer attacks only when it sees the target; this is tested every fifth frame. Object flag 0x8000
   adds a second test of the free line right before the shot. **[H]** `AI_Humanoid::IsReadyToAttack` (4BA740), `AI_Archer::IsReadyToAttack` (51CB40)
 
@@ -496,10 +504,11 @@ cases, else wait 0.25 to 3 s. Against a stunned target they use mode 1, the kick
   `AI_Mage::ChooseTeleportPoint` (4DD800)
 * **A hit breaks the spell off** and starts the pause of 2 to 4 s again. So striking fast keeps a mage silent. **[H]**
   `AI_Mage::OnHit` (4DD3D0)
-* Mages pay with their mana. Without enough of it they fight with the weapon. **[H]** `AI_Mage::FightStep` (4DD2F0)
-* The **Guardian** is a mage whose spells against the Avatar are aimed up to 192 units beside the Avatar, unless his object has
-  flag 0x4000. **[H]** `AI_Guardian::CastSpell` (4AE3B0). Every hit of the Avatar on the Guardian comes back to
-  the Avatar as damage. **[H]** `NpcManager::ApplyNaturalDamage` (4F82F0)
+* Mages pay with their mana. Without enough of it they fight with bare hands. **[H]** `AI_Mage::FightStep` (4DD2F0)
+* The **Guardian** is a mage whose spells against the Avatar are aimed at a random point up to 192 units off in both x
+  and y, unless his object has flag 0x4000. **[H]** `AI_Guardian::CastSpell` (4AE3B0). Every hit of the Avatar on the
+  Guardian comes back to the Avatar as damage, but never takes the last hit point. **[H]**
+  `NpcManager::ApplyNaturalDamage` (4F82F0)
 
 ### Brutes (kind 41)
 
@@ -536,11 +545,13 @@ cases, else wait 0.25 to 3 s. Against a stunned target they use mode 1, the kick
 ### Wolves (25, 26), dog (30)
 
 * States: wander, notice, blocked, approach, attack, howl, go home, dead. **[H]** `AI_Wolf::ChooseState` (5BF9F0)
-* Walks to the target within 192 units, runs above. Bites within 5 units (row 6). Each try: half of them a bite, then 1.2 s
-  pause; else a step back with a growl or a short wait. **[H]** `AI_Wolf::ApproachTarget` (5BF760), `AI_Wolf::StartAttack` (5BF570)
+* Walks to the target within 192 units, runs above. Bites within 5 units (row 6). Half of its tries are a bite, followed
+  by a pause of 1.2 s; in the others it steps back with a growl or waits a moment. **[H]** `AI_Wolf::ApproachTarget`
+  (5BF760), `AI_Wolf::StartAttack` (5BF570)
 * It goes home when more than 1600 units away. **[H]** `AI_Wolf::Init` (5BEDA0)
-* **A hit widens its notice range for 20 s**, to 1.5 times the distance of the attacker. An arrow from far away does wake
-  it. **[H]** `AI_Wolf::OnHit` (5BFCA0)
+* **A hit widens its notice range for 20 s**, to 1.5 times the distance of the attacker if that is more than before, or
+  to four times the old range if no attacker is known. An arrow from far away does wake it. **[H]** `AI_Wolf::OnHit`
+  (5BFCA0)
 * A **dog** warns first. It comes near or barks. The first hit makes it angry and it bites, but only for 1 to 5 damage (row 4); a second hit sends it
   home. **[H]** `AI_Dog::OnHit` (44C7D0), `AI_Dog::StartAttack` (44C600), `AI_Dog::OnAnimEvent` (44C9F0)
 
@@ -551,20 +562,21 @@ Both move like wolves and cast from up to 768 units.
 | | hellhound | ice hound |
 |---|---|---|
 | bites within | 15 units, row 22 | 20 units, row 23 |
-| spell | 15 Fireball | 20 Freeze; half of them at the place, not at the target |
+| spell | 15 Fireball | 20 Freeze; half of them at the place, not at the target, which has no effect |
 | after a spell | 4 s pause | 5 s pause |
 | mana | filled up before each cast | the same |
 | special | object flag 0x4000: only one spell | half transparent |
 
-`AI_Hellhound::StartAttack` (4AFE40), `AI_IceHound::StartAttack` (4BC860) **[H]**. After each spell of the hellhound a coin decides
-whether it next wants to bite or to cast; after a bite it may always cast. The ice hound should wait 200 s for its next spell, but the time already
-gone is subtracted again in every frame. At 60 frames per second that ends after about 2.6 s, so only the pause of 5 s counts.
-**[M]** `AI_IceHound::Update` (4BC810)
+`AI_Hellhound::StartAttack` (4AFE40), `AI_IceHound::StartAttack` (4BC860) **[H]**. After each spell of the hellhound a
+coin decides whether it next wants to bite or to cast; after a bite it may always cast. After a cast the reach of the
+ice hound drops from 768 to 20 units, and only a bite sets it back. So it casts once, runs to the target, bites, and may
+then cast again. Its pause of 200 s is lost: the time already gone is subtracted again in every frame, so at 60 frames
+per second it ends after about 2.6 s ([UR-009](../CODE_REVIEW.md#ur-009)). **[H]** `AI_IceHound::Update` (4BC810)
 
 ### Rats (20, 21)
 
-* **Giant rat**: bites within 50 units (row 5, poison). It looks for a target only every eleventh frame. On map 41 rats
-  without object flag 0x4000 do not chase. **[H]** `AI_GiantRat::Update` (4A7820), `AI_GiantRat::StartAttack` (4A7D40)
+* **Giant rat**: bites within 50 units (row 5, poison). It decides only every eleventh frame. On map 41 rats without
+  object flag 0x4000 do not chase. **[H]** `AI_GiantRat::Update` (4A7820), `AI_GiantRat::StartAttack` (4A7D40)
 * **Small rat**: looks for food within 320 units (cheese, bread, ham, pie, cabbage, trout and others) that no enemy is
   near. After 10 s the food is scraps, after 30 s it is gone. So rats eat what the player leaves lying. It flees when
   an enemy comes near or when it is touched. **[H]** `AI_SmallRat::FindFood` (52E600), `AI_SmallRat::EatFood` (52E7B0),
@@ -575,8 +587,10 @@ gone is subtracted again in every frame. At 60 frames per second that ends after
 * **Giant spider**: inside R/2 it shoots a web, inside R/4 it comes to bite (50 units, row 12, poison). The web flies 700
   units per second and **holds the target for 4.5 s**. It does not go farther than 2/3 R from home. **[H]**
   `AI_Spider::ChooseState` (4A8D70), `AI_Spider::ShootWeb` (4A9380), `AI_Spider::UpdateTargetWeb` (4A9A20)
-* **Phase spider**: nearly invisible. Inside R/3 it jumps to the target and leaves fading images; nearer than 50 units it
-  jumps to one side. Every hit makes it jump again. Bite row 25. **[H]** `AI_PhaseSpider::Phase` (5066D0), `AI_PhaseSpider::OnHit` (506670)
+* **Phase spider**: slightly transparent (40 of 255). Inside R/3 it jumps to the target and leaves fading images; nearer
+  than 50 units it jumps to one side. Every hit makes it jump again. Its bite is row 12, like the giant spider's: the
+  constructor sets row 25, but the first update replaces it. **[H]** `AI_PhaseSpider::Phase` (5066D0),
+  `AI_PhaseSpider::OnHit` (506670)
 * **Small spider**: goes for the enemy as soon as it is in range; no web. Row 24. **[H]** `AI_SmallSpider::ChooseState` (52F0B0)
 
 ### Flyers: what bats, vulture and birds share
@@ -603,8 +617,8 @@ a resting one. **[H]**
 
 ### Crusty the crab (4)
 
-* Threatens inside R, comes near inside 0.7 R, attacks within 10 units with one or both claws. Three times in four it
-  attacks again. **[H]** `AI_Crusty::ChooseState` (442CF0), `AI_Crusty::StartAttack` (443180)
+* It threatens inside R, approaches inside 0.7 R and attacks within 10 units with one or both claws. Three times in four
+  it attacks again. **[H]** `AI_Crusty::ChooseState` (442CF0), `AI_Crusty::StartAttack` (443180)
 * A hit with special effect 7 **throws it on its back** for 3 to 6 s, and then every kind of damage counts **ten times**.
   Heavy two-handed weapons (Warhammer, Battleaxe) have this effect in attack mode 2. **[H]** `AI_Crusty::FlipOnBack` (443380),
   the weapon part **[M]**
@@ -639,12 +653,14 @@ gems. **[H]** `AI_ChestMimic::WakeUp` (4373A0), `AI_ChestMimic::StartAttack` (43
   the spell off. **[H]** `AI_Liche::FindFreeMinionSlot` (4D57C0)
 * 1 to 5 s between spells; the mana is filled up before each. Half of the bolts go to the place where the target stands, so
   moving helps. **[H]** `AI_Liche::OnSpellFinished` (4D50A0)
-* It moves away when the enemy is nearer than R/4, to 50 to 75 % of R. It walks there; it does not teleport. **[H]**
-  `AI_Liche::StartRepositioning` (4D5280)
+* Visible, it moves away when the enemy is nearer than R/4; unseen, it changes place from time to time at any distance.
+  It goes to 50 to 75 % of R. It walks there; it does not teleport. **[H]** `AI_Liche::StartRepositioning` (4D5280)
 
 ### Demons (5)
 
-* Invisible at first. It fades in when an enemy is in range, attacks from 2/3 R. **[H]** `AI_Demon::UpdateFadeIn` (448BF0)
+* While it is not fighting it fades out within about a second and is then invisible and cannot be hurt. When it sees an
+  enemy within 2/3 R it appears with a flash, waits 3 s and attacks. **[H]** `AI_Demon::UpdateFadeIn` (448BF0; the name
+  is wrong)
 * It calls a **hellhound**, one time in 21 a **goat**. While the helper lives, and for at least 8 s, the demon **cannot be hurt**.
   The Demon Triumvirate (107) never has this protection. **[H]** `AI_Demon::SummonMinion` (448E50), `AI_Demon::UpdateMinions` (448D20)
 * The next call comes after 30 s at the earliest. With a helper it taunts or steps aside, without one it fights: within 50 units,
@@ -687,8 +703,9 @@ A staff fighter like the ninja. One time in five it starts a series: this blow a
 
 ### Winged gargoyle (10)
 
-* Comes to 500 units and throws balls that look like fire but do no fire damage, 20 degrees around its front. With object flag 0x4000 it wants to be within 100 units
-  and lands again when there is no enemy. **[H]** `AI_WingedGargoyle::ChooseState` (4A37B0), `AI_WingedGargoyle::OnEffectEvent` (4A41D0)
+* Comes to 500 units and throws balls that look like fire but do no fire damage, when the target is within 20 degrees of
+  straight ahead. With object flag 0x4000 it wants to be within 100 units and lands again when there is no enemy.
+  **[H]** `AI_WingedGargoyle::ChooseState` (4A37B0), `AI_WingedGargoyle::OnEffectEvent` (4A41D0)
 * On the ground with a target it takes off at once. It has a blow for the ground, but that does no damage and is hardly ever
   seen. **[M]** `AI_WingedGargoyle::Update` (4A3180)
 
@@ -718,7 +735,7 @@ Four actions (`AI_Zhah::ChooseState`, 4A19F0) **[H]**:
 
 | chance | action |
 |---|---|
-| 1/2 | spell 47, a big stone; 3 s pause; free of mana (`AI_Zhah::CastSpell`, 4A2280) |
+| 1/2 | spell 47, a big stone; 3 s pause; costs no mana (`AI_Zhah::CastSpell`, 4A2280) |
 | 1/4 | throws an egg: 10 to 15 damage, flies 650 units per second, leaves slime (`AI_Zhah::BreakEgg`, 4A2AC0) |
 | 1/8 | strikes the ground: the picture shakes and **the target falls, at any distance**, without damage (`AI_Zhah::OnAnimEvent`, 4A1F70) |
 | 1/8 | threatens |
@@ -738,8 +755,9 @@ more often the farther away they are.
 | Predatory fish (32) | attacks within 640 units: some seconds straight at the prey, some at random; bites what it bumps into (row 9). `AI_PredatoryFish::ChooseState` (516AF0), `AI_Fish::StartAttack` (540970) |
 | Sea monster (45) | comes to the surface, spits from the head (20 to 35 damage, at most every 6 s), dives and comes up elsewhere. `AI_SeaMonster::StartAttack` (522E00), `AI_SeaMonster::OnEffectEvent` (522D50) |
 
-The sea monster's "near" test compares squares: the squared distance with 0.8 x R squared. "Near" is therefore inside 0.89 R. A second test in the same function compares the squared distance with the plain R, so it is true only within about 35 units. `AI_SeaMonster::Update` (5226E0) **[H]**
-`AI_SeaMonster::Update` (5226E0)
+The sea monster's "near" test compares squares: the squared distance with 0.8 x R². "Near" is therefore inside 0.89 R. A
+second test in the same function compares the squared distance with the plain R, so it is true only within √R, 50 units
+for the R of 2500 in the shipped file. `AI_SeaMonster::Update` (5226E0) **[H]**
 
 ### Ships
 
@@ -781,8 +799,10 @@ None of these fight.
 | what it does in peace | property 0x44 and the schedules | the choice yes, the activities no |
 | states, pauses, distances in the sections above | code | no |
 
-**Object flag 0x4000** means something different for each class: under the ground (skeleton), hold the position (archer, mage, dragon,
-Slasher Demon), one spell only (hellhound), can be shut down (wyrmguard), chases on map 41 (giant rat), aims straight
-(Guardian), near fighter that lands (winged gargoyle). **[H]**
+**Object flag 0x4000** means something different for each class: under the ground (skeleton), hold the position (archer,
+mage, dragon, Slasher Demon), one spell only (hellhound), can be shut down (wyrmguard), chases on map 41 (giant rat),
+aims straight (Guardian), near fighter that lands (winged gargoyle), has already spread (creeper plant), has been opened
+(chest mimic). **[H]**
 
-**Open:** who uses kind 50, natural rows 3, 8 and 18, and the use of attack-mode damage by creatures with special weapons.
+**Open:** who uses kind 50, natural rows 3, 8, 18 and 25, and the use of attack-mode damage by creatures with special
+weapons.

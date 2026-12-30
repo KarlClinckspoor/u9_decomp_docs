@@ -3,10 +3,11 @@
 What a body can do (step, climb, jump, swim), how fast it is, and how it finds its way. What makes an NPC set off is in
 [npc-schedules.md](npc-schedules.md); water, breath and falling are in [world.md](world.md).
 
-**How this was found.** All of it comes from reading the decompiled code of `u9.exe`, and the layout of `highway.dat` was checked
-against the whole shipped file. Nothing was tried in the running game. Tags: **[H]** read directly at the address given, **[M]** read, but
-the meaning is inferred, **[L]** a guess. A statement without a tag that names its function is [H]. Addresses are hexadecimal. Distances
-are world units: 128 units are one terrain tile, 64 are meant as one metre.
+**How this was found.** All of it comes from reading the decompiled code of `u9.exe`, and the layout of `highway.dat`
+was checked against the whole shipped file. It was not tried in the running game. Tags: **[H]** read directly at the
+address given, **[M]** read, but the meaning is inferred, **[L]** a guess. A statement without a tag that names its
+function is [H]. Addresses are hexadecimal. Distances are world units: 128 units are one terrain tile, 64 are meant as
+one metre.
 
 Ultima IX has no navigation mesh and no walk grid made in advance. A creature searches its way on the spot, against the real geometry
 of the level. Long trips follow a road network of placed markers.
@@ -19,11 +20,11 @@ of creature changes some: `UAMovementCon::UAMovementCon` (5796E0). All limits gr
 | | Base | Avatar | People | Other changes |
 |---|---|---|---|---|
 | step up | 50 | 50 | 50 | goblin 42, wolf 20, giant rat 20, spider 150 |
-| step down without falling | 100 | 150 | 50 | peasants 32, spider 250, flyers 0 |
+| step down without falling | 100 | 150 | 50 | goblin, brute and skeleton 150, peasants 32, spider 250, flyers 0 |
 | steepest ground | 40° | 40° | 40° | giant rat and Crusty 30° |
 | climb | up to 210, out of water 160 | same | same | small rat 5 |
 | jump far / high | 250 / 100 | 450 / 200 | 250 / 100 | |
-| turning per second | 180° | 180° | 180° | giant rat 1000°, songbird 720°, small rat 360°, dragon and ship 90°, swan 45° |
+| turning per second | 180° | 180° | 180° | giant rat 1000°, songbird 720°, small rat 360°, dragon, ship and spider 90°, swan 45° |
 
 Sources: Avatar `AvatarMovementCon::AvatarMovementCon` (418770); people `NPCMovementController::NPCMovementController` (4F4CA0) and `HumanoidMoveCon::HumanoidMoveCon` (4BB7C0); goblin `GoblinMovementController::GoblinMovementController` (4AC700); wolf `WolfMovementController::WolfMovementController` (5C0450); giant rat `GiantRatMovementController::GiantRatMovementController` (4A8260); spider `SpiderMovementController::SpiderMovementController` (53E960); small rat `SmallRatMovementController::SmallRatMovementController` (52EC10); Crusty `CrustyMovementController::CrustyMovementController` (4436E0);
 dragon `DragonMovementController::DragonMovementController` (4524E0); swan `SwanMovementController::SwanMovementController` (53FC50); ship `ShipMovementController::ShipMovementController` (523B80). "Avatar" is what the player controls. The Legs of Sentri raise the jump to 675 far and 250
@@ -46,9 +47,10 @@ switch for hovering, on maps 40 and 58 only: `AvatarMovementCon::ExecuteJump` (4
 **Turning first.** If the goal of a turn-and-go order is more than 90 degrees off, the body turns until it is 81 degrees off, and
 only then starts to walk: `UAMovementCon::TurnIfBehind` (57C530).
 
-**Stuck bodies.** A body put near a point is tried at the point, then in five square rings around it, and at last by force: `UAMovementCon::TeleportNear` (57D330). An
-NPC that is stuck goes back to the place in its record if that is nearer than 1000 units, otherwise to a free place
-nearby. For the Avatar it is always a free place nearby: `UAMovementCon::FixUpPosition` (5809C0).
+**Stuck bodies.** A body put near a point is tried at the point, then in five square rings around it, and at last by
+force: `UAMovementCon::TeleportNear` (57D330). An NPC that is stuck goes back to its home point (properties 0x46 and
+0x47, else the place in its record) if that is nearer than 1000 units, otherwise to a free place nearby. For the Avatar
+it is always a free place nearby: `UAMovementCon::FixUpPosition` (5809C0).
 
 The ground under a standing body is checked only every 500 ms, under a swimming one every 200 ms (the Avatar: every frame): `UAMovementCon::SetTravelType` (57D740).
 
@@ -97,8 +99,8 @@ its position. For example, point 53501 is at (42449, 32328), exactly where Brita
 
 - The cost is the length of the path divided by 16. For example, highway 53508 → 53501 has 8 points, is 1,318 units
   long and costs 82.
-- 311 of the 815 points lie on a highway. The others are kept in the file all the same.
-- A schedule that asks for two points without a highway between them only gets an error message.
+- 311 of the 815 points lie on a highway. The others can still be the target of a schedule's jump (kind 3), which looks its marker up in this list: `HighwayManager::PlaceNpcAtNode` (4B6870).
+- A schedule that asks for two points without a highway between them only gets an error message, and the NPC then stands still as if it were travelling (see [npc-schedules.md](npc-schedules.md#4-travel-between-places)).
 
 ## 4. One move: a small search on the spot
 
@@ -108,15 +110,14 @@ story scene moves the figure, and never has more than one at a time.
 What happens, step by step (`NewPathfinder::Run` (5030E0)):
 1. A small grid is laid along the straight line to the goal. **The body starts at once, straight ahead.** It does not wait for the
    search.
-2. While it walks, one cell per frame is examined in the background.
+2. While it walks, one cell per frame is examined in the background. If this search ends before the body is blocked, the body changes to the path found straight away.
 3. If it meets an obstacle (`NewPathfinder::OnMoveObstructed` (501A40)), the search is finished with a larger budget per frame, and the body
    follows the path found, from the point nearest to it.
 4. If it is blocked again before the second point of the path, it gives up. What then happens is up to the caller: a side step, another try, or
    standing still.
 5. If no way leads to the goal, only some callers ask for the nearest place that can be reached; the others give up.
 
-A body that **follows** another one gets no grid. It walks straight toward it and relies on the sideways gliding of section 1. That is why
-followers get caught behind corners. **[M]**
+A body that **follows** another one starts without a grid. It walks straight toward it and relies on the sideways gliding of section 1. Only when it is blocked does it lay a grid, to the place where the target stood when the walk began, and search it one cell per frame. That may be why followers get caught behind corners. **[L]**
 
 **The grid** (`PathGrid::PathGrid` (503F70)):
 - a cell is the radius of the body × √2, at most 64 units;

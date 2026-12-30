@@ -1,8 +1,8 @@
 # The Avatar's progression
 
-How the Avatar grows in Ultima IX: Ascension: attributes, skills, hit points, mana, armour, and what works against you. Read out of `u9.exe`.
+How the Avatar grows in Ultima IX: Ascension: attributes, skills, hit points, mana, armour, and the dangers of water and falls. Read out of `u9.exe`.
 
-**Nothing here was tried in the running game.** Tags: **[H]** read directly in the code or data at the address given; **[M]** read, but the meaning is inferred; **[L]** a guess. "Record" is the 316 bytes the game keeps for each character; the Avatar's is number 0. How the numbers are used in a fight is in [combat.md](combat.md).
+**Most of this was not tried in the running game**; where something was, the text says so. Tags: **[H]** read directly in the code or data at the address given; **[M]** read, but the meaning is inferred; **[L]** a guess. "Record" is the 316 bytes the game keeps for each character; the Avatar's is number 0. How the numbers are used in a fight is in [combat.md](combat.md).
 
 ## Contents
 
@@ -24,13 +24,13 @@ How the Avatar grows in Ultima IX: Ascension: attributes, skills, hit points, ma
 * The Avatar grows at the **shrines** (attributes, hit points, mana), with **trainers** (weapon skills) and with **equipment**.
 * Three attributes and five weapon skills each run from 0 to 3.
 * The fortune teller's questions at the start decide the first points.
-* There is no karma number. Good and bad deeds change the **largest mana** by 1.
+* There is no karma number. Good and bad deeds change the **maximum mana** by 1.
 
 ## 2. Attributes, hit points and mana
 
 | Attribute | Record | What it does |
 |---|---|---|
-| Strength | +0x28 | +2, +4, +8 melee damage at 1, 2, 3; fist damage; range of bows; 30 hit points a point |
+| Strength | +0x28 | +2, +4, +8 melee damage at 1, 2, 3; fist damage; range of bows; 30 hit points per point |
 | Dexterity | +0x2C | needed for training: level n of a skill needs dexterity n |
 | Intelligence | +0x30 | 10 mana a point; +2, +4, +8 spell damage; some protection (section 4) |
 
@@ -40,7 +40,7 @@ How the Avatar grows in Ultima IX: Ascension: attributes, skills, hit points, ma
 
 The Avatar's record begins with 30 hit points, 10 mana and all attributes 0, on map 14. The gypsy's questions store the favoured virtue as a number in flag 480 (`GypsyConversationProcess::Run`, 6881F0). On the way to Britannia the points are given out (`Trigger_SpecialFunction` (548900), function 20). [H]
 
-| Number | Virtue | Path | Attributes | Hit points | Largest mana |
+| Number | Virtue | Path | Attributes | Hit points | Maximum mana |
 |---|---|---|---|---|---|
 | 0 | Honesty | mage | intelligence 2 | 30 | 35 |
 | 1 | Compassion | bard | dexterity 2 | 30 | 15 |
@@ -55,12 +55,12 @@ The two number columns are worked out from the steps in the code.
 
 ### The shrines
 
-Each of the eight shrines gives +10 largest hit points, +10 largest mana, and one point in an attribute of your choice that is still below 3. If all three are at 3, it gives 10 more mana instead. (For example `ShrineCompassionConversationProcess::Run` (6E74D0); the other seven do the same.) [H]
+Each of the eight shrines gives +10 maximum hit points, +10 maximum mana, and one point in an attribute of your choice that is still below 3. If all three are at 3, it gives 10 more mana instead. (For example `ShrineCompassionConversationProcess::Run` (6E74D0); the other seven do the same.) [H]
 
 What follows from this, by arithmetic:
 
 * Three attributes at 3 need 9 points. A start with two points reaches that with one shrine to spare, Spirituality with two. **Humility ends one point short**: 0 + 8.
-* The largest hit points are 30 + 90 + 80 = **200**. The full length of the health bar is also 200 (`HealthBar::Draw`, 5D0DD0).
+* The maximum hit points are 30 + 90 + 80 = **200**. The full length of the health bar is also 200 (`HealthBar::Draw`, 5D0DD0).
 
 ## 3. Weapon skills and trainers
 
@@ -88,7 +88,7 @@ Every trainer asks for dexterity equal to the new level. [H]
 
 Phineus must be beaten in a fist fight. Your belongings are locked away for the fight and come back afterwards. If you lose, the gold is gone. [H]
 
-A start on the path of the mage has dexterity 0. That Avatar cannot learn any skill before a shrine has raised it.
+The mage, fighter, paladin and shepherd start with dexterity 0. They cannot learn any skill before a shrine has raised it.
 
 ## 4. Intelligence as protection, and why it gets lost
 
@@ -97,7 +97,7 @@ Intelligence should lower damage of some types: to 95, 90 and 80 percent at 1, 2
 In practice this rarely works, for these reasons: [H]
 
 1. The values are worked out only at the moment intelligence is **raised** (`NpcRecord::IncreaseIntelligence`, 4F4120). Two more places were meant to do it when the Mage Shield is put on or taken off, but their condition can never be true.
-2. The values are **not saved**. When a game is loaded, the Avatar's behaviour object is built again with plain values of 1.0 (`AI_Base::AI_Base` (43BFF0), `NpcObjectTable::InitNpc` (4F29D0)), and nothing works them out anew.
+2. The values are **not saved**. When a game is loaded, the Avatar's behaviour object is built again with plain values of 1.0 (`AI_Base::AI_Base` (43BFF0), `NpcObjectTable::InitNpc` (4F29D0)), and nothing recalculates them.
 
 So the protection lasts from a shrine until the next loading. The Mage Shield counts only if it is worn at the moment a shrine raises intelligence. As a shield for blocking it works normally.
 
@@ -107,7 +107,7 @@ Mana doubles as the measure of virtue. [H]
 
 * **Conversations**: 22 characters can change it by +1 or −1, for example for freeing a prisoner, giving to a beggar, or being cruel (`ConversationProcess::ChangeMaxMana`, 61B070).
 * **Map scripts** can change it too, by up to 5 points ([list](quests-and-characters.md)).
-* **Attacking innocents**: every hit on one of 164 peaceful characters costs 1 mana and 1 of the largest mana (`AI_Avatar::OnHitLanded` (417020), `NpcRecord::DecreaseMaxMana` (4F4030)). Guards may come as well: see [combat.md](combat.md#14-calling-for-help).
+* **Attacking innocents**: every hit on one of 164 peaceful characters costs 1 mana and 1 of the maximum mana (`AI_Avatar::OnHitLanded` (417020), `NpcRecord::DecreaseMaxMana` (4F4030)). Guards may come as well: see [combat.md](combat.md#14-calling-for-help).
 * **Who judges it**: the fortune teller Irina gives one of three answers: below 20, up to 40, above 40 (`IrinaConversationProcess::Run`, 6CF9F0). She reads the **present** mana, not the largest. So an Avatar who has just cast spells is judged as worse, and a shrine or a mage's start counts as goodness.
 * Prices in shops do not depend on it.
 
@@ -127,7 +127,7 @@ Six places: helmet, gauntlets, leggings, arms, chest, boots. Each piece has a la
 | Blackrock | 6 | 9 | 8 | 14 | 10 | 25 | 9 | 75 |
 | Magic pieces | 7 | 2 | 3 | 3 | 2 | 5 | 2 | 17 |
 
-Blackrock is the best armour by numbers and has no other effect. A shield adds a tenth of its roll, blocking or not.
+Levels 8, 9 and 10 (sums 17, 6 and 7) are left out: they are probably sets of clothes [M]. Blackrock is the best armour by numbers and has no other effect. A shield adds a tenth of its roll, blocking or not.
 
 **The magic pieces** (level 7) protect little but each does something (`Avatar_EquipArmor`, 413A50): [H]
 
@@ -137,10 +137,10 @@ Blackrock is the best armour by numbers and has no other effect. A shield adds a
 | Gauntlets of Fury | +5 melee damage |
 | Legs of Sentri | higher and longer jumps |
 | Arms of the Magi | mana costs a quarter, at least 1 (`SpellManager::SpendMana`, 5F0ED0) |
-| Chest of the Troll | 1 hit point every 10 seconds (`BreastplateOfRegeneration::Run`, 414220) |
+| Chest of the Troll | 1 hit point every 10 seconds, but because of a fault only at times: each time a piece of armour is put on or off, or a map is loaded, while the chest is worn, the healing changes between on and off (`BreastplateOfRegeneration::Run`, 414220) |
 | Swamp Boots | poisonous water does no harm |
 
-The Boots of Levitation (level 11) let the Avatar float, but only on maps 40 and 58. The Kiran Shield gives +5 largest mana while worn (`NpcRecord::ApplyEquipEffect` (4F42F0), `NpcRecord::RemoveEquipEffect` (4F4910)). [H]
+The Boots of Levitation (level 11) let the Avatar float, but only on maps 40 and 58. The Kiran Shield gives +5 maximum mana while worn (`NpcRecord::ApplyEquipEffect` (4F42F0), `NpcRecord::RemoveEquipEffect` (4F4910)). [H]
 
 Heavy armour makes the Avatar sink in water (`AvatarMovementCon::Run`, 418B80). Scripts can put on a whole set at once (`Avatar_WearArmorSet`, 5B7220). [H]
 
@@ -165,10 +165,10 @@ Hit points and mana do not come back with time; I found no such code. [M] The li
 
 ## 8. Breath, water and falls
 
-`AvatarMovementCon::Run` (418B80) handles water in every frame. Nothing of it applies on map 14. [H]
+`AvatarMovementCon::Run` (418B80) handles water every frame. None of this applies on map 14. [H]
 
-* **Breath** is 100 points. Under water it falls by 1 every 300 ms, so it lasts **30 seconds**. At the surface it refills in 2 seconds.
-* **Without breath** the Avatar loses 1 hit point **every frame**, after a pause of 100 ms. The damage depends on the speed of the computer: 30 hit points a second at 30 frames per second, 60 at 60. (Tried on 2026-12-25: 17 hits in 17 frames.)
+* **Breath** is 100 points. Under water it falls by 1 every 300 ms, so it lasts **30 seconds**. At the surface it refills by at most one point per frame: in 2 seconds at 50 frames per second or more, in 3.3 seconds at 30.
+* **Without breath** the Avatar loses 1 hit point **every frame**, after a pause of 100 ms. The damage depends on the speed of the computer: 30 hit points a second at 30 frames per second, 60 at 60. (Tried in our clang build on 2026-12-25: 20 frames without breath, the first of them during the pause, cost 17 hit points.)
 * **In the deep sea** breath falls faster with depth, and Mana Breath does not help. Without breath the loss is 20 hit points a frame, which kills almost at once.
 * **Mana Breath** stops the loss of breath elsewhere.
 * **Poisonous water** adds 1 point of poison every 200 ms, except on map 22 or with the Swamp Boots.

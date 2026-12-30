@@ -6,7 +6,7 @@
 
 ![Matched functions over time, and the share of the game code matched from C++](docs/img/progress.svg)
 
-## Where it stands (27 December 2026)
+## Where it stands (28 December 2026)
 
 ### All versions
 
@@ -24,6 +24,8 @@ One source tree builds every version; a switch chooses which.
 The last function, a texture lookup of version 1.18, followed on 28 December 2026. [The story](docs/STORY.md) tells how.
 
 [How the program changed from version to version](docs/VERSIONS.md) tells what the programmers repaired.
+
+The numbers of functions on these pages differ because they count different things: 10,110 C++ functions and 289 in assembly in the function list, 10,031 of all these with a name, 10,147 functions and data tables that the checker compares, 10,034 functions of the clang build.
 
 ### Version 1.19f in detail
 
@@ -45,7 +47,7 @@ purpose.
 
 ### Running it
 
-Our source can also be compiled by a modern compiler, clang. The result, `u9_clang.exe`, is the original program with 9,566 of its 10,034 functions replaced by new ones. It runs on Linux without Wine, with a new OpenGL renderer, and in Wine; real Windows has not been tried yet. A menu in the game switches 17 corrections of old faults on and off, and changes keys and settings. A script went through the whole story to the good ending, in the original and in this program, with the same result. [The Linux port](docs/LINUX_PORT.md) tells more, also what is not tested. **There is nothing to download:** the program contains the game.
+Our source can also be compiled by a modern compiler, clang. The result, `u9_clang.exe`, is the original program with 9,566 of its 10,034 functions replaced by new ones. It runs on Linux without Wine, with a new OpenGL renderer, and in Wine; real Windows has not been tried yet. A menu in the game switches corrections of old faults on and off ([list](docs/CODE_REVIEW.md#corrected-by-switches)), and changes keys and settings. A script went through the whole story to the good ending, in the original and in this program, with the same result. [The Linux port](docs/LINUX_PORT.md) tells more, also what is not tested. **There is nothing to download:** the program contains the game.
 
 ## What to read
 
@@ -64,7 +66,7 @@ Our source can also be compiled by a modern compiler, clang. The result, `u9_cla
 | [Linux port](docs/LINUX_PORT.md) | how the game runs on Linux without Wine, the corrections and the menu, how it was compared with the original, and what ties the game to Windows. The port itself (`port/`) is not in this repository |
 | [Research notes](docs/EXE-RESEARCH.md) | combat tables, dialogue files, fonts, trigger scripts |
 | [data/source_tree.txt](data/source_tree.txt) | the names of all source files, as a tree |
-| [data/functions.tsv](data/functions.tsv) | every function: address, size, our name, class, kind, how sure we are of the name (H high, M medium, L low), and one line on what it does |
+| [data/functions.tsv](data/functions.tsv) | every function: address, size, our name, class, kind, how sure we are of the name (H high, M medium, L low), and one line on what it does. "Used by the game" means only that some address in the program refers to the function; a few of these have no caller |
 
 ## How it was done
 
@@ -72,7 +74,7 @@ Most of the work was done by AI: Claude models wrote the source, function by fun
 
 ![AI tokens per matched function, by kind of work](docs/img/cost.svg)
 
-The last few functions cost far more than all others. Their figure is an upper limit, because the same tokens also paid for clean-up work. The use of the session that directed the workers was not recorded and is not included. The numbers behind the images are in [data/](data).
+The last few functions cost far more than all others. Their figure is an upper limit, because the same tokens also paid for clean-up work. The tokens of the session that directed the workers were not recorded and are not included. The numbers behind the images are in [data/](data).
 
 ## Using the tools
 

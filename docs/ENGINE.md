@@ -2,9 +2,9 @@
 
 This document describes the program behind Ultima IX: Ascension (1999): how it starts, what it does in each frame, how the world is stored and drawn, and which files feed it. The rules of the game (damage, spells, creatures) are in [mechanics](mechanics/README.md). Things that are in the program but not used are in [UNUSED.md](UNUSED.md).
 
-**How far to trust this.** Everything was read in the decompiled program and in the shipped data files. Nothing was tried in the running game. The statements come from one complete reading of the code; about 85 of them were checked a second time, 7 of those were wrong and have been corrected. A statement without a mark was read directly at the address given [H]. **[M]** means: read, but the meaning is inferred. **[L]** means: a guess. Most names of classes and functions are ours, chosen from what the code does; some come from texts inside the program.
+**How far to trust this.** Everything was read in the decompiled program and in the shipped data files. Little was tried in the running game. The statements come from one complete reading of the code; about 85 of them were checked a second time, 7 of those were wrong and have been corrected. A statement without a mark was read directly at the address given [H]. **[M]** means: read, but the meaning is inferred. **[L]** means: a guess. Most names of classes and functions are ours, chosen from what the code does; some come from texts inside the program.
 
-**Addresses** are hexadecimal, as the program sees them in memory: `Game_Main` (553960). They belong to version 1.19. **Times** are milliseconds of real time unless something else is said.
+**Addresses** are hexadecimal, as the program sees them in memory: `Game_Main` (553960). They belong to version 1.19. **Times** are in milliseconds of real time unless stated otherwise.
 
 ## Contents
 
@@ -33,7 +33,7 @@ This document describes the program behind Ultima IX: Ascension (1999): how it s
 
 ## 1. The program in one page
 
-Ultima IX is one Windows program of about 4.6 MB, written in C++. Its working name was Ankh: a second copy says that "an instance of Ankh is already running" (`WinMain`, 4DEEC0). Under the game lies a window library of the developers called OFC, similar in idea to Microsoft's MFC.
+Ultima IX is one Windows program of about 4.6 MB, written in C++. Its working name was Ankh: a second copy says that "an instance of Ankh is already running" (`WinMain`, 4DEEC0). The game is built on the developers' own window library, OFC, which is similar in idea to Microsoft's MFC.
 
 Six ideas explain most of the engine:
 
@@ -61,9 +61,11 @@ Six ideas explain most of the engine:
 `Game_Init` (553B80) then builds the parts in a fixed order:
 
 1. two loader threads: one for raw meshes (4E39F0), one for complete appearances (4E4160),
-2. the window and the renderer,
+2. the window classes,
 3. about 20 managers: types, texts, pictures, areas, NPCs, spells, sounds and others (`GameResources::Init`, 496300), each with its own error text,
 4. the map system (`Map_InitAll`, 4DF180) with room for 256 maps. It loads map 0 first. Map 0 is not a place: it holds the template of every NPC.
+
+The window itself and the renderer come later: `Game_Start` makes them through `GameWindow::Init` (49D890).
 
 At the start it also deletes the files `nonfixed.0` to `nonfixed.255` in the folder of saved games. They hold the changed state of the maps while you play, and belong to the last session.
 
@@ -81,7 +83,7 @@ At the start it also deletes the files `nonfixed.0` to `nonfixed.255` in the fol
 2. **If a window has taken the full screen** (book, world map, movie; `Gump::TakeFullScreen`, 5C43E0): update and draw only that window. No process runs and the world stands still. This is why reading a book pauses the game.
 3. **Otherwise**: give all processes a turn (`ProcessTable_RunAll`, 5DD540), then update and draw the world (`Game_UpdateWorld`, 497780).
 4. Start a waiting movie (`Movie_StartPending`, 585540).
-5. Draw one random number and throw it away. So the course of chance depends on how many frames were drawn.
+5. Take one random number and throw it away. So the random sequence depends on the number of frames.
 
 There is no fixed frame rate. A process called `GameTick` (`GameTick::Run`, 49CEF0) measures how long the last frame took and passes the time on. In the same turn the physics moves, the map loader works, the windows are drawn into their pictures, and the areas around the Avatar are checked (`GameWindow::RunFrame`, 49F610). Many bugs of the game at high frame rates come from code that counts frames, or that cuts a small time to a whole number.
 
@@ -119,14 +121,14 @@ A few details matter to anyone who wants to change the game:
 
 - Sleep counts passes, not milliseconds. The faster the machine, the shorter the sleep.
 - A process started during a pass is added at the end and runs in the same pass.
-- With the 5000 places full, a new process gets no number and never runs. Nobody is told (5DD6B0).
+- With the 5000 places full, a new process gets no number and never runs. No error is reported (5DD6B0).
 - `Process` can hold up to ten world objects. If one of them disappears, the process ends by itself (`Process::CheckObjects`, 585960). So an effect goes away with the thing it belongs to.
 - Processes can wait for each other in chains. A talk is such a chain: one process for each line.
-- The spell Time Stop is very simple here. It sets the mask to a value that only the spell and its helpers have.
+- The spell Time Stop is very simple here. It sets the mask to a value (0x40) that nearly all processes lack. Only the spell, the Avatar's own movement and animation, the frame timer, the clock process, the open book and a few others go on.
 
 ### Callbacks with numbers
 
-When an animation ends, somebody wants to know. In most programs that somebody is stored as an address. Here it is an index into a table of 37 functions at 78F640. An index can be written into a saved game and is still right after loading. The same trick covers the end of a walk, a blocked way, the end of a spell and the step of a foot.
+When an animation ends, other code may have to react. Most programs store the address of the function to call. Here it is an index into a table of 37 functions at 78F640. An index can be written into a saved game and is still right after loading. The same trick covers the end of a walk, a blocked path, the end of a spell and a footstep.
 
 ### Type numbers
 
@@ -149,7 +151,7 @@ Britannia wraps around: walk off one side and you return on the other. x and y l
 
 A cell of `terrain.N` takes 4 bytes. It holds the height (12 bits, times 4), the direction in which the square is divided into two triangles, a "hole" bit for entrances under the ground, the texture and its rotation. Cells are kept in blocks of 16 x 16, and equal blocks are stored once.
 
-The drawn ground has four levels of detail. The full grid is used up to 3072 units from the camera; at 5120 and 6144 units it gets coarser (`ActiveChunk::ComputeDetailLevel`, 52BEF0). Each step halves the grid. Where two levels meet, the finer edge is bent to the coarser one, so no gap shows (52A1F0). Collision always uses the finest ground.
+The drawn ground has four levels of detail. The full grid is used up to 3072 units from the camera; beyond 3072, 5120 and 6144 units it gets coarser (`ActiveChunk::ComputeDetailLevel`, 52BEF0). Each step halves the grid. Where two levels meet, the finer edge is bent to the coarser one, so no gap shows (52A1F0). Collision always uses the finest ground.
 
 ### Objects
 
@@ -162,7 +164,7 @@ Each map has a store with two pools (`ObjectStore`):
 
 A page of 4 KB has room for 166 fixed or 125 nonfixed records and starts with 16 lists, one for each chunk. All links inside are offsets, so a file can be read into memory as it is. Each pool may grow to 12 MB.
 
-An object has only a few fields: type, place, rotation, flags. Everything rarer is a **property**: a number from 0 to 255 with a 32-bit value. Three properties share a block of 16 bytes. Link number, script, opacity, quality and the settings of the level designers are all properties. A property equal to its default is not stored.
+An object has only a few fields: type, place, rotation, flags and, in the nonfixed pool, a link number. For an item in an inventory the link number serves as its "quality". Everything rarer is a **property**: a number from 0 to 254 with a 32-bit value. Up to three share a block of 16 bytes; a few fill a block of their own with 12 bytes. Script, opacity and the settings of the level designers are properties. A property equal to its default is not stored.
 
 To move, an object is taken out of its list into "limbo" and set down again. If it crosses the edge of a page, its record gets a new address. So code that must remember an object keeps a **handle** instead: an entry in a table that is corrected on every move and counts its users (`ObjectHandle`, 408870).
 
@@ -178,7 +180,7 @@ Indoors there is a second system. `spaces.flx` describes 239 rooms as convex bod
 
 ### The FLX archive
 
-Most data lie in FLX files, a format of numbered records inherited from the older Ultimas. The header was checked in all shipped archives:
+Most data is in FLX files, a format of numbered records inherited from the older Ultimas. The header was checked in all shipped archives:
 
 | Offset | Size | Content |
 |---|---|---|
@@ -231,7 +233,7 @@ Numbers below 8000 come from the file. Numbers from 8000 are made at run time: w
 
 ### Texts and languages
 
-English is the default. French and German have their own files and their own speech; other languages use the files `Tbrk`, `Tnbrk` and `Mbrk` for line breaks (`Language_SetFileNames`, 496E60). A text is found by its English form. The sentence in the program, with the name of the speaker, is the key. The key gives the record of the text, and the same number is the record of the speech (4AF030, 4AF230). If the key is not found, the English sentence is shown without a voice.
+English is the default. French and German have their own files and their own speech; six more codes (br, vl, ns, fn, bf, jv) replace the texts, the item names and the interface texts by `Tbrk`, `Tnbrk` and `Mbrk` with the code as extension; by their content these are joke translations. They keep the English books and voices. Any other code gives English (`Language_SetFileNames`, 496E60). A text is found by its English form. The sentence in the program, with the name of the speaker, is the key. The key gives the record of the text, and the same number is the record of the speech (4AF030, 4AF230). If the key is not found, the English sentence is shown without a voice.
 
 ## 7. Saved games
 
@@ -251,7 +253,7 @@ The world part (`SaveGame::SaveWorld`, 51EC10) contains, in this order: two vers
 
 Because all processes are saved, the game continues in the middle of a sword stroke. The loader (`SaveGame::LoadWorld`, 51EFA0) reads a type number, makes an empty object of that class, and lets it read its own data. At the end each process is called once more so that it can find its partners.
 
-Almost every block begins with a version number, and older versions are often still accepted. Many end with spare zeros. It seems the team wanted to keep its own saved games alive during development [M].
+Almost every block begins with a version number, and older versions are often still accepted. The two numbers at the very start of `processes.dat` must match exactly (8 and 2); otherwise nothing is loaded. Many end with spare zeros. It seems the team wanted to keep its own saved games alive during development [M].
 
 Saving is refused while some scenes hold a lock.
 
@@ -304,11 +306,11 @@ An NPC consists of four layers:
 
 **The legs.** The controller has a queue of orders: walk, turn, jump, climb. It plans one step at a time. The collision body jumps to the goal of the step at once, and the visible model follows. For the other bodies the new place is taken from that moment. In climbs and jumps the animation itself moves the body, stretched to hit the goal (57CA00).
 
-**The path search.** `NewPathfinder` (501D50, 5030E0) first tries to walk straight. Only when it is blocked does it search a grid. The caller limits how many cells are searched in one frame and in all, so a far search is spread over many frames. The search is not perfect: closed cells are never opened again, so the way found is not always the shortest (5044F0). See [npc-movement.md](mechanics/npc-movement.md).
+**The path search.** `NewPathfinder` (501D50, 5030E0) starts straight ahead at once and searches a grid in the background, one cell per frame. When the body is blocked, the search goes on with more cells per frame. The caller limits both numbers. The list of candidates is not kept in strict order, so the way found is not always the shortest (5044F0). See [npc-movement.md](mechanics/npc-movement.md).
 
 **Daily life.** Each person has a plan in `activity.flx`: at this minute, do that. `ActivityManager::Update` (403CB0) looks at 16 records per frame, so each of the 352 comes up every 22 frames. An activity such as "work at the anvil" or "loiter" is a long process that starts short ones: walk, sit, gesture.
 
-**Travel.** People who go to another town follow a highway. If the player can see them they walk. If not, only their coordinates change, and they arrive in time (`HighwayManager::MoveAlongHighway`, 4B5E50).
+**Travel.** People who go to another town follow a highway. In the loaded part of the world they walk. Elsewhere only their coordinates change, in hops of up to 512 units (`HighwayManager::MoveAlongHighway`, 4B5E50).
 
 ## 11. Animation and models
 
@@ -332,7 +334,7 @@ Small triangles with a special material are hidden in many models. They are neve
 
 **Finding pairs.** Each body puts the ends of its box in x and y into two sorted lists. When a body moves, its ends change places with their neighbors. Only then can a new pair arise or an old one end (`SweepEndpoint::SwapWithPrevious`, 564340). So the cost depends on what moves, not on how much there is. This method is known as sweep and prune.
 
-**Testing pairs.** Shapes are cylinder (people), sphere, mesh and zone (a box without substance). A model without its own collision mesh gets a box from a part named COLLISIONBOX. The test first tries the face that was hit last time, then the near ones (`CollisionContact::Test`, 56CB10). The answer is "solid" or "touched only". Touches are kept in a list, and changes in the list become the touch events of items and scripts.
+**Testing pairs.** Shapes are cylinder (people), sphere, mesh and zone (a box that is not solid). A model without its own collision mesh gets a box from a part named COLLISIONBOX. The test first tries the face that was hit last time, then the near ones (`CollisionContact::Test`, 56CB10). The answer is "solid" or "touched only". Touches are kept in a list, and changes in the list become the touch events of items and scripts.
 
 **Lines.** `CollisionBody::CastSphere` (566880) sends a sphere or a line through the world. Line of sight, camera, arrows and the mouse pointer all use it.
 
@@ -376,15 +378,15 @@ All renderers share the base class `Rasterizer`. `Camera::CreateRenderer` (55E78
 | 4 | DirectX 6 | |
 | - | software | not finished, cannot be chosen, see [UNUSED.md](UNUSED.md#the-software-renderer) |
 
-The two DirectX classes are nearly line by line copies. DirectX 7 has one real gain: a whole mesh can go out in one call after its box was tested (59A9A0). In all of them the program moves, lights and projects every point. The light and transform functions of the card are switched off (599910).
+The two DirectX classes are nearly line-by-line copies of each other. DirectX 7 has one real gain: a whole mesh can go out in one call after its box was tested (59A9A0). In all of them the program moves, lights and projects every point. The light and transform functions of the card are switched off (599910).
 
 **Texture formats.** At the start the program tries which formats the card accepts. Opaque textures, textures with a key color and textures with real transparency are treated apart. Color 254 of the palette is the "hole". Compressed textures (DXT) are used if the option UseCompressedTextures is on. There is no decoder for them in the program; DirectDraw does it.
 
-**Texture memory with DirectX.** 15 tables stand for 15 ages. A texture that is used moves to the first table. At the end of a frame all tables move on by one, and the last is emptied. So a texture not seen for 15 frames goes out. Its memory is not freed but kept in a spare list for the next texture of the same size, because making new ones was slow (5AA800).
+**Texture memory with DirectX.** The cache has 15 tables, one for each age in frames. A texture that is used moves to the first table. At the end of a frame all tables move on by one, and the last is emptied. So a texture not seen for 15 frames goes out. Its memory is not freed but kept in a spare list for the next texture of the same size, because making new ones was slow (5AA800).
 
 **Texture memory with Glide.** Here the game must manage the memory of the card itself. It divides it into 14 classes of size, and never lets a block cross a border of 2 MB. Busy classes take room from quiet ones (5AB9E0, 5ACC70). An unused function tests the whole structure and knows 18 different faults (5AD320), so it was probably hard to get right [L].
 
-**Lost screen.** When you switch to another program, the renderer goes to sleep: all is released, and every call returns at once. When you return it is built again.
+**Lost screen.** When you switch to another program, the renderer goes to sleep: everything is released, and every call returns immediately. When you return it is built again.
 
 **Assembly.** Two parts of the program are hand-written assembly. One is the set of inner loops of the software renderer: about 250 KB, a separate loop for nearly every combination of texture size, color depth and light. The other is the drawing of 2D pictures. The first is dead weight today; the second still draws the windows of the game (`Surface::DrawSprite`, 5E20E0).
 
@@ -399,7 +401,7 @@ The two DirectX classes are nearly line by line copies. DirectX 7 has one real g
 
 **Fog** has curves: constant, linear, exponential, squared, cubed. A table is computed and given to the card; Glide gets 64 values. All renderers use the distances of Glide's table (494A50).
 
-**Weather** (`Weather::Update`, 5B8BA0) knows one storm in the whole world. It has a place, a direction and a strength, and wanders. What you see depends on your distance from it. The spells Fog and Searing Rain do not make weather: they fetch this storm and put it back later.
+**Weather** (`Weather::Update`, 5B8BA0) has only one storm for the whole world. The storm has a place, a direction and a strength, and it wanders. What you see depends on your distance from it. The spells Fog and Searing Rain do not make weather: they fetch this storm and put it back later.
 
 - Rain is made of 256 single models. Each drop knows from the start where it will land.
 - Lightning puts its thunder into a queue, with the time it needs to arrive.
@@ -442,15 +444,15 @@ If a map script starts a talk, it can name the step to begin with: 2 when the Av
 
 What the game remembers are the story flags, one byte each. Names for 480 of them are still in the program. Trigger scripts can only reach flags below 512; the higher ones mostly note that a text was already written into the journal. The names also show old plans; see [UNUSED.md](UNUSED.md#traces-in-the-data).
 
-The camera of a talk is chosen by chance. If the same person goes on, the shot is mostly kept. Else it is a view of both, a close view, or a slow pan or zoom. If something stands in the way, a near place 30 degrees to one side is tried, then to the other side, then the opposite one (61D210, 61CD80).
+The camera shot in a conversation is chosen at random. If the same person goes on speaking, the shot is mostly kept. Otherwise it is a view of both, a close view, or a slow pan or zoom. If something stands in the way, a nearby place is tried, 30 degrees to one side, then to the other, then from behind (61D210, 61CD80).
 
 Speech comes in one of three forms: plain samples, EA-XA (15 bytes become 28 samples), or MicroTalk (432 samples per frame, for the voice only). The mouth moves while the sound plays, but it does not follow the sound (`LipMonitorProcess`, 619330).
 
 ## 19. Sound, music and movies
 
-**Way to a sound.** An item type points to a template. The template has categories such as "idle", "attack" or "death". A category has several sounds, each with a weight and with hours of the day. So birds sing in the morning without any extra code (531590, 531D60).
+**How a sound is chosen.** An item type points to a template. The template has categories such as "idle", "attack" or "death". A category has several sounds, each with a weight and with hours of the day. So birds sing in the morning without any extra code (531590, 531D60).
 
-**Which sounds you hear.** Each frame the sounds of objects and those at fixed places are sorted by distance. Only the nearest play: the program's default is 5 of each kind; the options NASoundCount and ASoundCount change it, and the options file of the GOG edition does so (`SoundManager::UpdatePlacedSounds`, 536610). The ear is at the head of the Avatar, but at the camera during talks. Changes in place are handed to DirectSound every fourth frame.
+**Which sounds you hear.** Each frame the sounds of objects and those at fixed places are sorted by distance. Only the nearest play: the program's default is 5 of each kind; the options NASoundCount and ASoundCount change it, and the options file of the GOG edition does so (`SoundManager::UpdatePlacedSounds`, 536610). The listener is at the Avatar's head, or at the camera during conversations. Changes of position are passed to DirectSound every fourth frame.
 
 **Surroundings.** Each chunk of the ground can start sea, river, swamp, lava or wind. A room has one sound and one echo setting. The echo needs a card with EAX and the option EnableAcoustics. It is off by default in the program, and on in the options file of the GOG edition.
 
@@ -466,7 +468,7 @@ Keys do not call functions directly. The game has a list of named commands (`Key
 
 This leaves a door open. More commands are registered than the file mentions, among them cheats of the developers. They are listed in [UNUSED.md](UNUSED.md#commands-you-can-still-switch-on).
 
-Movement keys only set marks: forward, sideways, run. Once per frame `PlayerControl::Update` (5B0E10) turns the marks into orders, for the Avatar, for a ship when you are at the helm, or for the wizard eye. Movement commands are registered twice, with and without Shift, because the table compares the Shift key too.
+Movement keys only set flags: forward, sideways, run. Once per frame `PlayerControl::Update` (5B0E10) turns the flags into orders, for the Avatar, for a ship when you are at the helm, or for the wizard eye. Movement commands are registered twice, with and without Shift, because the table compares the Shift key too.
 
 A hook in Windows blocks the Windows key while the game has the focus (option DisableWinKey; 4A13C0).
 

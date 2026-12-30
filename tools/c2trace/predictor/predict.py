@@ -23,7 +23,7 @@ comparisons made while compiling that function.
 """
 import sys, os, re, subprocess, argparse, collections
 W = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(W, '..', '..', 'match')); import vc5   # u9: flags as every other tool
+sys.path.insert(0, os.path.join(W, '..', '..')); import vc5   # u9: flags as every other tool
 SRCNAME = ['']
 BP = ("4053bf:H,40540e:h,40542a:h,40545e:h,4054a7:h,4054b4:h,4054d1:h,4054fb:h,405507:h,465ee7:h,"
       "405301:K,405344:k,4053af:k,408d58:C,4418bb:B,4419e7:B,414a64:F")

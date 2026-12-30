@@ -62,7 +62,7 @@ The examples are invented. None of them is code from the game.
 
 **2. One argument too many or too few shifts all later temporaries.** Temporaries take `eax`, `ecx`, `edx` in turn (rule 22), so one missing `push` moves everything after it. Compare the pushes with the `ret N` of the called function: `N` is the number of argument bytes it removes.
 
-**3. A constant loaded before a branch that does not use it** usually belongs inside that branch. A `je` that lands behind an increment means that the increment is inside the `if`.
+**3. A constant loaded before a branch that does not use it** usually belongs inside that branch. A `je` that jumps past an increment means that the increment is inside the `if`.
 
 **4. Registers that look uninitialised at the start** are arguments. `ecx` alone suggests a member function (`this`) or a `__fastcall` function. `ecx` and `edx` together suggest `__fastcall` with two arguments.
 
@@ -136,7 +136,7 @@ In `a` the two `end` calls exist only once, and one branch jumps to them. In `b`
 
 **16. So write what the original shows.** Copies in the original: write the ending in each branch. One ending: write it once. But a joined ending can also have been written twice. The registers decide: an ending written twice counts its variables twice (rule 21), and joining happens after registers are chosen.
 
-**17. Saved registers and the early exit.** When a function starts with a test that returns at once, `C2` can move the pushes behind the test. It does so only when the rest of the function has exactly one exit. **Tested:**
+**17. Saved registers and the early exit.** When a function starts with a test that returns at once, `C2` can move the pushes after the test. It does so only when the rest of the function has exactly one exit. **Tested:**
 
 ```cpp
 int f(int); int g(int, int);
@@ -178,13 +178,13 @@ void b(int c, int *p, int *m) {
 
 `a` tests `c` first and has the stores twice. In `b` the test is scheduled between the two stores. A `test` in the middle of stores means that the stores stood before the `if`.
 
-**20. A block behind the last `ret`** is normal for the default case of a jump table, or for a case with its own `return`. Without these, look for the same small statement in two branches: once in an inner `if` and once in the outer `else`. (From the project.)
+**20. A block after the last `ret`** is normal for the default case of a jump table, or for a case with its own `return`. Without these, look for the same small statement in two branches: once in an inner `if` and once in the outer `else`. (From the project.)
 
 ## D. Registers
 
 **21. How a register is chosen.** The compiler makes a list of candidates: variables, temporaries, repeated addresses and repeated constants. Each gets a priority. The highest goes first and takes the best register that is still free.
 
-- Priority = the uses, minus the cost of being alive without being used. Each use counts 2 × N and each block where the value is only carried along costs N. N is the number of candidates in that block. One loop level multiplies a block by four.
+- Priority = the uses, minus the cost of being alive without being used. Each use counts 2 × N and each block that the value only passes through costs N. N is the number of different candidates used in that block (not those that are only carried through). One loop level multiplies a block by four.
 - On a tie, the longer live range goes first. In practice that is often the one computed first.
 - With equal scores the order of registers is `eax`, `ecx`, `edx`, `esi`, `edi`, `ebx`, `ebp`. A value that must survive a call can only use the last four.
 
@@ -243,10 +243,14 @@ This is not a trick of ours: every header a 1999 source file included had the sa
 | `typedef`, `extern` variable, forward `struct X;` | 1 |
 | Function prototype | 1 + number of parameters |
 | `struct` that is empty or has only data | 7 |
-| Each member function in it | + 1 + parameters, + 1 more if virtual |
+| Each member function in it | + 1 + parameters |
+| The class has virtual functions | + 1, once |
+| Constructor `A();` / `A(int);` / copy constructor, when it is the only one declared | + 0 / + 1 / − 1 (it replaces generated ones) |
+| Destructor (not virtual) | + 4 |
+| Member function with its body in the class | + 2 + locals on top |
 | `enum` | 1 + number of names |
 | Each different header that is opened | 1 |
-| Function definition | 2 + parameters + locals, + 1 for the first |
+| Function definition | 2 + parameters + locals (1 less if a prototype stood before it) |
 | `#define`, data members, length of names | 0 |
 
 **32. The window at 65,536.** Only 16 bits of the key are used, and a larger number is folded: `number ^ (number >> 16)`. Above 65,535 neighbours therefore swap in pairs. **Tested** with `int p = t(); int q = t(); return p & q;`: no change with 0 to 8 typedefs, nor at five counts between 65,400 and 65,524. From 65,525 to 65,538 every second count turned the operands round. So two plain variables never react to a small number of declarations. If they are the wrong way round, change the order in which they are declared.
@@ -311,7 +315,7 @@ float b(float *t, float *k) { float q = -*t; return q * *k + 1.0f; }
 
 `a` becomes `fmul`, `fsubr`: the minus is folded into the subtraction. `b` keeps `fchs`, `fmul`, `fsub`.
 
-**43. `fild qword` means unsigned.** **Tested:**
+**43. `fild qword` with a zero upper half means `unsigned`.** **Tested:**
 
 ```cpp
 float a(int n)      { return (float)n; }
@@ -319,7 +323,7 @@ float b(unsigned n) { return (float)n; }
 float c(unsigned n, unsigned m) { return (float)n + (float)m; }
 ```
 
-`a` loads the integer directly with `fild dword`. `b` builds a 64-bit number with a zero upper half and loads that. In `c` the first number gets `fild qword` and the second `fiadd dword`, which looks inconsistent but is correct.
+`a` loads the integer directly with `fild dword`. `b` builds a 64-bit number with a zero upper half and loads that. In `c` the first number gets `fild qword` and the second `fiadd dword`, which looks inconsistent but is correct. Without the zero it is a real `__int64`.
 
 **44. Named locals are evaluated in the order of their declarations.** If two function results are used in one float expression, give them names in the order of the original calls. (From the project.)
 
@@ -348,9 +352,9 @@ void c() { { V p(1, 2, 3); use(&p); } { V q(4, 5, 6); use(&q); } }
 
 `a` and `c` reserve 12 bytes, `b` reserves 24.
 
-**50. Functions that return a structure.** For a plain structure without constructor, the caller needed 24 bytes for 12-byte results in our test, and still 24 with three calls. So the results do share. The extra 12 bytes are a second copy. With a user-written constructor it was 12 bytes. If your frame is too small by exactly one structure, try returning it by value.
+**50. Functions that return a structure.** For a plain structure without a constructor, the caller needed 24 bytes for two 12-byte results in our test, and still 24 for three. So the results do share a slot. The extra 12 bytes are a second copy. With a user-written constructor it was 12 bytes. If your frame is too small by exactly one structure, try returning it by value.
 
-**51. The order of slots under `/O2`** does not follow your declarations. In our test, swapping them had no effect. Small variables come first, then those with more uses, then the one referenced first. Arguments are evaluated from right to left, which counts for "first". Frames of more than 0x80 bytes are sorted once more by uses divided by size. There, one variable of the wrong size moves many others.
+**51. The order of slots under `/O2`** does not follow your declarations. In our test, swapping them had no effect. Counting from the lowest address: smaller variables first; among equals, the one with more uses; then the one referenced first. Arguments are evaluated from right to left, which counts for "first". Frames of more than 0x80 bytes are sorted once more by uses divided by size. There, one variable of the wrong size moves many others.
 
 **52. The order of slots without optimisation of locals** (`/Og-`) follows the **names**. The compiler puts names into 16 groups with `h = h*4 + (h>>4) + character`, and the group decides the position. **Tested**: renaming `a` and `b` to each other swaps the slots under `/Og-` and does nothing under `/O2`. If your slots are permuted in such a file, rename your variables.
 
@@ -414,9 +418,9 @@ int a(int *p, int *q) { int s = *p; *q = 5; return s + *p; }
 
 By default `*p` is read twice. With `/Oa`, or its weaker form `/Ow`, it is read once and doubled with `add eax,eax`. Across a call, `/Oa` still keeps the value. `/Ow` and the default read it again.
 
-**61. Options belong to files, so they come in address ranges.** In our program one range, the window library, was built with `/Oa`. Of 320 matched functions there, 119 stop matching without it. If a group of neighbours all miss in the same way, test the options before the source.
+**61. Options belong to files, so they come in address ranges.** In our program the window library (5C5000 to 5D5640) was built with `/Oa`, and so were a few small groups outside it (surfaces, lists, streams). Of 320 matched functions in the library, 119 stop matching without it. If a group of neighbours all miss in the same way, test the options before the source.
 
-**62. String comparison without string pooling.** `/O2` contains `/Gf`, which stores equal strings only once. We **tested** `strcmp(s, "lamp") == 0` as an intrinsic, which means that the compiler writes out the code itself. With `/O2` it is a loop over bytes. With `/Od /Ox /Gy`, which is `/O2` without `/Gf`, it is `repz cmpsb`. Short `strcat` calls also change.
+**62. String comparison without string pooling.** `/O2` contains `/Gf`, which stores equal strings only once. We **tested** `strcmp(s, "lamp") == 0` as an intrinsic, which means that the compiler writes out the code itself. With `/O2` it is a loop over bytes. With `/Ox /Gy`, which is `/O2` without `/Gf`, it is `repz cmpsb`. Short `strcat` calls also change.
 
 **63. `volatile` is a warning sign.** It tells the compiler to read a variable every time. It is tempting, because it adds a read or keeps a store alive. In most of our cases it only hid the real cause:
 
@@ -450,7 +454,7 @@ void a(char *p) { while (*p) { go(*p); p++; } }
 void b(char *p) { while (1) { if (!*p) break; go(*p); p++; } }
 ```
 
-`a` is turned round: a test in front and a second one at the bottom. `b` keeps the test at the top and jumps back to it. `for (;;)` with a `break` gave the same code as `a`.
+`a` is rotated: one test in front of the loop and a second at the bottom. `b` keeps the test at the top and jumps back to it. `for (;;)` with a `break` gave the same code as `a`.
 
 **67. Narrow index types.** With an `unsigned short` index computed as `(j*n + i)*2`, the multiplication and a mask stayed inside the loop. With `int` the compiler replaced it by additions (tested). An `imul` inside a loop is therefore a hint about the type.
 
@@ -458,7 +462,7 @@ void b(char *p) { while (1) { if (!*p) break; go(*p); p++; } }
 
 ## L. Constructors, destructors and exceptions
 
-**69. The exception table is a gift.** With `/GX` each function that has something to destroy gets a table. It lists every local, base class and member with a destructor, in the order of construction, and the code writes a state number each time one is made. The numbers follow the *source* order, even when the blocks were moved. If your table has an entry less than the original, a destructor is missing in one of your classes.
+**69. The exception table is a gift.** With `/GX` each function that has something to destroy gets a table. It lists every local, base class and member with a destructor, in the order of construction, and the code writes a state number each time one is made. The numbers follow the *source* order, even when the blocks were moved. If your table has one entry fewer than the original, a destructor is missing in one of your classes.
 
 **70. Where a member is set.** **Tested:**
 
@@ -485,7 +489,7 @@ The code has two `push ecx` to reserve space, and stores the stack pointer in on
 
 **73. `throw()` can remove the exception frame.** If the original passes such objects without a frame, the copy constructor was probably declared `throw()` or was inline. (From the project. Our small example needed no frame in either form.)
 
-**74. `return *this`** shows as `mov eax,ecx` at the very start of the function (tested with an assignment operator). Constructors return `this` in the same way.
+**74. `return *this`** shows as `mov eax,ecx` at the very start of a small function that calls nothing (tested with an assignment operator). In a function with calls it is `mov eax,esi` at the end. Constructors return `this` in the same way.
 
 ## M. Inlining
 
@@ -523,15 +527,15 @@ With `/O2`, `a` calls `twice`. With `/O2 /Ob2` the call is gone, and only `lea e
 | Nothing in the source changes `[base+index]` | Several spellings do (rule 35) |
 | A volatile read is never folded | Comparisons still are (rule 63) |
 | The game was built without `/Ob2` | It was built with it (rule 75) |
-| An `if (0)` block is sometimes needed | It only moved the declaration count (rule 64) |
+| `if (0)` blocks are often needed | Nearly all only moved the declaration count (rule 64). One stays: it stands for code that the compiler threw away |
 
 The last function of version 1.18 had the right instructions and the wrong registers in one block. Its cause is a rule of its own:
 
-**A constant without a register of its own is cut into pieces.** When 0 is used often, the compiler treats it like a variable. If no register is free for the whole function, it is cut. The allocator walks through the blocks with a list of free registers and cuts just before the use where the list becomes empty; then the list starts again without the registers that are taken *at that place*. So a piece can only get a register such as `edi` if its first use comes after the end of the variable that held `edi`, with no other use of the constant in between. A comparison of a loaded value with 0 (`while (p)`) is such a use, however it is written. A comparison of the result of a call or of a calculation is not. This was traced by an outside solver; we repeated the last point only.
+**A constant without a register of its own is cut into pieces.** When 0 is used often, the compiler treats it like a variable. If no register is free for the whole function, it is cut. The allocator walks through the blocks with a list of free registers and cuts just before the use where the list becomes empty; then the list starts again without the registers that are taken *at that place*. So a piece can get a register such as `edi` only if the variable that held `edi` has ended before the piece's first use, and the constant is not used between those two points. A comparison of a loaded value with 0 (`while (p)`) is such a use, however it is written. A comparison of the result of a call or of a calculation is not. An outside solver traced this. We checked only the last statement, about calls and calculations, ourselves.
 
-**How `if` tests nest can decide a register, even when no instruction changes.** The walk through the blocks follows the order of the code and the ways between the blocks. `if (!e) { search } if (!e) { create }` and `if (!e) { search; if (!e) { create } }` give the same instructions in the function above, but only the first gives the original registers. So when only registers differ, also try the nesting of tests far from the difference. This one we checked in the whole program.
+**How `if` tests nest can decide a register, even when no instruction changes.** The walk follows the order of the code and the jumps between the blocks. `if (!e) { search } if (!e) { create }` and `if (!e) { search; if (!e) { create } }` give the same instructions in that function (GetTexture of 1.18), but only the first gives the original registers. So when only registers differ, also try the nesting of tests far from the difference. This one we checked in the whole program.
 
-We also have a few matches that use `volatile` without knowing what stood there in 1999.
+Many places still use `volatile`, and for most we do not know what stood there in 1999 ([code review, 8.1](CODE_REVIEW.md)).
 
 ## How we found this out
 

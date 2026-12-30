@@ -2,9 +2,9 @@
 
 The program file of Ultima IX: Ascension (version 1.19) holds many things a player never meets: cheats, test keys, half-finished features, parts of the editor, and code samples of Microsoft. This document lists them, says what they did, and what can still be reached. How the engine works is in [ENGINE.md](ENGINE.md), the rules of the game in [mechanics](mechanics/README.md).
 
-**How far to trust this.** Everything was read in the decompiled program and the shipped data. Nothing was tried in the running game. The statements come from one complete reading of the code; about 85 of them were checked a second time, 7 of those were wrong and have been corrected. A statement without a mark was read directly [H]. **[M]** means the meaning is inferred, **[L]** a guess. "No caller" means: no function calls it, and no table of the program contains its address. Processes are a special case: the loader of saved games can make them, but nothing starts them in play. Addresses are hexadecimal, and most names are ours.
+**How far to trust this.** Everything was read in the decompiled program and the shipped data. Little was tried in the running game. The statements come from one complete reading of the code; about 85 of them were checked a second time, 7 of those were wrong and have been corrected. A statement without a mark was read directly [H]. **[M]** means the meaning is inferred, **[L]** a guess. "No caller" means: no function calls it, and no table of the program contains its address. Processes are a special case: the loader of saved games can make them, but nothing starts them in play. Addresses are hexadecimal, and most names are ours.
 
-**How to read the size of it.** 1206 of about 10,800 functions are never used: 128 KB. That is less mystery than it sounds. Half of them are 60 bytes or shorter. Very many are only spare copies: the compiler put a small function directly into its callers and left the original behind. Such copies are not cut content and are not listed here.
+**How to read the size of it.** 1,423 of about 10,100 C++ functions are never used: 157 KB. That is less mysterious than it sounds. Half of them are 60 bytes or shorter. Very many are only spare copies: the compiler put a small function directly into its callers and left the original behind. Such copies are not cut content and are not listed here.
 
 ## Contents
 
@@ -32,8 +32,8 @@ The game knows 98 commands by name (`KeyCommandList::RegisterCommands`, 4D2A10).
 
 | Command | What it does | Function |
 |---|---|---|
-| toggle_avatar_invulnerable | the Avatar takes no damage, or does again | 49B7C0 |
-| toggle_avatar_fly | the Avatar flies, or walks again | 49B7F0 |
+| toggle_avatar_invulnerable | switches the Avatar's invulnerability on or off | 49B7C0 |
+| toggle_avatar_fly | switches flying on or off | 49B7F0 |
 | toggle_avatar_fast | multiplies the speed by the option Game/SpeedFactor. The program's default is 1, which changes nothing. The GOG file says 5 | 584720 |
 | recharge_mana | sets the **maximum** mana to 200 and fills it. This is lasting | 5F4360 |
 | fill_spellbook | teaches all spells and sets the magic circle to 8 | 42DDA0 |
@@ -43,7 +43,7 @@ The game knows 98 commands by name (`KeyCommandList::RegisterCommands`, 4D2A10).
 | toggle_sun | switches between 10:00 and midnight | 49B430 |
 | toggle_storms | starts a storm where you stand, or ends it | 5BE820 |
 | toggle_wind | a gust of wind | 49B470 |
-| next_mono_screen, previous_mono_screen | pages of the text monitor; needs a second, monochrome screen | 49C300, 49C360 |
+| next_mono_screen, previous_mono_screen | both show the frame statistics, the only page left, on the text monitor; needs a second, monochrome screen | 49C300, 49C360 |
 | avatar_pathfind | not what the name says: walks the Avatar to five fixed points in Britannia, measures the frame rate and writes it to `c:\pathfind.txt` | 49BCB0 |
 | log_camera_items | writes all things in the picture to `camitems.txt`. It is registered in another place | 4A01B0 |
 
@@ -60,7 +60,7 @@ The game knows 98 commands by name (`KeyCommandList::RegisterCommands`, 4D2A10).
 | mouse_left, mouse_right, mouse_up, mouse_down, mouse_button1, mouse_button2 | moves the pointer with keys | 49AD40 to 49AE80 |
 | spin_camera | empty | 433680 |
 
-The opposite exists too. The shipped file connects keys with `yaw_left`, `yaw_right`, `book_next_page` and `book_previous_page`, whose functions are empty (432F80, 432F90, 4D2A00). It also uses `toggle_movement_speed` and `abort_targeting`, which the list of 98 does not contain.
+The opposite exists too. The shipped file connects keys with `yaw_left`, `yaw_right`, `book_next_page` and `book_previous_page`, whose functions are empty (432F80, 432F90, 4D2A00). It also uses `abort_targeting`, for which no command was found. (`toggle_movement_speed` works: `PlayerControl::Init`, 5B2160, registers it with four Shift variants of the movement commands, outside the list of 98.)
 
 ### Character files
 
@@ -128,7 +128,7 @@ Ordered by how far they had come.
 
 **Using a key on a lock** (`UseKeyProcess`, 63D070 to 63D2E0). You used the key first; the game asked "Use key on?", and you chose a door or a chest. The key could lock as well as unlock. The list of types contains five kinds of chest. So chests were to have keys of their own [M]. Today the door itself looks for the key. The old code has an error: with a double door, it locks one half and unlocks the other.
 
-**Drinking** (`DrinkPotionProcess::PlayDrinkAnimation`, 62C920). Four animations for drinking a potion are named in the code. A value that is always 0 switches them off, so potions work at once.
+**Drinking** (`DrinkPotionProcess::PlayDrinkAnimation`, 62C920). Four animations for drinking a potion are named in the code. A value that is always 0 switches them off, so a potion from the backpack works at once. A potion that lies in the world is used through `PlayerControl::StartUseAnimation` (525A40), which does play the first of the four, for 200 ms.
 
 **Fireball trap** (`FireBallProcess`, 634DA0 to 6351F0). It shot a fireball 2000 units far, which turned away by 135 degrees at a hit. It can be saved and loaded, but no item creates it. Other traps shoot by another way.
 
@@ -136,7 +136,7 @@ Ordered by how far they had come.
 
 **Alchemy with mortar and pestle** (`UseMortarProcess::Run`, 655970). You can still choose a reagent, and the game answers for things that cannot be ground. But all eight reagents give the same item, type 0x56C. It looks like a placeholder [M].
 
-**Telescope** (`Telescope_StoreTarget`, 655700). This function packs a place on the map into a telescope. The sextant can print such a number. Nothing calls the function. Perhaps a telescope was to tell you the position of a far place [L].
+**Telescope** (`Telescope_StoreTarget`, 655700). This function stores a fixed place, 0 degrees north and 0 degrees east, in a telescope. The sextant can print such a number. Nothing calls the function. Perhaps a telescope was to tell you the position of a far place [L].
 
 **Bellows** (`AnimateBellowsProcess::Run`, 655F30). Using bellows starts a process that ends at once. The animation is missing. They also remember that they were used, and never react again.
 
@@ -158,7 +158,7 @@ Ordered by how far they had come.
 
 **Items that do nothing.** Some items have a handler that is only an empty function: lockpick (63D880), coverstone (639C60), Rune of Compassion (639C40), oil flask (623040), and the touch of an archery target (633400) and of the bridge (63AC00). An empty handler is sometimes meant: it switches off what the item would inherit. For the lockpick it looks like a feature that was dropped [M].
 
-**Movies.** Two of the 13 names of movies are never played: `Column.dat` and `UAStandinLogoTreatment.dat` (585510, 585520). The first is still in the movie folder. The second name speaks of a stand-in for a logo, and the file is not shipped.
+**Movies.** Two of the 13 names of movies are never played: `Column.dat` and `UAStandinLogoTreatment.dat` (585510, 585520). The first is still in the movie folder. The second name suggests a stand-in for a logo, and the file is not shipped.
 
 ## Creatures and NPC code
 
@@ -178,16 +178,16 @@ Smaller remains:
 - A straight walk without a path search exists for creatures. The switch for it is never set (AE7C9C).
 - Zhah throws eggs in a straight line. The height of the arc is in the code, with the factor 0 (4A2980).
 - The chicken has methods for pecking and for a walk near its home that are not used in this form (437DF0, 437F50).
-- The movement controllers of the fish and of the sea serpent share a function that plays a random animation and changes to walking: 5413F0. It stands in their tables of functions, but no call of it was found, and its list of animations is never filled. Perhaps a fish on dry land [L].
+- The movement controllers of the fish and of the sea serpent share a function that plays a random animation and changes to walking: 5413F0. It is in their virtual function tables, but no call to it was found, and its list of animations is never filled. Perhaps a fish on dry land [L].
 - `ByteStat` (4F01E0 to 4F0360) is a class for small values with a maximum. It would suit attributes of a role-playing game. Nothing uses it [M].
 - A table with a multiplier for each weapon class and each kind of attack is in the program. Its reader has no caller (`Combat_GetClassModeMultiplier`, 4143D0).
 
 ## Magic
 
-All 47 numbers of the spell table have a class with code. Two are not spells for a player: 46 is the failure of a spell, and 47 is a big stone that only Zhah throws. See [spells.md](mechanics/spells.md).
+Of the 47 numbers in the spell table, 38 have a spell class: 1 to 36, 45 (Armageddon) and 47, a big stone that only Zhah throws. 37 to 44 are the other rituals: Bind (38) is a process of its own (`BindRitual`), the rest are carried out by conversations and objects. 46 marks the failure of a spell. See [spells.md](mechanics/spells.md).
 
 - **Camera moves for casting.** Four exist. One is used by some spells, such as Invisibility and Time Stop (5F2A60). The three others have no caller: the camera follows the effect (5F28A0), stands behind a thing (5F2C60), or looks from the side (5F2EA0). It seems casting was to look more like a film [M].
-- **Older names.** The unconnected cast commands (5F34F0) keep names of the time of development: Mana Recover, Berserker, Moongate, Resurrect.
+- **Older names.** The unconnected cast commands (5F34F0) keep names from the time of development: Mana Recover, Berserker, Moongate, Resurrect.
 - **Book of rituals.** A function that makes one page for each ritual (427E10) is unused; the same lines stand in another function, so nothing is lost for the player.
 
 ## The key window and other windows
@@ -211,7 +211,7 @@ The developers had a second, monochrome monitor for text. Several pages exist th
 
 **Debug drawings.** `DebugDraw_OnKeyCommand` (44C190) switches five kinds of lines: collision, physics, fast areas, walls, path search. The drawing is still called in each frame, but nobody adds a line. The functions that compute circles, cylinders, boxes and axes around creatures (438540 to 438E30) have no caller, and their drawing functions are empty.
 
-**Places of hits.** Every blow that is tested is still put into a list and kept for ten seconds, in the finished game too (`StrikeZoneDebug`, 4F5610, 4F5720). Nothing was found that draws the list [M].
+**Places of hits.** Every blow that is tested is still put into a list and kept for ten seconds, in the finished game too (`StrikeZoneDebug`, 4F5610, 4F5720). `Camera::DrawStrikeZones` (561B60) can draw the list as circles. Its switch is one of the unconnected keys, `Command_ToggleStrikeZones` (49CAB0).
 
 **Error texts.** Many functions still report errors in words. All texts go to `Debug_Print` (556480), which is empty.
 
@@ -243,7 +243,7 @@ A class for tags on objects (`ObjectTagList`, 5233F0 to 523990) belongs here too
 
 The largest dead part of the program: a renderer without a 3D card (`SoftwareRasterizer`, 5A2080, and the assembly around it). No code creates it, and one of its functions was never written.
 
-It worked in an unusual way for a PC of that time. Triangles were cut into columns and tiles of 16 x 16 pixels, and the picture was built tile by tile in a small buffer (5A2760, 5A2FB0). A finished tile was copied to the screen. The inner loops are hand-written assembly, one for each combination of texture size, color depth and way of lighting: about 250 KB, about twice as much as all other unused code. Light had no color. For slow machines, pixels could be doubled.
+It worked in an unusual way for a PC of that time. Triangles were cut into columns and tiles of 16 x 16 pixels, and the picture was built tile by tile in a small buffer (5A2760, 5A2FB0). A finished tile was copied to the screen. The inner loops are hand-written assembly, one for each combination of texture size, color depth and way of lighting: about 250 KB, more than all other unused code together. Light had no color. For slow machines, pixels could be doubled.
 
 The option for the renderer cannot select it. A patch could not simply switch it on, because it was not finished.
 
@@ -274,9 +274,9 @@ Light tables for it, with 64 levels for each of the 256 colors, can also be buil
 | `terrain.flx`, `fixed.flx`, `nonfixed.flx`, `collide.flx`, `xform.dat`, `settings.dat` | no | older storage of the world [L] |
 | folder `usecode` | no | scripts for items, as in Ultima VII and VIII [L] |
 
-So four files in the folder `static` seem to be there for nothing.
+So four files in the folder `static` appear to be unused.
 
-**Names of story flags.** The names of 480 story flags are in the program, for the character files. All functions and all 10,000 trigger records were searched for them: 41 flags are neither set nor asked anywhere. Their names hint at dropped parts of the story: joining the winged gargoyles or the drones (184 to 186), a sister with a harp (21, 169), a note from Aleena (80), a quest about thieves (82), a world map (153, 154), Nameless locked up (203). One flag is honestly called UNUSED_FLAG1 (277). BALORIA_AVAILABLE (307) is set by one script and asked by nobody, and Raven's ship has no such destination. The meaning of the names is inferred [M].
+**Names of story flags.** The names of 480 story flags are in the program, for the character files. All functions and all 10,000 trigger records were searched for them: 41 flags are neither set nor tested anywhere. Their names hint at dropped parts of the story: joining the winged gargoyles or the drones (184 to 186), a sister with a harp (21, 169), a note from Aleena (80), a quest about thieves (82), a world map (153, 154), Nameless locked up (203). One flag is honestly called UNUSED_FLAG1 (277). BALORIA_AVAILABLE (307) is set by one script and asked by nobody, and Raven's ship has no such destination. The meaning of the names is inferred [M].
 
 **Talks that cannot be reached.** Some conversations have steps that nothing leads to, for example with Raven, Duncan, Batista, Samhayne and Markus [M: a map script could still start there]. The general record of the Demon Triumvirate (6AAF20) stands beside the one of the real scene (6AB210).
 

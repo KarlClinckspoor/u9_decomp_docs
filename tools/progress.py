@@ -247,6 +247,7 @@ def main():
     if "--check" in sys.argv:
         return check(res)
     c = compute(res)
+    os.makedirs(os.path.join(ROOT, 'docs'), exist_ok=True)
     with open(os.path.join(ROOT, 'docs', 'PROGRESS.md'), "w") as f:
         f.write(render(res, c, private=True))
     pct = 100.0 * c["clean_b"] / c["tot_b"] if c["tot_b"] else 0

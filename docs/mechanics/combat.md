@@ -2,9 +2,9 @@
 
 How a fight works in Ultima IX: Ascension, read out of `u9.exe`. It follows one fight in order: somebody notices you, picks you as target, swings, the blow is tested, the damage is worked out, and the victim reacts.
 
-**Nothing here was tried in the running game.** Tags: **[H]** read directly in the code or data at the address given; **[M]** read, but the meaning is inferred; **[L]** a guess. A paragraph with one tag at its end carries it for all its sentences.
+**Most of this was not tried in the running game**; where something was, the text says so. Tags: **[H]** read directly in the code or data at the address given; **[M]** read, but the meaning is inferred; **[L]** a guess. A paragraph with one tag at its end carries it for all its sentences.
 
-The number tables (every weapon, natural attack, armour piece) and the layout of the tables are in the [research notes](../EXE-RESEARCH.md#1-combat). What single creatures do is in [enemy-ai.md](enemy-ai.md), spells are in [spells.md](spells.md), and the Avatar's growth is in [avatar-progression.md](avatar-progression.md).
+The layout of the tables is in the [research notes](../EXE-RESEARCH.md#1-combat). The numbers of the natural attacks are in [enemy-ai.md](enemy-ai.md), those of the armour in [avatar-progression.md](avatar-progression.md#6-armour); there is no full table of the weapons yet. What single creatures do is in [enemy-ai.md](enemy-ai.md), spells are in [spells.md](spells.md), and the Avatar's growth is in [avatar-progression.md](avatar-progression.md).
 
 ## Contents
 
@@ -43,13 +43,13 @@ Words used below:
 * A shield is meant to block a fixed percentage of blows while the block is held, but because of a fault it almost never does ([section 5](#5-blocking)). Arrows cannot be blocked.
 * Dexterity does nothing in the damage formula. It is needed to learn weapon skills.
 * Rolling the highest damage of a weapon is a "critical" hit. It adds no damage; it only makes the victim flinch for certain.
-* After a hit, many characters cannot be hurt again for up to a second. The Avatar has a full second.
+* After a hit, a few characters (32 of 352) cannot be hurt again for up to a second. The Avatar has a full second.
 
 ## 2. Notice and choice of target
 
-A creature looks for enemies within its notice range (record +0x54). Inside an inner part of that range it notices them in any direction; further out they must be in its field of view and in sight. `AI_Base::NoticeEnemies` (43EAB0) [H]
+A creature looks for enemies within its notice range (record +0x54). It needs a clear line of sight. Inside an inner part of that range it notices them in any direction; further out they must also be in its field of view. `AI_Base::NoticeEnemies` (43EAB0) [H]
 
-From those it has noticed it makes a list (`AI_Base::BuildCandidateList`, 43CD30) and gives each a score, which starts as the distance. Lower is better. `AI_Base::WeightCandidates` (43CE60) [H]
+It makes a list of the enemies in range (`AI_Base::BuildCandidateList`, 43CD30) and gives each a score, which starts as the distance. Lower is better. `AI_Base::WeightCandidates` (43CE60) [H]
 
 | Situation | Score is multiplied by |
 |---|---|
@@ -76,8 +76,9 @@ The Avatar attacks only on foot and with the weapon drawn. The keys held during 
 Some of these are not what one would expect: [H]
 
 * **The shield bash uses the shield's numbers.** Its damage is the shield's block range: 50 to 80 with a Round Shield, 70 to 100 with a Kite Shield. That is more than most swords do. It needs a shield and one-handed skill 3. (`AI_Avatar::TryAttack` (417BF0), `NpcManager::ApplyMeleeDamage` (4F79D0))
-* **Mode 1 of a staff ignores the staff.** It is a kick with fixed damage 1 to 8 (natural attack 13), whatever staff is held. The effects of a magic staff do not work with it. (`AI_Humanoid::OnAnimEvent`, 4BAD10)
-* **Two-handed axes and hammers thrust.** Every two-handed attack counts as thrust, also that of the Warhammer.
+* **Mode 1 of a staff ignores the staff.** It is a kick with damage 1 to 8 plus the strength bonus (natural attack 13), whatever staff is held. The effects of a magic staff do not work with it. (`AI_Humanoid::OnAnimEvent`, 4BAD10)
+* **Two-handed axes and hammers thrust.** Every two-handed attack counts as thrust, including that of the Warhammer. The one exception is mode 0 of the Sword of Lightning: slash and lightning.
+* **Magic weapons have rows of their own** (table 0x79FA00), which replace the row of the class (`AttackMode_GetFlags`, `AttackMode_GetSpecial`). The Glass Sword thrusts in every mode. The Staff of the Dead and the Crook of Charming have only their own special effect ([section 8](#8-special-effects-of-weapons)): they do not stun with mode 0 or knock down with mode 2. The Sword of Lightning lacks special effect 7.
 
 **Bare hands** depend only on strength, and it counts twice: once in the base damage (punch 2, 4, 6, 8 for strength 0 to 3; kick 3, 6, 9, 12; headbutt 4, 8, 12, 16) and again as the strength bonus of [section 6](#6-the-damage-formula) (0, 2, 4, 8). Before armour, against a victim with a blunt multiplier of 1.0, that makes punch 2, 6, 10, 16; kick 3, 8, 13, 20; headbutt 4, 10, 16, 24. The victim's multiplier changes only the base damage, not the bonus. `NpcManager::ApplyNaturalDamage` (4F82F0), `AI_Avatar::GetDamageBonus` (418590) [H]
 
@@ -94,7 +95,7 @@ At the event the game places a ball in the world:
 * **Weapon** (`NpcManager::WeaponHit`, 4F9BE0): the ball sits on the line of the weapon, at the distance "reach", with the weapon's radius times the size of the attacker. The big brutes (kind 41) get double the radius.
 * **Natural attack** (`NpcManager::NaturalAttackHit`, 4FA110): the ball sits at a bone, for example the jaw or a claw.
 
-Everyone the ball touches is hit, so one swing can hit several enemies. `NpcManager::FindNpcsInSphere` (4FA7C0) decides who is touched: the horizontal distance minus the victim's body radius must not exceed the radius of the ball, and the height must fit (at least 50 units are allowed). It skips the dead, those in a conversation, and those already hit by this swing. [H]
+Everyone the ball touches is hit, so one swing can hit several enemies. `NpcManager::FindNpcsInSphere` (4FA7C0) decides who is touched: the horizontal distance minus the victim's body radius must not exceed the radius of the ball, and the heights must overlap (every victim counts as at least 50 units tall). It skips the dead, those in a conversation, and those already hit by this swing. [H]
 
 There are no head or leg hits: a body has one zone. Which side the blow comes from matters only for blocking.
 
@@ -121,7 +122,7 @@ The chance is the average of the shield's two numbers, in percent:
 
 The Avatar blocks as long as the key is held (`KeyCommand_Defend`, 5B2040). [H]
 
-**A fault: front is almost never true.** For a blow by another character the side is worked out with the rotation of the *attacker* and not of the victim (`NpcManager::GetSideOfNpc` (4F8D10)). The stored rotation of a character is its heading plus 180 degrees, so an attacker who looks at his victim always counts as standing behind it. A raised shield therefore stops a blow only if the attacker looks away from the victim. Tried in the game on 2026-12-25: 0 of 30 blows from the front blocked. The chances in the table above count only when this fault is repaired. The sister function for damage from a point (`NpcManager::GetSideOfPoint`, 4F8E70) uses the victim's rotation and gives the right side. [H]
+**A fault: front is almost never true.** For a blow by another character the side is worked out with the rotation of the *attacker* and not of the victim (`NpcManager::GetSideOfNpc` (4F8D10)). The stored rotation of a character is its heading plus 180 degrees, so an attacker who looks at his victim always counts as standing behind it. A raised shield therefore stops a blow only if the attacker looks away from the victim. Tried in our clang build on 2026-12-25: 0 of 30 blows from the front blocked. The chances in the table above count only when this fault is repaired. The sister function for damage from a point (`NpcManager::GetSideOfPoint`, 4F8E70) uses the victim's rotation and gives the right side. [H]
 
 **What cannot be blocked:** arrows; two-handed mode 3; staff mode 2; and most natural attacks. Only the natural rows 0, 2, 7, 13, 18, 19, 20 and 21 can be blocked (table 0x785AB8). [H]
 
@@ -172,7 +173,7 @@ Each kind of creature has eleven multipliers, one for each damage type (table 0x
 
 If an attack has two types, the multipliers are multiplied with each other. Zeros are left out of that product; only if all are zero is the victim immune. So a creature immune to fire still takes full slash damage from the Flaming Sword. `CombatMult::ApplyMultiplier` (449F10) [H]
 
-Skeletons (kind 22) are a clear example: slash 0.25, blunt 2.0, thrust 0.5, arrow 0. Arrows do nothing to them.
+Skeletons (kind 22) are a clear example: slash 0.25, blunt 2.0, thrust 0.5, arrow 0. Normal arrows do nothing to them.
 
 The Avatar's own row is all 1.0. Intelligence and the Mage Shield should lower some of these values, but that is mostly lost when a game is loaded: see [avatar-progression.md](avatar-progression.md#4-intelligence-as-protection-and-why-it-gets-lost).
 
@@ -207,7 +208,8 @@ The same Avatar against the same Skeleton (defence roll 2) with other attacks:
 | Longsword, Alt = thrust, roll 50 | 50 × 0.5 + 4 − 2 | 27 |
 | Shepherd's crook (30 to 40), blunt, roll 35 | 35 × 2 + 4 − 2 | 72 |
 | Bash with a Round Shield, roll 65 | 65 × 2 + 4 − 2 | 132 |
-| any arrow | × 0 | 0 |
+| normal arrow | × 0 | 0 |
+| flame arrow, mana arrow | fixed damage, resistance ignored | 30, 45 |
 
 With the Gauntlets of Fury each melee line rises by 5. With serpent venom the sum before defence is multiplied by 1.1: the first slash gives (12 + 4) × 1.1 = 17 instead of 16.
 
@@ -233,11 +235,11 @@ An Avatar without any strength has 30 hit points. Without armour, one such blow 
 | 7 | two-handed mode 2 | only the crab Crusty reacts: it flips over (`AI_Crusty::OnHit`, 442830) |
 | 8 | War Bow of Blood | nothing reads it |
 | 11 | staff mode 0, fist mode 2 | stun for 3 seconds; also shuts a Wyrmguard down (`AI_Wyrmguard::OnHit`, 5B5CF0) |
-| 12 | Flaming Sword | flames, for the eye only |
+| 12 | Flaming Sword | flames, visual only |
 | 13 | Gringolet, Staff of the Dead | +10 damage against undead and demons |
 | 14 | one natural attack | takes mana instead of hit points |
 | 15 | Crook of Charming | 1 in 5: casts Charm |
-| 16 | Sword of Lightning | lightning, for the eye only |
+| 16 | Sword of Lightning | lightning, visual only |
 | 17 | Sword of Frost | 1 in 5: casts Freeze |
 | 18 | Glass Sword | 500 damage once, then it is a broken sword with damage 1 |
 
@@ -246,11 +248,11 @@ All in `NpcManager::ApplyMeleeDamage` (4F79D0) unless an address is given. [H]
 * The +10 of special 13 is added after the armour and *after* the test for invulnerability. So Gringolet and the Staff of the Dead do 10 damage even to an undead that is invulnerable or still protected by an earlier hit. [H]
 * The fire, cold or lightning of a magic sword is a second damage type. It changes the damage only through the multiplier of the victim.
 
-**The Guardian** (character 160) is invulnerable and sends the Avatar's blows back. The Avatar takes the damage the blow would have done, but always keeps at least 1 hit point. `AI_Avatar::QueueDamage` (417F70), `AI_Avatar::ApplyQueuedDamage` (417FC0) [H]
+**The Guardian** (character 160) is invulnerable and sends the Avatar's blows back. The Avatar takes the damage of the blow, with nothing taken off for the defence of the Guardian, but always keeps at least 1 hit point. `AI_Avatar::QueueDamage` (417F70), `AI_Avatar::ApplyQueuedDamage` (417FC0) [H]
 
 ## 9. How the victim reacts
 
-These are the reactions of humanoids (`AI_Humanoid::OnHit`, 4BA7C0). A humanoid that is busy with another reaction ignores them. [H]
+These are the reactions of humanoids (`AI_Humanoid::OnHit`, 4BA7C0). A humanoid that is still reacting, drawing or putting away a weapon, or shooting a bow ignores them. [H]
 
 | Reaction | What happens |
 |---|---|
@@ -263,7 +265,7 @@ These are the reactions of humanoids (`AI_Humanoid::OnHit`, 4BA7C0). A humanoid 
 * A stunned Avatar can do nothing until the time is over (`AI_Avatar::Update`, 417150). [H]
 * A hit breaks the spell the Avatar is casting (`AI_Avatar::OnHit`, 4176B0). It breaks a mage's spell too, and the mage waits 2 to 4 seconds before the next (`AI_Mage::OnHit`, 4DD3D0). [H]
 * Every hit by a brute knocks a humanoid down (`AI_Brute::OnHitLanded`, 42F8C0). [H]
-* Hitting one of 164 peaceful characters (Lord British, Iolo, townspeople) costs the Avatar 1 mana and 1 point of the largest mana, for each hit. This is the game's punishment for attacking innocents (`AI_Avatar::OnHitLanded`, 417020). [H]
+* Hitting one of 164 peaceful characters (Lord British, Iolo, townspeople) costs the Avatar 1 current and 1 maximum mana per hit. This is the game's punishment for attacking innocents (`AI_Avatar::OnHitLanded`, 417020). [H]
 
 ## 10. Bows, arrows and explosions
 
@@ -277,20 +279,20 @@ These are the reactions of humanoids (`AI_Humanoid::OnHit`, 4BA7C0). A humanoid 
 | Mode | Arrow | Cost | Direct damage | Explosion |
 |---|---|---|---|---|
 | 0 | normal | 1 arrow | the bow's | none |
-| 1 | three, spread out | arrows | the bow's | none |
-| 2 | flame | an oil flask; without one a normal arrow | 30 fire and blunt | 30, radius 64 |
-| 3 | mana | 20 mana, 10 with Iolo's bow. You need more than that: if nothing is left over, the mana is gone and a normal arrow flies | 45 | 45, radius 128 |
+| 1 | three, spread out | 3 arrows | the bow's | none |
+| 2 | flame | 1 arrow and an oil flask; without a flask a normal arrow flies | 30 fire and blunt | 30, radius 64 |
+| 3 | mana | 1 arrow and 20 mana, 10 with Iolo's bow. You need more than that: if nothing is left over, the mana is gone and a normal arrow flies | 45 | 45, radius 128 |
 
 * The direct damage of flame and mana arrows ignores armour and resistance. That of the explosion does not. (`NpcManager::ArrowHit` (4FA350), `Arrow_ExplodeFire` (517040), `Arrow_ExplodeMana` (517160)) [H]
 * The explosion spares nobody, not even the shooter. [H]
 * The victim of the direct hit normally takes nothing from the explosion: the protection after a hit has already begun. [M]
-* The full Arms of the Magi cut the mana price to a quarter (`SpellManager::SpendMana`, 5F0ED0). [H]
+* The Arms of the Magi (one piece of armour) cut the mana price to a quarter, but never below 1 (`SpellManager::SpendMana`, 5F0ED0). [H]
 
 ## 11. Damage from the surroundings
 
-Fire, traps, spells, falls and drowning go through `NpcRecord::TakeEnvironmentDamage` (4F3660) to `NpcManager::ApplyEnvironmentDamage` (4F89E0). The dead are skipped, and so is the Avatar while a window has stopped the game. [H]
+Fire, traps, spells, falls and drowning go through `NpcRecord::TakeEnvironmentDamage` (4F3660) to `NpcManager::ApplyEnvironmentDamage` (4F89E0). The dead are skipped, and so is the Avatar while an open window pauses the game. [H]
 
-The source says whether resistance and armour count. Area spells and explosions ask for it; falling, drowning and poison do not. Damage of the pure "magic" type (0x100) causes no flinch and gives no protection afterwards. That is why drowning can hurt in every frame. [H]
+The source says whether resistance and armour count. Area spells, explosions, fire and spikes ask for it; falling, drowning and poison do not. Damage of the pure "magic" type (0x100) causes no flinch and gives no protection afterwards. That is why drowning can hurt in every frame. [H]
 
 | Source | Damage | Function |
 |---|---|---|
@@ -301,7 +303,7 @@ The source says whether resistance and armour count. Area spells and explosions 
 
 ## 12. Poison and healing
 
-**Poison** is a store of points. It takes **1 hit point every 8 seconds** until the store is empty. New poison is added, but the store never holds more than the present hit points. Armour does not help, and it can kill. It stops while a window pauses the game. `NpcManager::ApplyPoison` (4F9850), `NpcManager::CurePoison` (4F9900), `NpcManager::UpdatePoison` (4F9920) [H]
+**Poison** is a pool of points. It costs **1 hit point every 8 seconds** until the store is empty. New poison is added, but the store never holds more than the present hit points. Armour does not help, and it can kill. It stops while a window pauses the game. `NpcManager::ApplyPoison` (4F9850), `NpcManager::CurePoison` (4F9900), `NpcManager::UpdatePoison` (4F9920) [H]
 
 **Healing** does not come by itself: I found no natural recovery of hit points or mana. [M] The ways found are these.
 
@@ -310,19 +312,19 @@ The source says whether resistance and armour count. Area spells and explosions 
 | Clean bandage | 5 to 10 (`Usecode_UseBandages`, 5E8CA0) |
 | Dirty bandage | 1 |
 | Food and drink | 1 to 5 (`Usecode_EatFood` (5E8D40), `Usecode_DrinkAlcohol` (5E8E70)) |
-| Light Heal (`SpellLightHeal::Run`, 6522E0) | 30 |
+| Light Heal (`SpellLightHeal::Run`, 6522E0), Yellow Potion | 30 |
 | Full Heal (`SpellFullHeal::Run`, 64BEB0), Serpentwyne | all |
-| Healer | up to 255 (`ConversationProcess::HealNpc`, 61B050) |
+| Phillipa in Moonglow, free | up to 255 (`ConversationProcess::HealNpc`, 61B050) |
 | Shrine | all, also all mana, and ends poison (`ManaRecoverRitual::Run`, 65D580) |
-| Chest armour of the Troll set | 1 every 10 seconds (`BreastplateOfRegeneration::Run`, 414220) |
-| A certain bed on map 9, after 8 game hours, once in 24 | healed by the rest (`PlayerControl::RestInBed`, 525000) |
+| Chest of the Troll | 1 every 10 seconds, but because of a fault only at times: see [avatar-progression.md](avatar-progression.md#6-armour) (`BreastplateOfRegeneration::Run`, 414220) |
+| Any bed on Britannia (map 9), after 8 game hours, at most once in 24 | all, also all mana (`PlayerControl::RestInBed`, 525000) |
 
 ## 13. Death and return
 
 * **A creature** gets the "dead" flag (record +0x48, 0x20), drops what it carries and may leave loot. `AI_Base::OnDeath` (43F0F0), `Loot_DropForCreature` (546610) [H]
 * **The Avatar** falls, and after 10 seconds the menu to load a game opens. `AI_Avatar::OnDeath` (417940), `AvatarDeathProcess::Run` (4186D0) [H]
 * After a kill the Avatar gives a cry of victory one time in four. `AI_Avatar::OnKill` (417B00) [H]
-* The game has a ready function to raise a character (`NpcRecord::Resurrect`, 4F3600), but nothing uses it. [H]
+* The program contains a function that revives a character (`NpcRecord::Resurrect`, 4F3600), but nothing calls it. [H]
 * Some do come back by their own rules: skeletons put themselves together again (`SkeletonReform::SkeletonReform` (526DE0), `SkeletonReform::Run` (527210)), and zombies can split (`AI_Zombie::SplitIntoParts`, 5C14B0). [H]
 * Shamino's return is a story ritual with bell, book and candle, all within 400 units. `Usecode_UseBookOfTruth` (65A490) [H]
 
@@ -332,12 +334,12 @@ Every hit makes the victim call for help, up to four times its own notice range,
 
 Who answers:
 
-* **For a peaceful character**: guards come. Not everyone may call; 13 characters never do, and 4 only half the time.
-* **For all others**: those with the same group number; or, if neither has a group, those of the same type or kind.
+* **Always**: friends with the same group number; or, if neither has a group, those of the same type or kind.
+* **For a peaceful character** guards come too. Other peaceful victims do not call at all (see [enemy-ai.md](enemy-ai.md#calling-for-help)).
 
 ## 15. Target lock
 
-The lock needs a drawn weapon. It sorts the enemies in view by distance and takes the nearest; pressing again takes the next one further away. The next one must be visible and within the view distance less 100 units. After the last one the lock ends. The code was meant to jump back to the first, but that part never works. `NpcManager::LockNextTarget` (4F9340), `NpcManager::LockTarget` (4F9020) [H] for the order, [M] for the distance limit.
+The lock needs a drawn weapon. It sorts the enemies in range by distance and takes the nearest; if that one cannot be seen, nothing happens, even if another is in plain view. Pressing again takes the next one further away. It must be visible and within the view distance less 100 units; if it is not, the lock ends, and those behind it are not tried ([UR-007](../CODE_REVIEW.md#ur-007)). After the last one the lock ends. The code was meant to jump back to the first, but that part never works. `NpcManager::LockNextTarget` (4F9340), `NpcManager::LockTarget` (4F9020) [H] for the order, [M] for the distance limit.
 
 ## 16. Combat music
 
@@ -347,12 +349,12 @@ The music follows the most dangerous enemy that is fighting within 750 units. `N
 |---|---|
 | 1 | common creatures, such as goblins (by kind) |
 | 2 | armed people and mages (by kind) |
-| 3 | kinds 9 and 10, among them the winged gargoyles, and one castle guard (character 154) |
+| 3 | gargoyles (kinds 9 and 10) and one castle guard (character 154) |
 | 4 | undead and demons (record +0xC4, 0x200) |
 | 5 | very dangerous enemies (record +0xC4, 0x10), such as brutes |
 | 6 | the Guardian |
 
-When the fight ends the music plays on for 7 seconds and fades for 3. [H]
+When nobody is left on the Avatar's list of opponents, the music fades out over 3 seconds. If opponents are still on the list, but none fights within 750 units, it first plays on for 7 seconds. [H]
 
 ## 17. Damage to objects
 
@@ -361,7 +363,7 @@ A weapon also strikes objects inside its ball (`Damage_Area`, 623050), with at m
 * **Durability** is a number on the object or its type; 255 cannot be broken. The default handler only lowers it when the damage is *smaller* than what is left. A bigger blow does nothing at all, and nothing ever breaks there. `Usecode_DefaultDamage` (623B60) [H]
 * **Crates and barrels** have their own handler and break at any damage of the right type, however small. `Usecode_BreakContainer` (658BE0) [H]
 * **Webs** lose one step for each hit. `Usecode_DamageCobweb` (5E9DA0) [H]
-* **Explosions** reach four times their power, at most 480 units, and get weaker with distance. A second part within three quarters of the radius is stored in a number that is too small for it, so big explosions give odd values there. `Explosion_Apply` (6234E0) [H]
+* **Explosions** reach four times their power, at most 480 units, and get weaker with distance. A second part within three quarters of the radius is cut to a signed byte, so large explosions give erratic values there. `Explosion_Apply` (6234E0) [H]
 
 ## 18. Corrections to the research notes
 

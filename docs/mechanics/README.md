@@ -33,9 +33,11 @@ against the game data. These documents describe; they do not contain decompiled 
   story ([explained here](quests-and-characters.md#2-story-flags-and-where-they-live)).
 * **random(a, b)** is a whole number from a to b, all about equally likely (`Random_Range` (5E88A0)). Once in 32,768 calls it gives b + 1.
 * **Units.** Times are real time unless the text says game time. One minute of game time is 9000 clock units, which is 9 seconds. 128 world units are one terrain tile.
-* **Confidence.** **[H]** read directly in code or data at the address given; **[M]** read, but the meaning is inferred; **[L]** a guess. A statement that names its function
-  and has no tag is a direct reading. *(unsure)* and *(inference)* mark single statements in some documents.
-* **What was not done.** Nothing here was tried in the running game. Treat every **[M]** and **[L]** as open.
+* **Confidence.** **[H]** read directly in code or data at the address given; **[M]** read, but the meaning is inferred; **[L]** a guess. A statement that names its function and has no tag was read directly there. *(unsure)* and *(inference)* mark single statements in some documents.
+* **What was tried.** These pages were written from the code. Since then a script has gone through the main story, in
+  the original and in our clang build ([Linux port](../LINUX_PORT.md)), and single faults were tried in the clang build;
+  where that is so, the text says it. Everything else was not tried in the running game. Treat every **[M]** and **[L]**
+  as open.
 
 ## Still worth writing
 
@@ -43,4 +45,4 @@ against the game data. These documents describe; they do not contain decompiled 
    [`../ENGINE.md`](../ENGINE.md#16-particle-effects).
 2. **The conversation engine**: how a talk is played (voice, gestures, camera, choices). The outline is in [`../ENGINE.md`](../ENGINE.md#18-conversations-and-speech); what the
    people do with it is in [quests-and-characters.md](quests-and-characters.md).
-3. **The dungeons one by one**: which map number is which place, and what the scripts of each puzzle do. So far only the scripts that touch the story were read.
+3. **The dungeons one by one**: which map number is which place, and what the scripts of each puzzle do. So far only the scripts that touch the story have been read.

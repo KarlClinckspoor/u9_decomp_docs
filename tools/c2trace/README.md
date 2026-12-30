@@ -2,7 +2,7 @@
 
 ## Which tool for which question (2026-12-23)
 Run everything from a `match_eval_*` folder with `uv run python ../c2trace/TOOL`, unless the line says otherwise. Each tool prints its usage
-from its first lines. None of them gives a PASS: that is `try.py` only.
+from its first lines. Paths in the older notes below are those of the old layout: `match/` is now `tools/`, `model_eval/` is `tools/campaign/`. `lin_try.sh`, `prom.sh`, `old/` and `notes/` are not published. None of them gives a PASS: that is `try.py` only.
 
 | Question | Tool |
 |---|---|
@@ -11,10 +11,10 @@ from its first lines. None of them gives a PASS: that is `try.py` only.
 | 0 differences, is it really the same? Which number, literal, branch or switch entry is wrong? | `operands.py HEX FILE.cpp` (also inside quick.py and mq.py); `--all` lists what every symbol stands for |
 | All functions of a file at once? | `mq.py FILE.cpp` (`--show HEX`, `--rows OUT.tsv`; names what it skips) |
 | Which rows are missing? | `autorows.py HEX FILE.cpp` |
-| Which saved version was the closest? | `bestof.py HEX` |
+| Which saved version is closest? | `bestof.py HEX` |
 | Do our declarations fit the callees? | `argcheck.py HEX FILE.cpp` |
 | Same locals and bases with destructors? | `ehread.py HEX:SIZE FILE.cpp` |
-| Does it behave the same? | `../match/behave.py HEX FILE.cpp` (rows and `operands.py` first: a wrong row gives a false DIFF) |
+| Does it behave the same? | `../behave.py HEX FILE.cpp` (rows and `operands.py` first: a wrong row gives a false DIFF) |
 | **Trying source forms** | |
 | Which of my variants is best? | `ev.py` (`ev(..)` one compile each, `bodies(..)` all in one compile, or a text file of variants; `calls=True` shows what is inlined) |
 | The known respellings, automatically? | `respell.py HEX FILE.cpp` |
@@ -28,11 +28,11 @@ from its first lines. None of them gives a PASS: that is `try.py` only.
 | Two equal endings merged or not (limit: 20 bytes) | `passes.py merge ..` |
 | Order of the blocks, common end in the middle | `passes.py layout ..` |
 | Order of instructions | `sched/sched.py HEX FILE.cpp` (sched/README_sched.md) |
-| Order of operands, `[base+index]` | `predictor/predict.py FILE.cpp --func NAME -v` (`-v` names the comparison that flips; without it only the classes) |
+| Order of operands, `[base+index]` | `predictor/predict.py FILE.cpp --func NAME -v` (it names the comparisons that flip; `-v` lists all comparisons with their formulas) |
 | **Looking around** | |
 | Who calls or mentions an address, and in which shapes? | `whocalls.py HEX` (`--ctx N`, `--shape`) |
 | Which original functions contain this instruction sequence? | `grepasm.py` |
-| Does a changed shared header change posted code? | `headcheck.py NAME.h NEW.h` (`--list`: only the users) |
+| Does a changed shared header change finished code? | `headcheck.py NAME.h NEW.h` (`--list`: only the users) |
 | Inside C2.EXE itself | `callers.py`, `show.py`, `xr.py` (read c2.lst) |
 | **All near misses together** (run in c2trace/) | `inventory.py`, `sortmiss.py`, then `classify.py`, `jumps.py`, `side.py`, `dd.py`, `declsweep.py`, `oasweep.py`, `tails.py` |
 
@@ -62,7 +62,7 @@ Runs the real back end (C2.EXE 11.00.7303, SP3) under a small debugger (tracer.c
 - Swapped pair with a small gap: add or remove one use, or one candidate in a block where only one of them is used.
 - Big gap: the source is different in structure. Do not try spellings.
 - Not changing the priorities (tested): loop spelling (up/down, start, pointer or index), int/unsigned/short constants, scope and place of declarations, copies of a parameter, `= h` where h is known to be 0.
-- Not covered: operand order in [a+b], instruction scheduling, stack slot order (stack.c, schedmd.c, addr.c). Same method would work.
+- Operand order in [a+b], instruction scheduling and stack slot order have tools of their own: `predictor/`, `sched/`, `passes.py slots`.
 
 ## Results
 535360 PASS (was score 28). 4F3120 39 -> 29 (second variable for the reserved words; needs h (72) ahead of f (76)). 535500: gap 292 / 280. 4EBC20: gap 126 / 8, structural.
@@ -77,8 +77,7 @@ So when one temp is "rotated", an EARLIER temp is extra or missing in our source
 
 ## Laws found on real functions
 
-- **Shared ending**: identical duplicated tails with identical registers in the original = ONE ending in
-  the source (if/else, then a single call). The compiler duplicates tails after register assignment.
+- **Shared ending**: identical duplicated tails with identical registers in the original can be ONE ending in the source (if/else, then a single call), which the compiler duplicated after register assignment, but only in the cases of rule 16 in COMPILER.md; mostly the ending was written in each branch.
 - **Windows imports**: a call through a hand-made pointer (`g_ShowCursor`) is not the same as a real
   `__declspec(dllimport)` function: the import is loaded later and colours differently (584780).
 - **Named call result**: `int w = f(..); s.b = 0x80 - w / 2;` differs from the one-line form (420350).
@@ -104,23 +103,23 @@ Two separate effects. Checked on our functions where it says so.
 2. **Number of names declared before it** (report Q4; CHECKED, but the report's "period 4, try 1-3 typedefs" is
    too narrow). Order of or/add/and/xor operands, temps and scheduling follow a hash of symbol numbers under /Og.
    Measured on 53F260 and 412840: the result changes every 8 typedefs, cycle 16 and at least 24; 523CD0 needs 14 or more.
-   `typedef int zdN;` is 1 name, `void zdN(int);` is 2. Search 0 to 64: `declsweep.py HEX`, then `declprom.py HEX`.
+   `typedef int zdN;` is 1 name, `void zdN(int);` is 2. The predictor (`pads.py`) has replaced searching.
 
 ## Other rules from the report
 
 - **Scheduling ties keep source (IL) order** (Q2). A swapped pair means other dependencies: value read again
-  later, base pointer from a stack slot or a register. (Not yet useful on 494A50, 5E15F0.)
+  later, base pointer from a stack slot or a register. 
 - **/Ow = /Oa, but calls may change memory** (Q3). 5D2130 matches with /Oa and not /Ow, so the region is /Oa.
 - **[base+index]**: the pointer is the base; with two integers the left operand of `+` is (Q4).
 - **Double mask** `and 0FFh ; and 1` = `if ((u8)(x >> 8) & 1) return 1; return 0;` (Q5; CHECKED: 448650 identical).
 - **`mov al,1 ; test al,dl`** = the 1 is shared with a byte store of 1 to the same object in that block (Q5).
-  5CB7E0 has no such store, so that one is still open.
+  5CB7E0 has no such store; see the rules from the puzzle answers below.
 - **Stack slots** (Q6): smallest size first, then most references, then first reference (arguments right to left).
   Declaration order never matters.
 
 ## /Oa region
 
-The UI library (about 0x5C5000-0x5D3C00) was built with `/Oa`: 5C8A60, 5C9120, 5D1960, 5D2130 become identical
+The UI library (0x5C5000-0x5D5640) was built with `/Oa`: 5C8A60, 5C9120, 5D1960, 5D2130 become identical
 (5D2130 only with /Oa, not /Ow), its matched neighbours still match, 0x5C10F0-0x5C2930 does not. Put
 `// vc5flags: /Oa` in the first line. `flagsweep.py` tries options on all near misses, `flagtest.py` tests
 which matched functions an option would break.
@@ -151,6 +150,6 @@ another place: that is a wrong `if` scope in our source, not a compiler effect (
 ## Exception map and classifier (2026-12-14)
 - `ehread.py HEX:SIZE SRC.cpp`: locals/bases with destructors, in the order they are built, original next to ours; `--scan` checks all near misses. Solved 4EBC20 (a base class needed a destructor) and 408780 (two members belonged to the base class).
 - `classify.py`: after `inventory.py` and `sortmiss.py 250`, writes `w/classes.tsv`: which rule each near miss points to.
-- **Frame larger than ours** = a helper returns its struct by value (`Pos3 f();`, not `f(Pos3 *)`): temporaries never share stack slots, block-scoped variables do (407040).
+- **Frame larger than ours** = a helper returns its struct by value (`Pos3 f();`, not `f(Pos3 *)`): which temporaries share a stack slot is in rules 49 and 50 of COMPILER.md (407040).
 - Two sibling states in the map (1 -> 0 and 2 -> 0) = two objects that are not alive together.
-- `-t * k` is folded to `-(t * k)`; `q = -t; q * k` (or an inline helper with a const reference) keeps the original order (5E63F0, not solved yet).
+- `-t * k` is folded to `-(t * k)`; `q = -t; q * k` (or an inline helper with a const reference) keeps the original order (5E63F0).
