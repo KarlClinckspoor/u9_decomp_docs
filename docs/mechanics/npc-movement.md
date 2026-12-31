@@ -3,11 +3,7 @@
 What a body can do (step, climb, jump, swim), how fast it is, and how it finds its way. What makes an NPC set off is in
 [npc-schedules.md](npc-schedules.md); water, breath and falling are in [world.md](world.md).
 
-**How this was found.** All of it comes from reading the decompiled code of `u9.exe`, and the layout of `highway.dat`
-was checked against the whole shipped file. It was not tried in the running game. Tags: **[H]** read directly at the
-address given, **[M]** read, but the meaning is inferred, **[L]** a guess. A statement without a tag that names its
-function is [H]. Addresses are hexadecimal. Distances are world units: 128 units are one terrain tile, 64 are meant as
-one metre.
+The layout of `highway.dat` was checked against the whole shipped file. Tags, units and other conventions: see [README.md](README.md#conventions).
 
 Ultima IX has no navigation mesh and no walk grid made in advance. A creature searches its way on the spot, against the real geometry
 of the level. Long trips follow a road network of placed markers.
@@ -83,8 +79,8 @@ An option can multiply the speed of the Avatar; one key command switches it: `UA
 ## 3. Long trips: the highway network
 
 Schedules (going home, to work, to the tavern) send people along **highways**: chains of points that the designers placed as
-markers. The file is `static/highway.dat`. How a journey runs, its speed and its faults are in [npc-schedules.md](npc-schedules.md#4-travel-between-places). In short:
-`HighwayManager::AddMover` (4B5B30) has 64 slots, near travellers really walk each leg with the search of section 4, far ones hop along the line (`HighwayManager::MoveAlongHighway` (4B5E50)).
+markers. The file is `static/highway.dat`. How a journey runs, its speed and its faults are in [npc-schedules.md](npc-schedules.md#4-travel-between-places).
+
 
 **The points are placed markers.** Each highway point is a marker (type 1134) whose link number is the point's id: 50000 to 64117. The file repeats
 its position. For example, point 53501 is at (42449, 32328), exactly where Britannia's marker with link 53501 stands.

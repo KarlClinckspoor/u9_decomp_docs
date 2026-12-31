@@ -60,7 +60,7 @@ The examples are invented. None of them is code from the game.
 
 **1. Compare the branch targets.** A listing with the same instructions can still jump to different places. A comparison tool must count that as an error, not as a detail. Ours did not at first.
 
-**2. One argument too many or too few shifts all later temporaries.** Temporaries take `eax`, `ecx`, `edx` in turn (rule 22), so one missing `push` moves everything after it. Compare the pushes with the `ret N` of the called function: `N` is the number of argument bytes it removes.
+**2. One argument too many or too few shifts all later temporaries.** Compare the pushes with the `ret N` of the called function: `N` is the number of argument bytes it removes.
 
 **3. A constant loaded before a branch that does not use it** usually belongs inside that branch. A `je` that jumps past an increment means that the increment is inside the `if`.
 
@@ -207,6 +207,10 @@ This is read from the compiler's code and checked against its own log, not guess
 **26. A constant in a register** (0, 1 or −1 used several times) cannot be requested. It is one more candidate that wins or loses. If the original keeps a zero in `ebx` and you do not, there are too many strong candidates in your version. Removing a named variable from the hottest loop is the first thing to try.
 
 **27. Stores that nobody reads still count.** A `done = 0;` directly after `if (done) break;` can leave no code, and still have changed the registers. (From the project.)
+
+**82. A constant without a register of its own is cut into pieces.** When 0 is used often, the compiler treats it like a variable. If no register is free for the whole function, it is cut. The allocator walks through the blocks with a list of free registers and cuts just before the use where the list becomes empty; then the list starts again without the registers that are taken *at that place*. So a piece can get a register such as `edi` only if the variable that held `edi` has ended before the piece's first use, and the constant is not used between those two points. A comparison of a loaded value with 0 (`while (p)`) is such a use, however it is written. A comparison of the result of a call or of a calculation is not. An outside solver traced this. We checked only the last statement, about calls and calculations, ourselves.
+
+**83. How `if` tests nest can decide a register, even when no instruction changes.** The walk follows the order of the code and the jumps between the blocks. `if (!e) { search } if (!e) { create }` and `if (!e) { search; if (!e) { create } }` give the same instructions in that function (GetTexture of 1.18), but only the first gives the original registers. So when only registers differ, also try the nesting of tests far from the difference. This one we checked in the whole program.
 
 ## E. Operand order and the declaration count
 
@@ -528,14 +532,6 @@ With `/O2`, `a` calls `twice`. With `/O2 /Ob2` the call is gone, and only `lea e
 | A volatile read is never folded | Comparisons still are (rule 63) |
 | The game was built without `/Ob2` | It was built with it (rule 75) |
 | `if (0)` blocks are often needed | Nearly all only moved the declaration count (rule 64). One stays: it stands for code that the compiler threw away |
-
-The last function of version 1.18 had the right instructions and the wrong registers in one block. Its cause is a rule of its own:
-
-**A constant without a register of its own is cut into pieces.** When 0 is used often, the compiler treats it like a variable. If no register is free for the whole function, it is cut. The allocator walks through the blocks with a list of free registers and cuts just before the use where the list becomes empty; then the list starts again without the registers that are taken *at that place*. So a piece can get a register such as `edi` only if the variable that held `edi` has ended before the piece's first use, and the constant is not used between those two points. A comparison of a loaded value with 0 (`while (p)`) is such a use, however it is written. A comparison of the result of a call or of a calculation is not. An outside solver traced this. We checked only the last statement, about calls and calculations, ourselves.
-
-**How `if` tests nest can decide a register, even when no instruction changes.** The walk follows the order of the code and the jumps between the blocks. `if (!e) { search } if (!e) { create }` and `if (!e) { search; if (!e) { create } }` give the same instructions in that function (GetTexture of 1.18), but only the first gives the original registers. So when only registers differ, also try the nesting of tests far from the difference. This one we checked in the whole program.
-
-Many places still use `volatile`, and for most we do not know what stood there in 1999 ([code review, 8.1](CODE_REVIEW.md)).
 
 ## How we found this out
 

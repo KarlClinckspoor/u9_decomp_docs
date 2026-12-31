@@ -1,17 +1,13 @@
 # Ultima IX: creature and NPC AI
 
 How creatures and people decide what to do in Ultima IX: Ascension: whom they notice, whom they attack, when they
-strike, cast, block or run. It is read from the decompiled `u9.exe` and from the shipped data. Most of it was not tried
-in the running game. See [README.md](README.md) for the conventions. What a creature leaves behind and how it gets into
+strike, cast, block or run. It is read from the decompiled `u9.exe` and from the shipped data. What a
+creature leaves behind and how it gets into
 the world is in [loot-and-spawning.md](loot-and-spawning.md); how it finds its way in
 [npc-movement.md](npc-movement.md); the spells in [spells.md](spells.md); the damage formulas in
 [`EXE-RESEARCH.md`](../EXE-RESEARCH.md).
 
-Functions are named `Class::Function` (address). Tags: **[H]** read directly at the address given; **[M]** read, but the
-meaning is inferred; **[L]** a guess.
-
-Units: 128 world units are one terrain tile. Times are real milliseconds or seconds. `random(a, b)` is a whole number
-from a to b, both included. **R** is the notice range of the creature (record +0x54). "Record" is its entry in
+Tags, units and other conventions: see [README.md](README.md#conventions). **R** is the notice range of the creature (record +0x54). "Record" is its entry in
 `runtime/NPC.FLX`, "object flag" a bit in the flags of the placed object (+0x14). "Row" is a line of the table of natural
 attacks (section 6).
 
@@ -170,90 +166,7 @@ AI_Base (92 slots)
        |-- AI_Mage: AI_Guardian
 ```
 
-A **slot** is the byte offset of a virtual function in the vtable. A class changes a behaviour by putting its own
-function there. The address is the version of the class in the heading. **[H]**
-
-### AI_Base
-
-| slot | function | what it does |
-|---|---|---|
-| 004 | `StartAttack` 43DC80 | begins an attack; empties the list of creatures this attack has already hit, so each is hit once |
-| 008, 014 | `StartBlock` 43DC90, `StartDodge` 43DCF0 | nothing in the base |
-| 00C, 010 | `Stun` 43DCA0, `EndStun` 43DCD0 | stun for some time, end of it |
-| 018, 01C | `BlocksNaturalAttack` 43DD30, `BlocksWeaponAttack` 43DD00 | does it block this hit? |
-| 020 | `OnDeath` 43F0F0 | death (section 5) |
-| 028, 02C | `OnHit` 43F410, `OnBlockedHit` 43F660 | it was hit; it blocked a hit |
-| 030 | `OnIncomingAttack` 43F670 | somebody starts an attack on it |
-| 038, 03C | `OnHitLanded` 43F690, `OnAttackBlocked` 43F810 | its own attack hit; was blocked |
-| 040 | `OnNpcDied` 43F970 | somebody else died |
-| 048 | `OnUsed` | the player used (touched) it |
-| 04C | `SpawnHitSpark` 43F840 | the spark of a hit |
-| 060 | `OnKill` 43FA00 | it killed somebody |
-| 064 | `WanderStep` 43EC70 | one step of wandering |
-| 068, 06C | `SpawnDeathDebris` 43D700, `SpawnDeathBlood` 43DA90 | skull, entrails, blood |
-| 070, 074 | `FaceNpc` 43DD60, `IsFacingNpc` 43DDB0 | turn to somebody; is it facing them within an angle? |
-| 07C, 080, 084 | `GetHeadingToNpc` 43DEE0, `GetHeadingFromNpc` 43DF60, `GetDistanceToNpc` 43DFE0 | directions and distance (99999 if there is no such NPC) |
-| 088 | `CanSeeNpc` 43E0C0 | sight test |
-| 08C | `IsFriendly` 43E200 | friend or enemy |
-| 090 | `GetRadius` 43E4C0 | body radius |
-| 094 to 0AC | `IsAttacking`, `IsBlocking`, `IsMoving`, `IsPathfinding`, `IsIdle`, `IsPathBlocked`, `IsStunned` | questions about the present action |
-| 0B0, 0B4, 0B8 | `OnAnimEvent` 43CB80, `OnAnimLoop` 43CB90, `OnAnimEnd` 43CBA0 | messages of the animation; the moment of a hit comes through 0B0 |
-| 0BC, 0C0, 0C4 | `OnPathFinished` 43CBB0, `OnMoveEnded` 43CC00, `OnMoveObstructed` 43CC10 | messages of the movement |
-| 0C8, 0CC | `OnSpellFinished` 43CC20, `OnEffectEvent` 43CC90 | messages of spells and effects |
-| 0D0, 0D4, 0D8 | `MoveToPoint` 43D400, `MoveToNpc` 43D220, `ShouldKeepApproaching` 43D210 | walking with a path |
-| 0DC, 0E0, 0E4 | `Save`, `Load`, `Init` 43CB00 | saved game, start |
-| 0EC, 0F0 | `StartCombat` 43E9F0, `EndCombat` 43EA40 | begin and end of a fight |
-| 0F4, 0F8, 0FC | `GetTargetPosition` 43FB30, `IsTargetWithin`, `IsNearHome` | target and home |
-| 100 | `RemoveCandidate` 43D0B0 | takes somebody off the candidate list |
-| 104 | `SpawnBloodSpray` 43E690 | blood |
-| 114, 11C, 120 | `UpdateInRange` 43E8D0, `CanAct` 43CC50, `UpdatesWhenDead` 416B10 | may the brain run? `CanAct` is false when dead, held or stunned |
-| 124 | `CanAttack` 416B20 | returns 1; a class can say no |
-| 128, 12C | `SelectTarget` 43CF30, `GetBestCandidate` 43CEF0 | choice of the target |
-| 134, 138 | `ClearEnemyLists` 43CC30, `SuspendCombat` 43EFD0 | forget enemies; end the fight and notice nobody any more (used by the Fog spell through `NpcManager::MakeAllLeaveCombat` (4F9AE0), see [spells.md](spells.md)) |
-| 13C, 140 | `BuildCandidateList` 43CD30, `WeightCandidates` 43CE60 | who is in range or has attacked it, who counts most |
-| 144, 14C | `ExpireAttachments` 43E9A0, `AddTimedAttachment` 43E870 | things that hang on the creature for a while |
-| 148, 150 | `NoticeEnemies` 43EAB0, `Update` 43CCA0 | notice test, brain |
-| 154, 15C | `IsTouchedBySphere`, `IsTouchingNpc` 43D5D0 | contact tests |
-| 160 | `AcceptsTarget` 416BA0 | would let a class refuse a target, but no class uses it |
-| 164, 168, 16C | `StartIdleAction` 416BB0, `UpdateIdleAction` 416BC0, `IsIdleActionDone` | behaviour without a fight |
-
-### AI_Humanoid adds or replaces
-
-| slot | function | what it does |
-|---|---|---|
-| 170 | `EquipWeapon` 4BA080 | takes a weapon in hand |
-| 174, 178 | `IsDrawingWeapon` 4BA630, `IsSheathingWeapon` 4BA640 | |
-| 17C, 180 | `PlayAttackVoice` 4B9000, `PlayWeaponSound` 4B9010 | |
-| 184 | `ArmSelf` 4B7F60 | empty; each class gives itself weapons here |
-| 188 | `FindCarriedWeaponOfClass` 4B7F70 | first carried weapon of a class |
-| 18C | `LoadWeaponTrailParams` 4BB760 | look of the ribbon behind the weapon |
-| 190, 194, 198 | `TakeArrowFromQuiver` 4B8110, `ReturnArrowToQuiver` 4B82B0, `TakeArrowFromInventory` 4B8370 | arrows |
-| 19C, 1A0 | `DrawWeapon` 4B8720, `SheatheWeapon` 4B8840 | |
-| 1A4 | `StopBlock` 4B8B60 | |
-| 1A8, 1AC | `KnockDown` 4B8B90, `StartGetUp` 4B8F70 | |
-| 1B0, 1B4, 1B8 | `IsBusy` 4BA510, `IsWeaponDrawn` 4BA680, `IsReadyToAttack` 4BA740 | |
-| 1BC | `ShootArrow` 4B9520 | looses the arrow of a bow |
-| 1C0 to 1CC | `StartWeaponTrail` 4B91C0, `StopWeaponTrail` 4B9330, `StartBloodTrail` 4B9370, `StopBloodTrail` 4B94E0 | |
-| 0B0 | `OnAnimEvent` 4BAD10 | at the hit moment: weapon blow, arrow, or fist, foot and head |
-
-### AI_Flying, AI_Fish, AI_Wolf
-
-| slot | `AI_Flying` | `AI_Fish` | `AI_Wolf` |
-|---|---|---|---|
-| 004 | `StartAttack` 493260 | `StartAttack` 540970 | `StartAttack` 5BF570 |
-| 150 | `Update` 492350 | `Update` 540020 | `Update` 5BEEF0 |
-| 170 | `InitOnFirstUpdate` 492310 | `InitOnFirstUpdate` 53FFF0 | `ChooseState` 5BF9F0 |
-| 174 | `FlyAround` 492830 | `Swim` 5402C0 | - |
-| 178 | `ChangeCourse` 492A80 | `RiseToSurface` 5404E0 | `ApproachTarget` 5BF760 |
-| 17C | `FindLandingSpot` 492CE0 | `Dive` 540650 | `Wander` 5BF1B0 |
-| 180 | `FlyToLandingSpot` 492DF0 | `ChangeCourse` 5407E0 | `NoticeTarget` 5BF190 |
-| 184 | `UpdateLanded` 493250 | `SwimAway` 540CF0 | `Howl` 5BF290 |
-| 18C | `FinishFallingDeath` 4939B0 | `DieWithBlood` 540EF0 | - |
-| 190 | `FinishDeath` 493AD0 | `Die` 541020 | - |
-| 194 | `ChooseState` 493B90 | `ChooseState` 5410E0 | - |
-| 198 | `SetState` 493BD0 | `SetState` 541120 | - |
-| 19C | - | `PlayAnimation` 541140 | `GetTurnAnimation` 5C0280 |
-| 1A0 | `PlayAnimation` 493D90 | - | - |
+A class changes a behaviour by putting its own function into the table of virtual functions. Which function stands in which slot is listed in [ENGINE.md](../ENGINE.md#slots-of-the-ai-classes).
 
 ---
 

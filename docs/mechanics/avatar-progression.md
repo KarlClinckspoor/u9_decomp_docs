@@ -2,7 +2,7 @@
 
 How the Avatar grows in Ultima IX: Ascension: attributes, skills, hit points, mana, armour, and the dangers of water and falls. Read out of `u9.exe`.
 
-**Most of this was not tried in the running game**; where something was, the text says so. Tags: **[H]** read directly in the code or data at the address given; **[M]** read, but the meaning is inferred; **[L]** a guess. "Record" is the 316 bytes the game keeps for each character; the Avatar's is number 0. How the numbers are used in a fight is in [combat.md](combat.md).
+Tags, units and other conventions: see [README.md](README.md#conventions). "Record" is the 316 bytes the game keeps for each character; the Avatar's is number 0. How the numbers are used in a fight is in [combat.md](combat.md).
 
 ## Contents
 
@@ -15,8 +15,7 @@ How the Avatar grows in Ultima IX: Ascension: attributes, skills, hit points, ma
 7. [Recovery and potions](#7-recovery-and-potions)
 8. [Breath, water and falls](#8-breath-water-and-falls)
 9. [The start character file](#9-the-start-character-file)
-10. [Flags](#10-flags)
-11. [Open questions](#11-open-questions)
+10. [Open questions](#10-open-questions)
 
 ## 1. The short version
 
@@ -74,7 +73,7 @@ Every trainer asks for dexterity equal to the new level. [H]
 |---|---|---|---|---|
 | Bare hands | 1, 2, 3 | Phineus | 300, 2000, 5000 gold | `PhineusConversationProcess::Run` (6D9150) |
 | One-handed | 1 | Keller | 300 gold | `KellerConversationProcess::Run` (6FA570) |
-| | 2 | Old Jak | 2000 gold, later 1500 | `OldJakConversationProcess::Run` (6A8D90) |
+| | 2 | Old Jak | 2000 gold, 1500 once the demons are slain (flag 93) | `OldJakConversationProcess::Run` (6A8D90) |
 | | 3 | Lyssa | free | `LyssaConversationProcess::Run` (6816B0) |
 | Two-handed | 1 | Duncan | free, for his dagger | `DuncanConversationProcess::Run` (6C5FD0) |
 | | 2 | Duncan | 2500 gold | `DuncanConversationProcess::Run` (6C5FD0) |
@@ -103,15 +102,7 @@ So the protection lasts from a shrine until the next loading. The Mage Shield co
 
 ## 5. Goodness instead of karma
 
-Mana doubles as the measure of virtue. [H]
-
-* **Conversations**: 22 characters can change it by +1 or −1, for example for freeing a prisoner, giving to a beggar, or being cruel (`ConversationProcess::ChangeMaxMana`, 61B070).
-* **Map scripts** can change it too, by up to 5 points ([list](quests-and-characters.md)).
-* **Attacking innocents**: every hit on one of 164 peaceful characters costs 1 mana and 1 of the maximum mana (`AI_Avatar::OnHitLanded` (417020), `NpcRecord::DecreaseMaxMana` (4F4030)). Guards may come as well: see [combat.md](combat.md#14-calling-for-help).
-* **Who judges it**: the fortune teller Irina gives one of three answers: below 20, up to 40, above 40 (`IrinaConversationProcess::Run`, 6CF9F0). She reads the **present** mana, not the largest. So an Avatar who has just cast spells is judged as worse, and a shrine or a mage's start counts as goodness.
-* Prices in shops do not depend on it.
-
-A few good deeds can be repeated without limit, for example giving Serpentwyne to Hayley (`HayleyConversationProcess::Run`, 6B99A0).
+There is no karma number. Good and bad deeds change the **maximum mana**, by talks, by map scripts and by blows against peaceful characters; see [quests-and-characters.md](quests-and-characters.md#9-maximum-mana-the-hidden-measure-of-goodness). [H]
 
 ## 6. Armour
 
@@ -148,20 +139,7 @@ Heavy armour makes the Avatar sink in water (`AvatarMovementCon::Run`, 418B80). 
 
 Hit points and mana do not come back with time; I found no such code. [M] The list of ways to heal is in [combat.md](combat.md#12-poison-and-healing).
 
-| Potion number | Effect (`DrinkPotionProcess::Run`, 62C5F0) |
-|---|---|
-| 0 | invisibility |
-| 1 | Mana Breath: no breath needed |
-| 2 | poison, 10 points |
-| 3 | mana to its maximum |
-| 4 | invulnerable for 5 seconds |
-| 5 | cures poison |
-| 6 | light healing |
-| 7 | Infernal Armor |
-| 8 | restores everything (`DrinkPotionProcess::RestoreEverything`, 62CF70) |
-| 9 | serpent venom |
-
-**Serpent venom** gives +10 % damage with weapons and fists for 30 seconds, at most 60 if more is drunk. When it ends it takes 15 % of the present hit points. `SerpVenomEffect::Init` (638840), `SerpVenomEffect::~SerpVenomEffect` (6386F0) [H]
+What each potion does, serpent venom included, is in [rituals-and-alchemy.md](rituals-and-alchemy.md#4-potions).
 
 ## 8. Breath, water and falls
 
@@ -190,19 +168,6 @@ The game can start with a ready-made Avatar from a text file, instead of the usu
 | Interface | which parts are shown, such as compass and backpack |
 | Flags | 480 story flags by name |
 
-## 10. Flags
+## 10. Open questions
 
-A flag is a number the game remembers for the story. Those that matter here:
-
-| Flag | Meaning |
-|---|---|
-| 480 | favoured virtue, 0 to 7 |
-| 18 | Iolo has given his bow and lesson |
-| 93 | the demons are slain: Old Jak becomes cheaper |
-| 160, 161, 162 | the three victories over Phineus |
-| 768 | a fight with Phineus is running |
-
-## 11. Open questions
-
-* Property 0x54, which editors label "Regeneration", has nothing to do with health: it marks things that grow back ([loot-and-spawning.md](loot-and-spawning.md#8-things-that-grow-back)). For property 0x55 no reader was found. [M]
 * The two damage types 0x10 and 0x20, which intelligence should also lower, have no certain name.

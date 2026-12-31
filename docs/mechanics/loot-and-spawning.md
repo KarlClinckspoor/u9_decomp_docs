@@ -1,11 +1,9 @@
 # Ultima IX: loot and spawning
 
 What creatures leave behind when they die, and how creatures and things get into the world of Ultima IX: Ascension. It
-is read from the decompiled `u9.exe` and from the shipped data. It was not tried in the running game. See
-[README.md](README.md) for the conventions and [enemy-ai.md](enemy-ai.md) for how the creatures behave.
+is read from the decompiled `u9.exe` and from the shipped data. How the creatures behave is in [enemy-ai.md](enemy-ai.md).
 
-Functions are named `Class::Function` (address). Tags: **[H]** read directly at the address given; **[M]** read, but the
-meaning is inferred; **[L]** a guess. Units: 128 world units are one terrain tile; one "chunk" is a square of 1024 units, the
+Tags, units and other conventions: see [README.md](README.md#conventions). One "chunk" is a square of 1024 units, the
 piece in which the world is loaded. An **object flag** is a bit in the flags of a placed object, a **property** a numbered
 value attached to it.
 
@@ -165,11 +163,6 @@ Most creatures are simply placed in the map files (`runtime/nonfixed.*`). They a
 
 | property | meaning |
 |---|---|
-| 0x10 | health |
-| 0x42 | size |
-| 0x43 | 1 or 0xFFFF: takes no part in fights |
-| 0x44 | what it does in peace |
-| 0x45 | notice range and field of view |
 | 0x56 | hours of the day in which it exists: first minute in the low 16 bits, last minute in the high 16 bits |
 
 The hours are tested only when the chunk is loaded: `ObjectStore::CreateInstance` (4CBD80). A span may cross midnight. **[H]** See

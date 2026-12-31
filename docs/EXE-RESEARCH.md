@@ -3,7 +3,8 @@
 Findings about the GOG `u9.exe` (4,593,152 bytes, SHA-256 `83915175…`) that the editor builds on. Each was found by
 reading the disassembly and then checked by a second, independent pass before code used it; anything still unchecked
 is marked **unaudited**. This file holds descriptions and addresses only, no decompiled code. The working notes,
-scripts and disassembly dumps stay out of the repository (`analysis/`, ignored).
+scripts and disassembly dumps stay out of the repository (`analysis/`, ignored). These notes were made for an editor
+that is a project of its own; file names such as `tools/u9mon.py` belong to it.
 
 Address conventions: virtual addresses (VA) as the game sees them. File offsets: `.text` = VA − 0x400C00, `.rdata` =
 VA − 0x401000, `.data` = VA − 0x401A00 (VAs from 0x837C00 up are uninitialised data, not in the file).
@@ -11,8 +12,6 @@ VA − 0x401000, `.data` = VA − 0x401A00 (VAs from 0x837C00 up are uninitialis
 Confidence: **high** = read in code or data at the addresses given; **medium** = strong inference; **low** = guess.
 
 ## 1. Combat
-
-Used by: `src/U9.Formats/Combat` (tables), `src/U9Editor.Core/CombatMath.cs` (rules), the Combat balance window.
 
 ### Where the numbers are
 
@@ -22,7 +21,7 @@ Used by: `src/U9.Formats/Combat` (tables), `src/U9Editor.Core/CombatMath.cs` (ru
 
 | Table | VA | File offset | Layout |
 |---|---|---|---|
-| Weapons T1 | 0x79F268 | 0x39D868 | 52 × 28 bytes: u32 type (low 16 bits compared), u32 class (0 fist, 1 one-handed, 2 two-handed, 3 staff/pole, 4 bow, 5 shield, 6 light), u32 min, u32 max (shield: block roll), f32 reach (bows: range), f32 hit-sphere radius, u32 magic-item id (not read by damage code) |
+| Weapons T1 | 0x79F268 | 0x39D868 | 52 × 28 bytes: u32 type (low 16 bits compared), u32 class (0 fist, 1 one-handed, 2 two-handed, 3 staff/pole, 4 bow, 5 shield, 6 light), u32 min, u32 max (shield: a tenth of it is added to the Avatar's defence; it is also the damage of its bash), f32 reach (bows: range), f32 hit-sphere radius, u32 magic-item id (not read by damage code) |
 | Weapons T2 | 0x79F818 | 0x39DE18 | 13 more records, searched after T1; not exact twins (Broadsword 3780 has radius 10 against T1's 20; T2[11] is a suit of armour) |
 | T1↔T2 pairs | 0x79F988 | 0x39DF88 | 13 u16 pairs |
 | Weapon classes | 0x79F1F8 | 0x39D7F8 | 7 × 16 bytes; field 2 the equipment slot |
@@ -30,7 +29,7 @@ Used by: `src/U9.Formats/Combat` (tables), `src/U9Editor.Core/CombatMath.cs` (ru
 | Avatar armour | 0x780C70 | 0x37F270 | 72 × 16 bytes = 6 slots × 12 levels: u32 type, u32 slot (0 helmet, 1 gauntlets, 2 leggings, 3 arms, 4 chest, 5 boots), u32 level, u8 min, u8 max |
 | Natural attacks | 0x785738 | 0x383D38 | 28 × 24 bytes: u32 min, u32 max, f32 reach, f32 radius, u32 damage flags, u32 special; bone names at VA 0x7859D8 |
 | Multipliers | 0x84E598 (memory) | built by code at VA 0x44A040–0x44B503 (file 0x49440) | 64 kinds × 11 f32, one per damage bit |
-| Unreported table | 0x79FE28 | 0x39E428 | 65 × 64 bytes keyed by type, read by FUN_005B61E0 (purpose unknown) |
+| Weapon trails | 0x79FE28 | 0x39E428 | 65 × 64 bytes keyed by type: the look of the trail behind the weapon, read by `WeaponTrailTable_CopyRecord` (5B61E0) |
 
 Damage bits (attack-mode and natural-attack flags, and the multiplier columns): 0x1 slash, 0x2 blunt, 0x4 thrust,
 0x8 arrow, 0x40 fire, 0x80 cold, 0x100 magic/mana, 0x400 lightning; 0x10, 0x20 and 0x200 unknown.
@@ -49,12 +48,46 @@ of 0 or less gives 0 (immune); no flags give 0. A creature's row is copied at sp
 NPC.FLX record +0x44. Kinds range −1..62; the 58 records of kind −1 read before the table (and, per the attack
 research below, never attack). A second factor by class and mode (this+0x17C) is always 1.0.
 
+**The class × mode matrix** (2026-11-26; found, then audited by a second independent pass, every claim confirmed):
+a second melee factor, per creature kind, by the attacker's weapon class and the attack mode, built but never
+connected.
+
+- **The table.** A static initialiser (VA 0x4143F0, reached from the CRT start-up list at .data 0x77F018 through
+  the jump at 0x414280) calls a 16-float setter (0x4142B0) 64 times. It fills a global table at VA 0x837F10
+  (uninitialised data) with 64 matrices of 4 × 4 floats, one per kind, at 0x837F10 + kind × 64. Every value is
+  1.0, pushed as `push 0x3F800000` (1,008 five-byte pushes, editable in place), except kind 16. Kind 16's matrix
+  is all 0.0, pushed as 16 `push 0` of two bytes each, and no NPC.FLX record has kind 16.
+- **The copy that was dropped.** The AI base constructor (VA 0x43BFF0, also run for the Avatar, kind 0) fills its
+  own matrix at +0x17C with 1.0 (0x414290). Near its end, at 0x43C2FB, it calls a loader at VA 0x4143C0 with the
+  kind in `ecx` and the matrix in `edx`: the same arguments the next call, the multiplier-row copy at 0x449FD0,
+  receives. The loader is a lone `ret` and 15 bytes of padding. A global getter for the table (VA 0x4143D0,
+  32 bytes with padding) is never called. So every creature fights with an all-1.0 matrix.
+- **The read.** Melee alone reads it, once (0x4F7BE9, getter 0x414330). It uses the defender's matrix: row = the
+  attacker's weapon class, with shield 5 counted as one-handed 1; column = the attack mode 0-3 (attacker +0x38).
+  It multiplies together with the damage-type multiplier. Bows, natural attacks and environment damage never read
+  it.
+- **When it is skipped.** Melee against the Avatar returns early, before the read, when [[[0x850228]+0xCC]+0x20]
+  equals [0x7494D8]. The number compared is that of the current map, and the constant is 14: on map 14, the start map,
+  the Avatar takes no damage.
+- **Rows that don't fit.** Bows (class 4) are sent away from melee at 0x4BB115, and unarmed attacks take the
+  natural-attack path, so row 0 is unused in practice. Light items (class 6: types 0x23E-0x240 and 0x35F-0x360)
+  sit in the bow slot and are not filtered out. Row 6 would read past the matrix into multiplier-row entries 8-10,
+  and with mode 3 into the integer 10000 at +0x1E8, which as a float is about 1e-41: zero damage. Whether the game
+  ever starts a melee attack with a light equipped is not settled. An item type found in neither weapon table
+  leaves the class unwritten (whatever was on the stack).
+- **Making it work (a proposal, not tested).** The loader slot and the uncalled getter after it are 48 contiguous
+  bytes that nothing else references. A 23-byte copy fits there: esi = 0x837F10 + kind × 64, edi = edx, 16 ×
+  `movsd`. Since kind −1 creates no AI object and kinds stop at 62, the index stays inside the table. With the
+  shipped all-1.0 values the game plays as before; editing the pushes then gives per-kind weapon resistances.
+
 **`runtime/NPC.FLX`**: record 0 is 352 records × 316 bytes (room for 512 at run time). A creature's type number is its
 record number; templates have 0x800 in +0x48 and spawned copies use 352-511. Fields: +0x04 name, +0x26 u8 default
 defence, +0x28/+0x2C/+0x30 strength, dexterity, intelligence, +0x34/+0x36/+0x38 u16 HP, maximum, base maximum,
-+0x3A/+0x3C/+0x3E mana, +0x44 i32 kind, +0x48 flags (bit 0 invulnerable, 0x20 immune to environment damage, 0x800
-template), +0xC4 flags (bit 2 invulnerable, 0x200 undead/demon, 0x400 outgoing damage × 1.1, which no record has).
-**Saved games carry all 512 NPC records and the TYPES table, so NPC.FLX changes reach new games only.**
++0x3A/+0x3C/+0x3E mana, +0x44 i32 kind, +0x48 flags (bit 0 invulnerable, 0x20 dead, 0x800 template), +0xC4 flags (bit
+2 short protection after a hit, 0x200 undead/demon, 0x400 outgoing damage × 1.1: no record has it, serpent venom sets
+it while it works). **Saved games carry all 512 NPC records and the first 512 rows of the TYPES table (the
+characters), so changes to NPC.FLX reach new games only. Changes to the item types in TYPES.DAT work in old saved
+games too.**
 
 ### The damage rules
 
@@ -62,7 +95,7 @@ Random numbers: random(min, max) is `rand() × (max − min + 1) / 32767 + min` 
 (max + 1 one time in 32,768).
 
 **Melee** (FUN_004F79D0):
-1. No damage in no-combat mode when the defender is the Avatar.
+1. No damage when the defender is the Avatar on map 14, the start map.
 2. Base: the attacker's property 0x76 (Min/Max Damage: low 16 bits min, high max) when it has one, else random(weapon
    min, max). The property replaces the weapon.
 3. × 1.0 (class/mode matrix) × the defender's multiplier for the attack's flags, truncated.
@@ -73,19 +106,21 @@ Random numbers: random(min, max) is `rand() × (max − min + 1) / 32767 + min` 
 7. A block cancels the hit; the invulnerable take nothing; special 13 adds 10 against +0xC4 bit 0x200.
 8. HP falls by the damage when it is above 0.
 
-**Bows** (FUN_004F86B0): the same, with mode 0, no strength bonus, no × 1.1; specials 4 and 14 only. **Natural
-attacks** (FUN_004F82F0): property 0x76, else the row; rows 0-2 (punch, kick, headbutt) are worked out from the
-attacker's strength (+0x28): 2·Str+2, 3·(Str+1), 4·Str+4 (their min and max are unused). **Environment damage**
+**Bows** (FUN_004F86B0): the same, with mode 0, no block, no strength bonus, no × 1.1; specials 4 and 14 only.
+**Natural attacks** (FUN_004F82F0): property 0x76, else the row; rows 0-2 (punch, kick, headbutt) are worked out from
+the attacker's strength (+0x28): 2·Str+2, 3·(Str+1), 4·Str+4 (their min and max are unused). **Environment damage**
 (FUN_004F89E0): multipliers and armour only with flag bit 4; 0x77 ignored.
 
-On-hit specials: 4 poison (adds random(0, damage) over 8 s, 0x4F9850), 12 fire burst, 13 +10 against undead and
-demons, 14 damage to mana instead, 15 20% charm, 16 lightning visual, 17 20% freeze, 18 Glass Sword shatters into type
-0x12B8. Blocking uses the class row only; the per-weapon "blockable" field and specials 5-8 and 11 are not read by
-damage code.
+On-hit specials: 4 poison (random(0, damage) points, then 1 HP every 8 seconds until they are used up, 0x4F9850), 12
+fire burst, 13 +10 against undead and demons, 14 damage to mana instead, 15 20% charm, 16 lightning visual, 17 20%
+freeze, 18 Glass Sword shatters into type 0x12B8. Blocking uses the class row only; the per-weapon "blockable" field
+and special 8 are not read by damage code. Specials 5, 6 and 11 are read by the reactions of humanoids, 7 by the
+Crusty, 11 also by the Wyrmguard.
 
-**Properties**: 0x10 is a breakable item's HP (else TYPES.DAT +0x0D; 0xFF indestructible) and a hazard's damage; on
-NPCs (18 placements on map 9) its effect is unknown. 0x14 holds a spell number in its high 16 bits. Unique NPCs read
-0x76/0x77 from a global store ([[0x91F0E0]+0xD0]).
+**Properties**: 0x10 is a breakable item's HP (else TYPES.DAT +0x0D; 0xFF indestructible) and a hazard's damage; on an
+NPC it is the current HP, set when the NPC comes into the loaded area (`NpcObjectTable::InitNpc`, 0x4F29D0). It cannot
+exceed the maximum in the record, so it can weaken an NPC but not strengthen it. 0x14 holds a spell number in its high
+16 bits. Unique NPCs read 0x76/0x77 from a global store ([[0x91F0E0]+0xD0]).
 
 ### Who attacks with what
 
@@ -97,8 +132,8 @@ Research of 2026-11-25, audited the same day (every claim confirmed); the Combat
   contents whose weapon class matches exactly (FUN_004B7F70), else creates a fixed default type (FUN_004F3B20):
   kind 36 Scimitar 4789; 22 Buckler 753 + Broadsword 1042; 42, 57, 61 Kite Shield 754 + Longsword 5388; 62 Shield
   2661 + Broadsword 1042; 15 Battleaxe 2640; 41 Spiked club 4940; 9 Gargoyle Staff 5389; 40 Staff 3692; 38 Novice bow
-  4836. Kinds 0, 14, 34, 39, 49, 56 and 63 fight unarmed (rows 0-2); mages (39, 56) also cast the spells in their
-  properties 0x72/0x73 (bit masks).
+  4836. Kinds 0, 39, 49, 56 and 63 fight unarmed (rows 0-2); mages (39, 56) also cast the spells in their properties
+  0x72/0x73 (bit masks).
 - Natural rows by kind: 1 → 26, 2 → 27, 3 and 25 → 6, 4 → 10 and 11 (two hits), 5 → 20, 8/47/48 → 7, 12 → 15, 13 → 17
   (mana only), 14 → 21, 17 → 19, 19 → 14, 20 → 5, 23 and 24 → 12, 52 → 24, 27 → 22, 44 → 23, 28-31, 45, 51 → 4,
   32 → 9, 55 → 16. No attack: −1, 16, 18, 21, 33, 35, 37, 50, 58-60.
@@ -110,27 +145,27 @@ Research of 2026-11-25, audited the same day (every claim confirmed); the Combat
   Creeper 197) hold byte-filled values there, which make some blows enormous (an instant kill) and others negative
   (medium; the calculator treats such strength as 0).
 - Details checked by the audit: the Gazer hits with row 15 on animation 0x3F2 or 0x3F3 (0x4A6160); the Phase Spider's
-  constructor writes row 25 (0x506614) but its first update replaces it with 12 (0x4A8842); kind 34's
-  initialisation never calls its arm method, so peasants fight unarmed; kind 43 shares kind 33's class. No attack
-  path leads from kinds −1, 16, 18, 21, 33, 35, 37, 50 or 58-60 (direct calls traced six levels; virtual calls not).
-  No NPC.FLX record has the × 1.1 flag (tested at 0x4F8455 and 0x4F7C70).
+  constructor writes row 25 (0x506614) but its first update replaces it with 12 (0x4A8842); kind 34's initialisation
+  never calls its arm method, and its fight step never strikes: peasants only run; kind 43 shares kind 33's class. No
+  attack path leads from kinds −1, 16, 18, 21, 33, 35, 37, 50 or 58-60 (direct calls traced six levels; virtual calls
+  not). No NPC.FLX record has the × 1.1 flag (tested at 0x4F8455 and 0x4F7C70).
 
 ## 2. Dialogue
 
-Research of 2026-11-25, audited the same day (confirmed, with the corrections folded in below). Used by: `src/U9.Formats/Text`, the Dialogue window.
+Research of 2026-11-25, audited the same day (confirmed, with the corrections folded in below).
 
 ### Files
 
 - **`static/text.flx`**: 7,656 records, each a NUL-terminated UTF-16LE line (the game measures it with `wcslen`, so
   the NUL must stay). Records ending "… .cpp : BEGIN FILE" mark where each conversation's source file began (266).
 - **`static/text.dat`**: a hash table from a line's key to its text.flx index. `u32` bucket count (7,649), then per
-  bucket a `u32` count and that many `{u32 bucket, u32 CRC, u32 index}`. Loaded by FUN_00545580 (FUN_004AF030);
-  looked up by FUN_004AF230: bucket = (64·h + byte) mod 7,649 over the key, check = CRC-32/BZIP2 (polynomial
-  0x04C11DB7, MSB first, preset 0xFFFFFFFF, inverted) over the key and its NUL. The key is `"<NPC record name> : "`
-  or `"UI : "` followed by the 8-bit English literal compiled into the exe (FUN_00615FC0; prefixes from FUN_0061DE40,
-  8,621 call sites, and FUN_0061DDE0, 340). Markers are keyed `"C:" + text` and never looked up. Rebuilding the
-  file from these rules gives it back byte for byte; 28 records have keys whose literal is no longer in the exe.
-  Matching TITAN's description (`titan/u9/text_keys.py`).
+  bucket a `u32` count and that many `{u32 bucket, u32 CRC, u32 index}`. Loaded by FUN_00545580 (FUN_004AF030); looked
+  up by FUN_004AF230: bucket = (64·h + byte) mod 7,649 over the key, check = CRC-32/BZIP2 (polynomial 0x04C11DB7, MSB
+  first, preset 0xFFFFFFFF, inverted) over the key and its NUL. The key is `"<NPC record name> : "` or `"UI : "`
+  followed by the 8-bit English literal compiled into the exe (FUN_00615FC0; prefixes from FUN_0061DE40, 8,621 call
+  sites, and FUN_0061DDE0, 340). Markers are keyed `"C:" + text` and never looked up. Rebuilding the file from these
+  rules gives it back byte for byte; 28 records have keys whose literal is no longer in the exe. It matches the
+  description in TITAN, another project on the game.
 - **`sound/Speech.flx`**: record N voices line N (all 7,010). Header 0x3C bytes: u32 line, char[36] clip name
   (`Exferlem_07143.umt`), u32 data length, u32 rate, u32 bits, u32 channels, u32 codec. The codec factory
   FUN_004394A0 takes 0 raw PCM (no prefix: exactly the data length after the header), 1 EA-XA ADPCM, 2 EA MicroTalk
@@ -145,8 +180,8 @@ Research of 2026-11-25, audited the same day (confirmed, with the corrections fo
 
 ### How a line reaches the screen
 
-- The conversation logic is compiled C++: about 280 `…ConversationProcess` classes, each a state machine that queues
-  lines (FUN_0061DE40) and replies with their next states. Which replies exist and where they lead is code.
+- The conversation logic is compiled C++: 247 conversation classes, each a state machine that queues lines
+  (FUN_0061DE40) and replies with their next states. Which replies exist and where they lead is code.
 - A line object (FUN_00615A10) holds the literal, the text.flx string, its index, the speaker and a duration of 10.
   **What is shown is the text.flx string**, converted with `WideCharToMultiByte(CP_ACP)`: subtitles (SayProcess
   FUN_006175C0), reply choices (TopicsProcessor FUN_00619520) and journal lines. A key missing from text.dat shows
@@ -163,9 +198,9 @@ Research of 2026-11-25, audited the same day (confirmed, with the corrections fo
 ### Text, fonts and limits
 
 - Drawing is single-byte: each byte of the converted string is glyph `byte − 0x20` (0x5C79A3) of a 224-glyph bitmap
-  font laid out as Windows-1252. CJK cannot be shown without changing the code; Latin-1 and the cp1252 quotes and
-  dashes can (font 0x263 lacks only 7F, 80 €, 81, 8D, 8E Ž, 8F, 90, 9D, 9E ž, A0, A9 ©, AE ®, B5 µ, B6 ¶). What
-  reaches the font depends on the player's ANSI code page; U+0092 (in lines 4257 and 5745) becomes "?".
+  font laid out as Windows-1252. CJK cannot be shown without changing the code. Which characters each font has is in
+  [section 3](#3-fonts). What reaches the font depends on the player's ANSI code page; U+0092 (in lines 4257 and 5745)
+  becomes "?".
 - Control bytes in the layout (FUN_005C7870): 00 and 0A end a line; 0B and 0D end it and start a new page; 05 ends
   the scanned line but is not consumed by the layout loop (effect untraced: avoid it); 07 nn colour; 0C nn font
   slot (out of range: slot 0 when measuring); 08 a break point that makes room for "-" (a soft hyphen); 09 tab
@@ -173,12 +208,10 @@ Research of 2026-11-25, audited the same day (confirmed, with the corrections fo
 - On a double-byte Windows code page the conversion buffer is only wcslen + 1 bytes (0x615B58): the conversion
   fails part way (tested with cp932), so a CJK patch would need a larger buffer as well as new fonts.
   What CJK support would take, with the prior work on it: (a separate note, not part of this view).
-- Fonts: 19 slots (table 0x7A1698, loaded by FUN_005C5940) from records of `bitmapsh.flx`, `bitmap16.flx` or
-  `bitmapC.flx`, whichever texture mode is active (record 0x263 has the same metrics in all three). Line spacing
-  adds −6 for slots 0-7 and −1 for 10-12 and 15-18. Subtitles and replies use slot 0, record 0x263 (cells up to
-  25 × 21, lines 15 px apart; a glyph fits while x + advance < 600); the options screen probably slot 12, record 0x25E. Record layout: u32 max width, u32
-  height, u32 count (224), u32 flags, 224 × {u32 offset, u32 size}, glyphs as bitmap frames. No size setting; drawn
-  at native pixels, so smaller at higher resolutions. GDI draws only a debug window and a "Waiting for…" dialog.
+- Fonts ([section 3](#3-fonts)): line spacing adds −6 for slots 0-7 and −1 for 10-12 and 15-18, so subtitles are 15 px
+  apart; a glyph fits while x + advance < 600. Record layout: u32 max width, u32 height, u32 count (224), u32 flags,
+  224 × {u32 offset, u32 size}, glyphs as bitmap frames. No size setting; drawn at native pixels, so smaller at higher
+  resolutions. GDI draws only a debug window and a "Waiting for…" dialog.
 - The subtitle box is 600 × 200 px (FUN_0041BBB0): lines wrap at 600 px, a page holds 13 lines, a click or Enter
   turns the page. The longest shipped line takes 8 lines. Up to 32 replies.
 
@@ -226,27 +259,9 @@ Read from the code (2026-11-25) and from the font records themselves.
     mostly missing.
   - 0x261, 0x262, 0x25F, 0x260: special alphabets, letters only.
 
-## 4. Spells: how they are defined (unaudited)
+## 4. Spells
 
-First reading of the decompile, 2026-11-25; the mechanics documents under `docs/mechanics/` go further once
-checked.
-
-- **The table.** Spell_BuildTable (VA 0x5ECE90, 1,881 bytes) calls Spell_Define (0x5ECC60) 47 times, every argument
-  a constant pushed in the code: spell number, category (0 attack, 2 heal, 5 utility; 1 and 3 also occur),
-  targeting flags, damage-type bits, minimum and maximum damage (bytes at +0x10/+0x11), a float (a duration or rate:
-  Time Stop 20, Invisibility 1, Light 1/60), what appears to be the mana cost (Light 5, Fireball 15, Death 35), an
-  8-bit mask that appears to be the reagents (Create Reagents 0xFF), a flag set for timed spells, the spell words and
-  the name. Examples: Lightning Bolt lightning + slash 22-25; Fireball fire 30-35; Death 100; Acid Rain 10-85.
-- **Encoding.** Most arguments are one-byte pushes (`6A xx`): a value can change in place within −128..127. Values
-  above 127 (most reagent masks, pointers) are four-byte pushes. Changing a one-byte value beyond that range needs
-  the same treatment as the damage multipliers: rewrite the builder as a copy from a table (the function is long
-  enough for a short copy routine plus 47 records of about 36 bytes).
-- **Behaviour.** Each spell is a class derived from `Spell` (vtable 0x754800, 25 virtual methods): 38 classes such
-  as `SpellFireball`, `SpellTimeStop`, `SpellSummonDeamon`, named from the strings their constructors pass to
-  Process_SetName (0x5DDC40). What a spell does lives in its class's methods, so new behaviour means new code.
-- **Who casts.** An NPC's known spells are the bit masks in its properties 0x72 / 0x73 (bit k = spell k; data on
-  the placed object). A caster adds 1 << Int to the damage when its record's +0x30 is 1-3; every NPC caster has 0
-  there. Which spell an NPC chooses, and when, is AI code.
+See [mechanics/spells.md](mechanics/spells.md).
 
 ## 5. The executable as a whole: what patching can and cannot do
 
@@ -259,12 +274,14 @@ checked.
   exe.
 - **Free space.** Almost none inside the code: one run of 352 filler bytes in `.text`. New code needs a new section
   at the end of the file (or a DLL).
+- **The spell table** is built by code (`SpellManager::BuildSpellTable`, 0x5ECE90). Most arguments are one-byte pushes (`6A xx`): a value can change in place within −128..127. Values
+  above 127 (most reagent masks, pointers) are four-byte pushes. Changing a one-byte value beyond that range needs
+  the same treatment as the damage multipliers: rewrite the builder as a copy from a table (the function is long
+  enough for a short copy routine plus 47 records of about 36 bytes).
 - **Imports.** dshow.dll, DDRAW.dll, DSOUND.dll, WINMM.dll, KERNEL32.dll (127 functions, including LoadLibraryA and
   GetProcAddress), USER32, GDI32, ADVAPI32, Quartz, comdlg32. Entry point RVA 0x314920. The GOG install already
   puts its own `ddraw.dll` and `dshow.dll` in the game folder, and U9GL's is `dsound.dll`: the common
   "replace a system DLL" loading trick is taken three times over.
-
-How these facts shape mods: (a separate note, not part of this view).
 
 ## 6. Watching and driving the running game
 
@@ -273,24 +290,25 @@ running game on 2026-11-25, on the test arena (map 91) and on Britannia, unless 
 
 ### The frame and the main loop
 
-- The main loop pumps window messages (0x5D6F70) and then calls **Game_FrameUpdate 0x49F610** once a frame, as
+- The main loop pumps window messages (0x5D6F70) and then calls **GameWindow::RunFrame 0x49F610** once a frame, as
   `__thiscall(world = [0x850228], 0)`. Code run after it returns sits between two frames, on the game's own thread.
-  World_ChangeMap and Trigger_RunScript both ran cleanly from there.
+  GameWindow::ChangeMap and Trigger_RunScript both ran cleanly from there.
 - `[0x850228]` is the world. `world+0xCC` is the current map's manager, and `manager+0x20` is its map number.
 - `[0x850220]` is 1 while the game is in play. The interpreter does nothing unless it is 1.
 
 ### Map objects in memory
 
-- A loaded map object **is its map-file record**: +4, +6, +8 x, y, z in its chunk, +0x0A type, +0x14 flags, and
-  +0x1A link. The engine's link getter (0x4BEE30) returns +0x1A unless flag bit 0 is set. Records sit in 4 KB pages
-  laid out like the file's pages. The page header (address & ~0xFFF) holds the chunk origin at +0x0C (x) and +0x10 (y),
-  and the position getter (0x4BE730) adds it.
+- A loaded map object **is its map-file record**: +4, +6 x and y in its page (0 to 4095), +8 z, +0x0A type, +0x14
+  flags, and +0x1A link. The engine's link getter (0x4BEE30) returns +0x1A unless flag bit 0 is set. Records sit in 4
+  KB pages laid out like the file's pages. The page header (address & ~0xFFF) holds the page origin at +0x0C (x) and
+  +0x10 (y), and the position getter (0x4BE730) adds it.
 - So a placed object can be found in memory by scanning for its x, y, z and type (8 bytes from +4) plus its link at
   +0x1A. The monitor's `find` and `run` commands do this. Lord British's teleporter (type 2121, link 666) gave exactly
   one match.
 - Objects that need it get a handle in a table at `[0x8515D0]`: entries of 12 bytes (+0 free-list link, +4 map slot,
   where −1 means free, +8 object pointer), with the capacity in `[0x8515CC]` (0x800 at first). AI and NPC code refers
-  to objects by handle. The handle is kept in the high bits of object +0x14 (`>> 0x15`).
+  to objects by handle. The handle is kept as property 4 of the object. The high bits of +0x14 (`>> 0x15`) are the
+  number of its slot in the table of loaded objects of its area.
 
 ### Trigger scripts
 
@@ -302,40 +320,39 @@ running game on 2026-11-25, on the test arena (map 91) and on Britannia, unless 
   `ebp` holds the command byte. The next instruction clears Trigger_Flag (0xAE7C68). So the flag read at a loop head
   is what the previous op left.
 - **Trigger_SendToObject 0x5510A0** is `__thiscall(state, command, op, object)`, called once for each matching object.
-- **Command 3E.** Script 1814, the one op `3E` with B = 6 on the Lord British teleporter, called 0x5B7220 with ecx = 6
-  (B) and got 1 back. What 0x5B7220 changes is still open.
-- **Forcing commands (session 3, 2026-11-25, not yet audited).** One short Britannia script for each unknown command
-  was run with the monitor's `run`. Afterwards the monitor compared the 16-bit words of every record the script
-  touched, the Avatar's NPC record and the globals table. It compared them at the end of the run and again 2 and
-  6 seconds later. The commands named that way:
-  - 2A fires a missile (`FireMissleProcess`);
-  - 30 on an NPC starts a conversation;
-  - 49 and 59 cast spells;
-  - 50 deals damage, and its table at 0x7931A8 holds damage kinds, not sounds;
-  - 52 sets mana;
-  - 60 lets the Avatar breathe under water;
-  - 2E's `AbsItemMover` moves objects;
-  - 22 turns them.
+- **What single commands do.** "Measured": the memory was compared before and after a run; "seen": somebody watched the game; "code": read in the decompiled source.
 
-  The details are in `trigger-scripts.md`, marked †. 09, 0A, 0F, 20, 2B, 33, 34, 3C, 55, 5C, 5D and 63 changed
-  none of the watched bytes.
-- **Watched by a person (session 4).** One command per game, with a sound on the PC at each run, and a person
-  describing what they saw. These settled more commands:
-  - 0F spawns particle effects (effect 2 at the largest size: bubbles, more with each run);
-  - 2B stops an object's processes (an archery target stopped mid-slide);
-  - 09 and 0A conceal and reveal dormant objects (flags 0x40100), with fades;
-  - 20 plays the object's sound.
+  | Command | What it does | How known |
+  |---|---|---|
+  | 09, 0A | conceals and reveals a dormant object (flags 0x40100), with a fade (`Trigger_ConcealObject` 0x54F350, `Trigger_RevealObject` 0x54EC00) | seen |
+  | 0F | spawns particle effects (effect 2 at the largest size: bubbles) | seen |
+  | 20 | plays the object's sound | seen |
+  | 22 | turns an object | measured |
+  | 2A | fires a missile (`FireMissleProcess`) | measured |
+  | 2B | stops an object's processes | seen |
+  | 2E | moves objects (`AbsItemMover`) | measured |
+  | 30 | starts a conversation with an NPC | measured |
+  | 33 | plays an interface sound | code |
+  | 34 | sends every idle NPC into combat | code |
+  | 3C | moves the storm to the object, with a radius and a strength | code |
+  | 3E | puts a whole set of armour of level B on the Avatar (`Avatar_WearArmorSet` 0x5B7220) | measured, code |
+  | 49, 59 | cast spells | measured |
+  | 50 | deals damage; its table at 0x7931A8 holds damage kinds | measured |
+  | 52 | mana: without a mode bit it sets the mana, otherwise it changes the maximum | measured |
+  | 55 | makes an NPC fight another character (0 = the Avatar) | code |
+  | 5C | sets two switches of the view; meaning not known | code |
+  | 5D | sets or clears a state flag of an NPC (+0xC4, 0x80) | code |
+  | 60 | lets the Avatar breathe under water | measured |
+  | 63 | fades the screen to or from black | code |
 
-  The decompile index names the helpers of 09 and 0A `Trigger_Move` (0x54F350) and `Trigger_Teleport` (0x54EC00),
-  but they conceal and reveal objects.
 - **What the comparisons also showed:**
   - The Avatar's NPC record holds his position as u32s at +0x5C, +0x60 and +0x64 (object units), and his air at
     +0xB4. The air falls under water from 100 and is refilled while command 60's switch is on.
   - +0x3C is max mana. The word at +0x3E rose with it when command 52 raised the maximum.
   - Bit 0x1000 of +0x4A is set during a conversation.
   - A map object's record +0x10/+0x12 is its rotation: command 22 kept changing it on a windvane.
-  - +0x1C (u32) received a handle when command 2E started a mover on the object, and went back to 0 shortly after
-    command 10.
+  - +0x1C (u32) is the offset of the first property block. It became non-zero when command 2E started a mover,
+    probably because the handle was stored as property 4; it went back to 0 shortly after command 10.
 - Many scripts run without the Avatar touching anything. Near Lord British's castle, script 3197 (a type 1094 trigger)
   ran every frame, called from 0x654010's class: `cmd 29` to a type 2913 object, then op 0x17. Eight other type
   1094 triggers ran on arrival.
@@ -344,7 +361,7 @@ running game on 2026-11-25, on the test arena (map 91) and on Britannia, unless 
 
 - **Map_GetManager 0x4DF250** (`__fastcall(map)`) returns a map's manager and loads the map if needed. The terrain
   height function at 0x4E02A0 (`__thiscall(manager, tileX, tileY)`, tile = object units / 128) gives the ground.
-- **World_ChangeMap 0x49ED20** is `__thiscall(world, manager, destObject, relative, location, rotation, sameMap)`.
+- **GameWindow::ChangeMap 0x49ED20** is `__thiscall(world, manager, destObject, relative, location, rotation, sameMap)`.
   `location` is three floats in object units, or null to use `destObject`'s position. `rotation` is a quaternion
   (w, x, y, z), or null to take `destObject`'s. MapChanger::vf004 (0x54A590), the process behind script command 1F,
   calls it and then SaveLoad_Enable (0x522150) on `[0xAD126C]` and clears `[0x131F668]+0x50`.
@@ -353,70 +370,16 @@ running game on 2026-11-25, on the test arena (map 91) and on Britannia, unless 
 
 ### Combat facts seen live
 
-- **Npc_SubtractHP 0x4F1CC0** is a clamped u16 subtract on any record field. The damage paths use it on +0x34 (HP),
+- **NpcRecord::SubtractHP 0x4F1CC0** is a clamped u16 subtract on any record field. The damage paths use it on +0x34 (HP),
   and the mana code (0x5F0ED0) on +0x3A (mana).
-- **SpellManager_Cast 0x5ED950** takes the spell number as its 2nd argument: the Liche cast 10, the Hellhound 15.
+- **SpellManager::CastSpell 0x5ED950** takes the spell number as its 2nd argument: the Liche cast 10, the Hellhound 15.
 - **Hellhound** (Class_0074A458::vf004 0x4AFE40): it bites when the distance (vf084, world units minus both radii)
   is under 15. Otherwise it refills its mana to the maximum and casts Fireball (15) for 15 mana, and sets a 4000 ms
   timer. In the arena it cast every 4 to 40 s and hit about one cast in five to four in five, depending on the range.
-- **0x4F97B0** runs every frame while a creature fights. It is not a one-off "start fighting" event.
+- **0x4F97B0** sends an idle character into the fight; it does nothing if the character already fights.
 - The friend test showed that creatures with different link numbers see each other as ENEMY in mode 1 (a team
   from the link).
 
-## 7. How NPCs find their way (read in the decompile, 2026-11-25, not yet audited)
+## 7. How NPCs find their way
 
-There is no navigation mesh and no precomputed grid for moving about. Movement has two layers: a road network for
-long trips, and a search made on the spot for each move.
-
-**Local moves: `NewPathfinder` (0x501D50, a process of 0x1C0 bytes).**
-- **Who makes one:** the AI's movement calls (`AI_Base::vf0D0`, `vf0D4`, `vf064`) and the highway mover (below).
-- **The grid:** each request builds a small grid of its own (0x503F70), laid along the line from the creature to its
-  goal:
-  - its cells are the creature's radius × √2 across, at most 64 units;
-  - it runs at least 10 cells along the line and at most 15 across it;
-  - each cell takes 0x28 bytes: grid x and y, flags, cost, f and h, the cell's position, the ground height found
-    there, and a link in the open list.
-- **The search:** A* (0x5044F0).
-  - Each step costs 1. The heuristic is the Manhattan distance in cells to the goal cell. The open list is kept sorted
-    by f = g + h. The four neighbours are tried, and a cell's direction bits (0x2, 0x4, 0x8, 0x10) record where it
-    came from, so the path can be traced back (0x504390, 0x504840).
-  - The search is spread over frames: each call expands a given number of cells.
-  - It finishes when it reaches the cell flagged as the goal (0x20). The best cell so far (the smallest h) is kept,
-    in case the goal can't be reached.
-- **What makes a cell walkable:** the creature's own physics body (+0x50) is moved to the cell's centre, the collision
-  code is asked for the ground there (0x565920, 0x56EAB0), and the body is put back.
-  - The cell is walkable when the height change from the cell before is under a step height (+0x40), or under a
-    larger one (+0x48) where the slope is gentle (under +0x4C), and the slope is no steeper than +0x44. These limits
-    come from the creature at construction: a value from its vf0B8 times its +0x1F8, and its +0x200; an angle of 5°
-    (0.0873) is also stored.
-  - A creature with flag 0x80000 (at +0x4C) treats every cell as walkable, at height 32767. Probably flyers.
-  - So the level's geometry, terrain and placed models alike, is what blocks a path.
-- The pathfinder's state, grid included, goes into savegames.
-- When start and goal are in the same cell, the grid is dropped and the creature walks straight.
-
-**Long trips: the highway network (`static/highway.dat`, loaded at 0x4B5730; `HighwayManager`).**
-- **The file** (checked over the whole shipped file):
-  - u32 node count (815) and u32 highway count (149);
-  - the nodes, 12 bytes each: u32 id, u32 x, u32 y, in object units;
-  - u32 size and the highways (2,612 bytes, used up exactly). Each highway is u16 from-node, to-node, node count,
-    cost and 0, then the node ids in order. The first id is always the from-node and the last the to-node, and every
-    id is one of the nodes.
-  - The cost is the path length in object units divided by 16 (for example, 53508 → 53501: 8 nodes, 1,318 units,
-    cost 82).
-  - 311 of the 815 nodes lie on a highway.
-- **The nodes are placed markers.** Node ids are the links of class 1134 markers, in 50000–64117. Node 53501's
-  (42449, 32328) is exactly the position of Britannia's marker with link 53501, (331.63, 252.56) points × 128.
-- **Who uses it:** NPC schedules (`NpcSchedule_Replace` 0x404B50, `NpcSchedule_Push` 0x404C40, and the activity
-  code at 0x4036A0…0x4043D0) move NPCs between places along highways.
-  - "HighwayManager : Out of moving npc slots!" means it moves a fixed number of NPCs at a time.
-  - "Npc trying to move on unknown highway (%d to %d)!" means a schedule names a node pair with no highway.
-- **Each leg** (0x4B4BA0) runs a pathfinder: `NewPathfinder` normally. `BeeLinePathFind` (0x4B4000), a straight line,
-  is used only when `[0xAE7C9C]` is 1. Nothing in the code writes that, so it's a leftover developer switch.
-
-**Scripted paths and patrols.**
-- **Script command 0x39** (in `Trigger_SendToObject`) starts a `PathEggFollower` (0x54B8B0). It moves an object from
-  marker to marker: the nearest class 1134 marker with the current link, then link + 1, and so on (0x54BA10).
-  Markers with consecutive links make the path.
-- **Patrols** (`ActivityPatrol::vf054`, 0x407AA0) walk between markers too. On arriving at one, they run its
-  SF Trigger A script (seen live).
-- In both, the walking between markers is again the pathfinder's job.
+See [mechanics/npc-movement.md](mechanics/npc-movement.md); the travel between places is in [mechanics/npc-schedules.md](mechanics/npc-schedules.md#4-travel-between-places).

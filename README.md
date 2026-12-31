@@ -2,24 +2,26 @@
 
 *Ultima IX: Ascension* (Origin Systems, 1999), turned back into C++ source that the original compiler, Microsoft Visual C++ 5, compiles to the same machine code as the shipped `u9.exe`. Since 28 December 2026 this holds for every version of the program we have, from 1.03 to 1.19f, without exception.
 
-**This is the public view of the project: how it was done, what we learned and the tools. It does not contain the source code or any part of the game.**
+**This repository tells how it was done, what we learned and which tools we used. The source code is in a repository of its own, [u9_decomp](https://github.com/KarlClinckspoor/u9_decomp), with the Linux port and the [downloads](https://github.com/KarlClinckspoor/u9_decomp/releases) for players. Neither repository contains any part of the game itself.**
 
 ![Matched functions over time, and the share of the game code matched from C++](docs/img/progress.svg)
 
-## Where it stands (28 December 2026)
+## Where it stands (1 January 2027)
 
 ### All versions
 
 One source tree builds every version; a switch chooses which.
 
-| Version | Built | Functions and tables checked | Identical |
-|---|---|---:|---:|
-| 1.03 | 2 November 1999 | 9,943 | 100 % |
-| 1.05 | 20 November 1999 | 9,950 | 100 % |
-| 1.07 | 18 December 1999 | 10,016 | 100 % |
-| 1.18 | 24 January 2000 | 10,175 | all |
-| 1.19f (unofficial patch) | 31 January 2000 | 10,147 | 100 % |
-| GOG | 1.19f, edited later | the whole file | 100 %, after applying the list of edits |
+| Version | Built |
+|---|---|
+| 1.03 | 2 November 1999 |
+| 1.05 | 20 November 1999 |
+| 1.07 | 18 December 1999 |
+| 1.18 | 24 January 2000 |
+| 1.19f (unofficial patch) | 31 January 2000 |
+| GOG | 1.19f, edited later |
+
+All of them are identical to the original; [the page on the versions](docs/VERSIONS.md) has the numbers. For the GOG version this holds after applying the list of edits.
 
 The last function, a texture lookup of version 1.18, followed on 28 December 2026. [The story](docs/STORY.md) tells how.
 
@@ -47,7 +49,7 @@ purpose.
 
 ### Running it
 
-Our source can also be compiled by a modern compiler, clang. The result, `u9_clang.exe`, is the original program with 9,566 of its 10,034 functions replaced by new ones. It runs on Linux without Wine, with a new OpenGL renderer, and in Wine; real Windows has not been tried yet. A menu in the game switches corrections of old faults on and off ([list](docs/CODE_REVIEW.md#corrected-by-switches)), and changes keys and settings. A script went through the whole story to the good ending, in the original and in this program, with the same result. [The Linux port](docs/LINUX_PORT.md) tells more, also what is not tested. **There is nothing to download:** the program contains the game.
+Our source can also be compiled by a modern compiler, clang. The result, `u9_clang.exe`, is the original program with 9,566 of its 10,034 functions replaced by new ones. It runs on Linux without Wine, with a new OpenGL renderer, and in Wine. It has not been tried on real Windows yet. A menu in the game switches corrections of old faults on and off ([list](docs/CODE_REVIEW.md#corrected-by-switches)), and changes keys and settings. A script went through the whole story to the good ending, in the original and in this program, with the same result. [The Linux port](docs/LINUX_PORT.md) tells more, also what is not tested. **[Download it](https://github.com/KarlClinckspoor/u9_decomp/releases)** as a patch: it needs your own copy of the game, either the program from GOG or the unofficial 1.19f, and contains nothing else of it. The Windows version is a beta.
 
 ## What to read
 
@@ -59,11 +61,11 @@ Our source can also be compiled by a modern compiler, clang. The result, `u9_cla
 | [The compiler](docs/COMPILER.md) | how Visual C++ 5 turns C++ into machine code, sorted by what you see when it doesn't match |
 | [The tools](docs/TOOLING.md) | the way from the program to a checked match, and what each script does |
 | [Game mechanics](docs/mechanics/README.md) | twelve pages: combat, the Avatar's growth, spells, rituals, items, prices, quests (spoilers), creature AI, loot, daily life, movement, the world |
-| [The source tree](docs/SOURCE_TREE.md) | how the private source is organised, by subsystem, with the number of files and functions |
+| [The source tree](docs/SOURCE_TREE.md) | how the [source](https://github.com/KarlClinckspoor/u9_decomp) is organised, by subsystem, with the number of files and functions |
 | [The engine](docs/ENGINE.md) | how the program is built: its parts and the technology behind them |
 | [Unused code](docs/UNUSED.md) | what lies in the program but is never used |
 | [Code review](docs/CODE_REVIEW.md) | bugs and fragile spots of the original program, sorted by how serious they are, and which of them we have corrected |
-| [Linux port](docs/LINUX_PORT.md) | how the game runs on Linux without Wine, the corrections and the menu, how it was compared with the original, and what ties the game to Windows. The port itself (`port/`) is not in this repository |
+| [Linux port](docs/LINUX_PORT.md) | how the game runs on Linux without Wine, the corrections and the menu, how it was compared with the original, and what ties the game to Windows. The port itself is in [u9_decomp](https://github.com/KarlClinckspoor/u9_decomp), folder `port/` |
 | [Research notes](docs/EXE-RESEARCH.md) | combat tables, dialogue files, fonts, trigger scripts |
 | [data/source_tree.txt](data/source_tree.txt) | the names of all source files, as a tree |
 | [data/functions.tsv](data/functions.tsv) | every function: address, size, our name, class, kind, how sure we are of the name (H high, M medium, L low), and one line on what it does. "Used by the game" means only that some address in the program refers to the function; a few of these have no caller |
@@ -82,4 +84,4 @@ The scripts are published as they were used. They expect the full project around
 
 ## Legal
 
-This is a fan research project. It isn't affiliated with or endorsed by the owners of *Ultima*. The repository contains no game files, no decompiled source and no part of the compiler. The texts and scripts are under the [MIT licence](LICENSE). It covers only what is in this repository, not the game.
+This is a fan research project. It isn't affiliated with or endorsed by the owners of *Ultima*. This repository contains no game files, no decompiled source and no part of the compiler. The texts and scripts are under the [MIT licence](LICENSE). It covers our own work, not the game.

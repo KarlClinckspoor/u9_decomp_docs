@@ -1,12 +1,12 @@
 # Ultima IX: gold, shops and prices
 
 What things cost in Ultima IX: Ascension, what traders pay, where gold comes from and where it goes. Read out of the
-program, the shop lists (`static/BOOKS-EN.FLX`) and the maps. None of it was tried in the running game. This page gives
+program, the shop lists (`static/BOOKS-EN.FLX`) and the maps. This page gives
 away little of the story; [quests-and-characters.md](quests-and-characters.md) tells all of it.
 
-Tags: **[H]** read directly in the code or the data at the place given; **[M]** read, but the meaning is inferred; **[L]** a guess.
+Tags, units and other conventions: see [README.md](README.md#conventions).
 A number in brackets such as (236) is a **story flag**: a number the game remembers
-([explained here](quests-and-characters.md#2-story-flags-and-where-they-live)). Addresses are hexadecimal.
+([explained here](quests-and-characters.md#2-story-flags-and-where-they-live)).
 
 Contents
 1. [The short version](#1-the-short-version)
@@ -239,7 +239,6 @@ So the money comes from the world:
   map files; whether every pile can be reached was not checked)
 * **Gems.** Those lying about on Britannia are worth about 11,000 gold at Cameron's, those in Covetous **[M]** (map 19) about as much, those in Destard about 7400. Jewelry on
   Britannia adds about 9000 at Cameron's prices.
-* **Trade for profit** hardly exists. The lists allow two cases, both by mistake; see the next section.
 
 ## 9. Mistakes in the shops
 

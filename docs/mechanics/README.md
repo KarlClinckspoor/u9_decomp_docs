@@ -32,8 +32,8 @@ against the game data. These documents describe; they do not contain decompiled 
 * **Type** is the number of a kind of object, **property** a numbered value attached to one object, **story flag** a number the game remembers for the
   story ([explained here](quests-and-characters.md#2-story-flags-and-where-they-live)).
 * **random(a, b)** is a whole number from a to b, all about equally likely (`Random_Range` (5E88A0)). Once in 32,768 calls it gives b + 1.
-* **Units.** Times are real time unless the text says game time. One minute of game time is 9000 clock units, which is 9 seconds. 128 world units are one terrain tile.
-* **Confidence.** **[H]** read directly in code or data at the address given; **[M]** read, but the meaning is inferred; **[L]** a guess. A statement that names its function and has no tag was read directly there. *(unsure)* and *(inference)* mark single statements in some documents.
+* **Units.** Times are real time unless the text says game time. One minute of game time is 9000 clock units, which is 9 seconds. Distances are world units: 128 are one terrain tile, 64 are meant as one metre.
+* **Confidence.** **[H]** read directly in code or data at the address given; **[M]** read, but the meaning is inferred; **[L]** a guess. A tag at the end of a paragraph holds for all of it. A statement that names its function and has no tag was read directly there. *(unsure)* and *(inference)* mark single statements in some documents.
 * **What was tried.** These pages were written from the code. Since then a script has gone through the main story, in
   the original and in our clang build ([Linux port](../LINUX_PORT.md)), and single faults were tried in the clang build;
   where that is so, the text says it. Everything else was not tried in the running game. Treat every **[M]** and **[L]**

@@ -1,0 +1,25 @@
+name: Error on a page
+description: Something in the documentation is wrong, unclear or out of date
+labels: [documentation]
+body:
+  - type: input
+    id: page
+    attributes:
+      label: Page and section
+      placeholder: mechanics/combat.md, section 5
+    validations: {required: true}
+  - type: textarea
+    id: wrong
+    attributes:
+      label: What does it say, and what is right?
+    validations: {required: true}
+  - type: dropdown
+    id: how
+    attributes:
+      label: How do you know?
+      options: [Seen in the game, Read in the source or the data, From another source, It is a question]
+  - type: textarea
+    id: more
+    attributes:
+      label: Details
+      description: The version of the game, a saved game or a link. Please do not attach files of the game.

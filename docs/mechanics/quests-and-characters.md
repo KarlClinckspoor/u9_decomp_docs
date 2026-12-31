@@ -5,8 +5,8 @@
 How the program keeps track of the story, what opens what, and who does what. Read out of the conversations in the
 program (one state machine for each person) and the scripts of the maps (`static/TRIGGERS.FLX`). The main story has since been run through by a script, in the original and in our clang build; where it showed something else than the code reading, the text was corrected. The rest was not tried in the running game.
 
-Tags: **[H]** read directly in the code or data at the place given; **[M]** read, but the meaning is inferred; **[L]** a guess. A
-number in brackets such as (236) is a story flag. Addresses are hexadecimal. A person's conversation is the function
+Tags, units and other conventions: see [README.md](README.md#conventions). A
+number in brackets such as (236) is a story flag. A person's conversation is the function
 `<Name>ConversationProcess::Run`; the table in [section 12](#12-all-characters) gives every address, so the text often names only the person.
 Map numbers are those of the map files; Britannia is map 9.
 
@@ -108,16 +108,7 @@ mantra. The table is in story order as far as there is one.
 talk with state 100, the mantra, and 101, the reward. A wrong mantra just ends the talk; you can try again. **[H]**
 Numbers of shrines, glyphs and sigils are in [rituals-and-alchemy.md](rituals-and-alchemy.md#6-shrines-glyphs-and-sigils).
 
-**The reward** is the same everywhere: +10 maximum health, +10 maximum mana, and one attribute point of your choice. Some attributes add a bonus of their own: **[H]**
-
-| You choose | Together |
-|---|---|
-| Strength | +40 health, +10 mana |
-| Dexterity | +10 health, +10 mana |
-| Intelligence | +10 health, +20 mana |
-| all three are already 3 | +10 health, +20 mana |
-
-(`ShrineHumilityConversationProcess::Run` (661250) and the seven others, `NpcRecord::IncreaseStrength` (4F40A0), `NpcRecord::IncreaseIntelligence` (4F4120), `NpcRecord::IncreaseMaxHealth` (4F3FC0).)
+**The reward** is the same everywhere: more health, more mana and one attribute point of your choice; see [rituals-and-alchemy.md](rituals-and-alchemy.md#6-shrines-glyphs-and-sigils). **[H]**
 
 ## 5. The story line
 
@@ -260,7 +251,7 @@ a loss stops at 0 (`NpcRecord::DecreaseMaxMana` (4F4030)). **[H]** Two people sp
 | Meranthon | 6A97B0 | healing him (once) | |
 | Meribeth | 6F0400 | Serpentwyne | |
 | Montego | 6DB4F0 | | helping him out of his cell |
-| Peg Leg Joe | 6B8620 | a donation (once); the gold is not taken | (lying about money; never works) |
+| Peg Leg Joe | 6B8620 | a donation (once); the gold is not taken | (–) |
 | Renald | 6EA650 | 10 gold (once) | |
 | Thadious | 6E5840 | the rescue | |
 
@@ -285,7 +276,7 @@ a loss stops at 0 (`NpcRecord::DecreaseMaxMana` (4F4030)). **[H]** Two people sp
 | −1 or −2 | 6823 | an event in Despise |
 | −100 | 6269 | hangs on Lord British himself. Nothing was found that starts it; perhaps meant for attacking him **[L]** |
 
-**By fighting.** Each blow against one of the peaceful characters costs one point (`AI_Avatar::OnHitLanded` (417020)). **[H]**
+**By fighting.** Each blow against one of the peaceful characters costs one point (`AI_Avatar::OnHitLanded` (417020)); 164 characters are peaceful in this sense. Guards may come as well: see [combat.md](combat.md#14-calling-for-help). **[H]**
 
 **What it is good for.** More mana, that is all. It opens no door and changes no price. Irina the fortune teller (`IrinaConversationProcess::Run` (6CF9F0)) gives one of three answers,
 below 20, up to 40, above 40. She reads the *current* mana, so she misjudges anybody who has just cast spells. **[H]** The Gypsy's questions and the shrines change the same number far more than all your deeds together.
@@ -302,14 +293,10 @@ below 20, up to 40, above 40. She reads the *current* mana, so she misjudges any
 * **Iolo** must have been saved (17). **Bakura** wants the Britannian Star, not gold.
 * **Phineus** counts his three victories in 160, 161 and 162.
 
-**Gifts and exchanges** **[H]**
+**Gifts and exchanges** (the sigils are in [section 4](#4-the-eight-virtue-quests)) **[H]**
 
 | Character | Function | Gives | For |
 |---|---|---|---|
-| Aidon | 70E360 | Heart of Compassion | his daughter |
-| Katrina | 662120 | Crook of Humility | wolves and vultures |
-| Batista | 6C7920 | Writ of Honesty | the Mage Shield |
-| Eustus | 6A0C90 | Quill of Justice | his questions |
 | Vassgralem | 6981C0 | Red Lens | the Queen Egg |
 | Laszlo | 6CE220 | 10 gold, later Laszlo's Key | the Blackrock Crystal Ball |
 | Raxos | 6CBFE0 | Jail Key | after Sacrifice (236) |
@@ -327,18 +314,7 @@ below 20, up to 40, above 40. She reads the *current* mana, so she misjudges any
 | Lydia | 6F1D80 | three apples, but only if you already carry one ([UR-159](../CODE_REVIEW.md#ur-159)) | after Compassion (2) |
 | Phillipa | 6BFB10 | full healing | if you are wounded |
 
-**Rituals taught** (`NpcRecord::LearnSpell` (4F3740)) **[H]**
-
-| Number | Teacher | Ritual |
-|---|---|---|
-| 37 | the shrine of Compassion | placing glyph and sigil |
-| 38 | Altomar | binding a spell into the book |
-| 39 | Mariah | restoration |
-| 40 | Nicodemus | return, with the Orb of the Moons |
-| 41 | Myrea | calling Dupre |
-| 42 | Shamino's voice | bell, book and candle |
-| 43 | Malchir | Pyros |
-| 44, 45 | Hawkwind, states 189 and 190 | Barrier of Life and Armageddon. No script starts these states, so nobody teaches them in a talk |
+**Rituals taught**: see [rituals-and-alchemy.md](rituals-and-alchemy.md#3-the-nine-rituals).
 
 **Tolls, prices and rewards in gold** are in [economy.md](economy.md#7-other-ways-to-spend-gold).
 
@@ -369,42 +345,42 @@ are short summaries **[M]**; flags and things are **[H]**.
 | Name | Function | NPC | Role | Sets |
 |---|---|---|---|---|
 | Adreanna | 66CD30 | 245 | Takes Darim's Journal, gives the Magic Eggshell; asks for the dragon to be stopped (227). | 225, 226, 228, 229 |
-| Agmar | 696D00 | 316 | Dark mage who takes the Avatar for Blackthorn; fight (746). | – |
+| Agmar | 696D00 | 316 | Dark mage who takes the Avatar for Blackthorn; fight. | – |
 | Aidon | 70E360 | 27 | Mayor of Britain: his daughter is missing (6); gives the Heart of Compassion. | 6, 361 |
-| Ailuj | 695E50 | 77 | Dark side of Julia (177, 270, 371, 416); struggle with Julia; may fight. | 177, 270, 371, 416 |
+| Ailuj | 695E50 | 77 | Dark side of Julia; struggle with Julia; may fight. | 177, 270, 371, 416 |
 | Alara | 6D5DD0 | 12 | Dying woman: wants a healing potion (274). A change of +1 or -1 is written for her, but no map starts that scene. | 274 |
 | Aleena | 70C590 | 22 | Museum keeper: runes and museum (24, 74). | 24, 74 |
-| Algar | 6D4CF0 | 30 | Informer: 20 gold for each question (242 to 248). | 242, 243, 244, 245, 246, 247, 248, 454 |
-| Altara | 70B7E0 | 91 | Fortune teller. Thanking her gives +1 maximum mana, a rude farewell costs 1 (271 to 273). | 271, 272, 273 |
+| Algar | 6D4CF0 | 30 | Informer: 20 gold for each question. | 242, 243, 244, 245, 246, 247, 248, 454 |
+| Altara | 70B7E0 | 91 | Fortune teller. Thanking her gives +1 maximum mana, a rude farewell costs 1. | 271, 272, 273 |
 | Altomar | 70A2D0 | 13 | Magician of Britain: teaches binding spells into the book (ritual 38). | 10, 66, 405 |
 | Amande | 6B6DE0 | 90 | Fights with Salvador. | – |
-| Amoranth | 709220 | 3 | Monk of the Cathedral of Love; four subjects (395 to 398). | 395, 396, 397, 398 |
-| Anaaj | 6950A0 | 179 | Dark side of Jaana, talks through a cell; two paths to a fight. Breaking your promise and leaving her there costs 1 maximum mana (748). | – |
+| Amoranth | 709220 | 3 | Monk of the Cathedral of Love; four subjects. | 395, 396, 397, 398 |
+| Anaaj | 6950A0 | 179 | Dark side of Jaana, talks through a cell; two paths to a fight. Breaking your promise and leaving her there costs 1 maximum mana. | – |
 | Aneassa | 6E37D0 | 342 | Tavern of Buccaneer's Den; password and Serpent Venom (388, 425). | 386, 388, 425 |
-| Angus | 708090 | 116 | Bar patron with Dara (25, 26, 73, 444). | 25, 26, 73, 444 |
+| Angus | 708090 | 116 | Bar patron with Dara. | 25, 26, 73, 444 |
 | Aria | 6E34B0 | 347 | Quarrel with Dunston about the snake's venom; both fight. | – |
 | Ashling | 6BB8E0 | 270 | Text by Compassion. | – |
-| Bailey | 7073D0 | 284 | Outfitter of Britain (27, 399, 415). | 27, 399, 415 |
+| Bailey | 7073D0 | 284 | Outfitter of Britain. | 27, 399, 415 |
 | Bakura | 693C00 | 99 | Trainer, staff level 3, for the Britannian Star; may fight. | 295, 296, 297 |
 | Bane | 66C170 | 249 | Prisoner in Destard. Freed with the Destard Key: +1 maximum mana; refusing help costs 1. | 230, 288, 417 |
 | Barny | 6BB370 | 129 | Boy whose mother is in the hands of brigands; hints by 113, 116, 173 (459). | 459 |
 | Batista | 6C7920 | 290 | Honesty: takes the Mage Shield, gives the Writ of Honesty. | 46, 47, 70, 71, 381, 408 |
 | Bella | 6BAD70 | 174 | In Paws, waits for a valve for the water pipe (19; text by 112). | 19 |
-| Bjorn | 6E21B0 | 341 | Friend of Aneassa: sells a password for 50 gold (386, 390, 391, 457). | 386, 390, 391, 392, 457 |
+| Bjorn | 6E21B0 | 341 | Friend of Aneassa: sells a password for 50 gold. | 386, 390, 391, 392, 457 |
 | Blackthorn | 693080 | 161 | Threatens Laszlo and Irina for the lenses; three-way talk. | – |
 | Brock | 692730 | 102 | Monk; explains the test of the flame; other text after 275. | – |
 | Brutus | 6E17D0 | 346 | Whips Linus; order him to stop: fight. After Humility other text. | – |
 | Byron | 6C75B0 | 20 | Lead to the statue cave (38, 48); can call Richter and fight. | 38, 48 |
-| Calan | 6919E0 | 113 | Spirit of a thief who must admit three lies (261 to 263), then helps (278, 487). | 261, 262, 263, 278 |
-| Cameron | 706B00 | 24 | Gem cutter: takes unpolished ruby, sapphire, emerald (362 to 364) for the lenses; buys gems. | 362, 363, 364 |
+| Calan | 6919E0 | 113 | Spirit of a thief who must admit three lies, then helps (278). | 261, 262, 263, 278 |
+| Cameron | 706B00 | 24 | Gem cutter: takes unpolished ruby, sapphire, emerald for the lenses; buys gems. | 362, 363, 364 |
 | CaptainBill | 7065C0 | 118 | Sailor with Davey and Simon. | – |
-| Castro | 705920 | 289 | Treasure hunter in Despise with Felix; Kiran Stone (180, 194, 215). Freed: +1 maximum mana once (769). | 180, 194, 215 |
-| Ciara | 6902E0 | 319 | Treasure hunter: takes the Ciara Treasure Key, gives a Power Cube (136 to 138, 445). | 136, 137, 138, 141, 445, 465 |
+| Castro | 705920 | 289 | Treasure hunter in Despise with Felix; Kiran Stone. Freed: +1 maximum mana once. | 180, 194, 215 |
+| Ciara | 6902E0 | 319 | Treasure hunter: takes the Ciara Treasure Key, gives a Power Cube. | 136, 137, 138, 141, 445, 465 |
 | CircleStones | 68FF00 | 124 | Word game: the code word opens the moongate. | – |
 | Cleo | 68F5B0 | 236 | Woman in a cell who swears innocence and names Smith the horse; free her or not (450, 360). | 360, 450 |
-| Colando | 68EFE0 | 235 | Servant of the Guardian who waits for the Avatar; fights at the second talk (516). | – |
+| Colando | 68EFE0 | 235 | Servant of the Guardian who waits for the Avatar; fights at the second talk. | – |
 | Dara | 704B30 | 101 | Tavern of Britain; asks 75 gold for the false Avatar's debt (28). | 28 |
-| Dartane | 66BBC0 | 248 | Wyrmguard; one lie passes, otherwise fight (733). | – |
+| Dartane | 66BBC0 | 248 | Wyrmguard; one lie passes, otherwise fight. | – |
 | Dayla | 6D3EB0 | 41 | Takes her doll (400); hints (234, 418). | 234, 400, 418 |
 | DemonTriumvirate | 6AB210 | 333 | Betrayer scene (104), then fight. | 104 |
 | Dermot | 703AF0 | 166 | Undertaker who calms restless dead; other text in two regions (406). | 406 |
@@ -415,7 +391,7 @@ are short summaries **[M]**; flags and things are **[H]**.
 | DupreGhost | 660760 | 244 | Appears after the seance and gives the mantra of Honor. Second visit after the Abyss (269). | 126, 286, 287, 350, 375 |
 | Elaina | 6A1C20 | 221 | Talks with Teresa about the pirate's sentence in the Yew trial; two journal hints. | – |
 | Elena | 6D32A0 | 25 | Magic shop of Minoc. | – |
-| Elizabeth | 68DE50 | 117 | Ghost mother: takes her baby (154B) and finds rest (264, 265, 275). | 264, 265, 275 |
+| Elizabeth | 68DE50 | 117 | Ghost mother: takes her baby (154B) and finds rest. | 264, 265, 275 |
 | Ella | 6C5CE0 | 146 | Fights. | – |
 | Emile | 6B5F90 | 29 | Drinker in Trinsic's inn (131); text by 117, 120, 121. | 131 |
 | Eustus | 6A0C90 | 241 | Judge's tests about justice; wrong answers noted (336, 337); gives the Quill of Justice after 334. | 335, 336, 337 |
@@ -428,20 +404,20 @@ are short summaries **[M]**; flags and things are **[H]**.
 | GenericGargoyleGuard | 668680 | 61 | Two moods, by 189 (queen helped); may fight. | – |
 | GenericGuard | 68C2D0 | 302 | Town guard; text by Compassion (2) and first audience (78). His test of the hour does not work (section 3). | – |
 | GenericMiner | 68B890 | 254 | Text by 232 (Wyrmguard). | – |
-| GenericMinocGuard | 6D1F10 | 81 | Gate guard: bribe of 10, later 15 gold (380, 467, 735). | 380, 467 |
+| GenericMinocGuard | 6D1F10 | 81 | Gate guard: bribe of 10, later 15 gold (380, 467). | 380, 467 |
 | GenericPeasantFemale | 68B250 | 303 | Talk only. | – |
 | GenericWrongGuard | 68A7F0 | 74 | Fights; other text if a prisoner had been freed (333, never set). | – |
 | GeoffreyGhost | 687910 | 177 | Spirit of Geoffrey, if he was killed. An insult costs 1 maximum mana. | – |
 | Giovanni | 700740 | 40 | Smith of Britain; sends to Rupert for a Blackrock sword (461, needs 299). | 461 |
 | GoblinBoss | 6BA920 | 272 | Fights. | – |
 | Grey | 69FCF0 | 233 | Leads the trial scene with Jean Paul, Vassgralem and Raven (195, 289). | 195, 289 |
-| Groldek | 686910 | 121 | Servant of Blackthorn; leave or fight (749). | – |
+| Groldek | 686910 | 121 | Servant of Blackthorn; leave or fight. | – |
 | Grond | 667C00 | 131 | General trader: buys and sells. | 434 |
 | Guardian | 686E90 | 160 | The enemy: kills Samhayne, tells of Raven, final talk. | – |
 | Gwenno | 6FF880 | 82 | Iolo's wife. Hiding his death or a heartless answer costs 1 maximum mana each (474). | 474 |
 | Gypsy | 6881F0 | 98 | Start of the game: seven rounds of questions; 480 = favored virtue. | 69, 433, 480 |
 | Hans | 6FF0C0 | 295 | Lighthouse: wants three lenses (55 to 57), pays 100 gold (53, 58). | 53, 58 |
-| Harrison | 69F0B0 | 232 | Farmer who accuses the pirate; may attack after the trial (410, 736). | 410 |
+| Harrison | 69F0B0 | 232 | Farmer who accuses the pirate; may attack after the trial (410). | 410 |
 | Hawkwind | 684D40 | 215 | Teacher and guide: tutorial (213, 214), two-handed level 3, voice for events anywhere. Many of his lines for places are never started (section 13). | 213, 214 |
 | Hayley | 6B99A0 | 246 | Healer of Paws: potions. Each bottle of Serpentwyne gives +1 maximum mana. | – |
 | Hennington | 6FE870 | 133 | Servant of Lord British; reports on progress, then that the king is missing (314). | 314 |
@@ -461,24 +437,24 @@ are short summaries **[M]**; flags and things are **[H]**.
 | Jonah | 6DEC20 | 335 | Sells Ginwoo for half of all gold carried. | – |
 | Joshua | 6C4980 | 276 | Takes the Sage's Journal, gives Wizard Eye and Infernal Armor scrolls (41, 42). | 41, 42 |
 | Julia | 6839C0 | 80 | Spirit of the companion; text by 222 and 270. | – |
-| Katie | 6DDFF0 | 337 | Captive of Montego: letter for Samhayne (148, 149, 472, 514). | 148, 149 |
+| Katie | 6DDFF0 | 337 | Captive of Montego: letter for Samhayne (148, 149, 472). | 148, 149 |
 | Katrina | 662120 | 148 | Herds for Humility: wolves (212) and vultures (167) must be dealt with, then gives the Crook of Humility; tells where to look for the shrine. | 165, 166, 168, 373, 412 |
 | Keagan | 6DC480 | 343 | Maps: treasure maps 50, 150, 350 gold; sea chart 250 gold. | 155, 156, 158, 312, 387, 471 |
 | Keller | 6FA570 | 257 | Trainer, one-handed level 1; tracks the shrines (299). | 299 |
-| Khelereth | 683150 | 305 | Undead mage who offers a place in his army (761). | – |
+| Khelereth | 683150 | 305 | Undead mage who offers a place in his army. | – |
 | Killigan | 6F94C0 | 216 | Mayor's clerk who hides the funds (403, 441). | 403, 441 |
-| Kimberly | 6F7890 | 88 | Priestess: gets the Cathedral Funds back, +1 maximum mana (7, 438 to 440). | 7, 60, 61, 438, 439, 440 |
+| Kimberly | 6F7890 | 88 | Priestess: gets the Cathedral Funds back, +1 maximum mana. | 7, 60, 61, 438, 439, 440 |
 | Landis | 6B5C80 | 311 | Fights. | – |
 | Laszlo | 6CE220 | 7 | Takes his crystal ball, gives 10 gold and later Laszlo's Key (237, 238). | 237, 238, 458 |
-| Laurana | 6F68D0 | 94 | Speaks about each cleansed shrine (759). | – |
+| Laurana | 6F68D0 | 94 | Speaks about each cleansed shrine. | – |
 | Leeland | 6C35C0 | 278 | Boy (or liar) who calls for help three times with false alarms (43, 44). | 43, 44 |
 | Leon | 6F5A30 | 42 | Bow shop of Britain and trainer, ranged level 1. | 67, 68 |
 | Lindonia | 6B5170 | 310 | Wife of Lucero. Lying about her husband's death costs 1 maximum mana. | – |
 | Linus | 6DC060 | 345 | Whipped captive, tells about the captain (421, 171). | 421 |
 | Liselle | 6AA5A0 | 157 | Wife of the sick Meranthon (393, 432). | 393, 432 |
 | LordBritish | 6F2350 | 1 | King: main quest (78, 79), takes the eight runes (255), says which shrine comes next. | 78, 79, 92, 253, 254, 255, 316, 341, 353 |
-| Lorence | 6B4410 | 122 | Provisioner of Trinsic (132, 133, 435). | 132, 133, 435 |
-| Lothar | 682210 | 306 | Ghost knight who lets nobody pass; can be won over about Gringolet, otherwise fight (142, 143, 484, 744). | 142, 143 |
+| Lorence | 6B4410 | 122 | Provisioner of Trinsic. | 132, 133, 435 |
+| Lothar | 682210 | 306 | Ghost knight who lets nobody pass; can be won over about Gringolet, otherwise fight (142, 143). | 142, 143 |
 | Luc | 69D340 | 181 | One journal hint; text by trial. | – |
 | Lucero | 6B2E60 | 112 | Paladin who lost his honor; closes the portal at the end (456); talks with Dupre's ghost. | 456 |
 | Lucian | 6B2780 | 31 | Tells of Myrea (436). | 436 |
@@ -486,17 +462,17 @@ are short summaries **[M]**; flags and things are **[H]**.
 | Lydia | 6F1D80 | 150 | Gives three apples after Compassion (2), but only to an Avatar who carries one. | – |
 | Lyssa | 6816B0 | 104 | Trainer, one-handed level 3, free. | 466 |
 | Malchir | 65F9A0 | 126 | Spirit called up by Shamino. Teaches the ritual of Pyros (ritual 43). | – |
-| Marek | 6803F0 | 325 | Thug in Trinsic. Backing down gives +1 maximum mana once (767); choosing the fight costs 1. | 384, 385 |
+| Marek | 6803F0 | 325 | Thug in Trinsic. Backing down gives +1 maximum mana once; choosing the fight costs 1. | 384, 385 |
 | Margery | 6F17B0 | 261 | Woman in Paws; text by rain. | – |
-| Maria | 67F810 | 331 | Woman poisoned by gargoyles who asks for death (533). | – |
+| Maria | 67F810 | 331 | Woman poisoned by gargoyles who asks for death. | – |
 | Mariah | 6C22C0 | 65 | Companion and mage: teaches Restoration (ritual 39) when you meet on map 90 (script 4862). Spirituality (222) and the shield (381) only choose the small talk later. | 329, 515 |
 | Markus | 6C1460 | 95 | Talk only. | – |
 | Marna | 6C0D70 | 279 | Scholar who explains that good deeds raise magic power. | – |
-| Mathis | 67E150 | 111 | Ghost of a boy: name, task to visit the ruined village (266, 267, 327, 519). | 266, 267, 327 |
-| Meranthon | 6A97B0 | 54 | Mage of Valoria and lover of Liselle: cube and letter (94 to 97, 111, 147). Healing him gives +1 maximum mana (once, 511). | 94, 95, 96, 97, 111, 147 |
+| Mathis | 67E150 | 111 | Ghost of a boy: name, task to visit the ruined village. | 266, 267, 327 |
+| Meranthon | 6A97B0 | 54 | Mage of Valoria and lover of Liselle: cube and letter. Healing him gives +1 maximum mana (once, 511). | 94, 95, 96, 97, 111, 147 |
 | Meribeth | 6F0400 | 223 | The mayor's daughter, kidnapped, later in Paws. Serpentwyne gives +1 maximum mana (462). | 114, 401, 414, 462 |
 | Molly | 66B1F0 | 250 | Slave in Destard; asks for help for the captives (231). | 231 |
-| Montego | 6DB4F0 | 336 | Pirate: sells Katie's freedom for 3000 gold (332, 419, 451, 514). Helping him out of his cell costs 1 maximum mana. | 332, 419, 451 |
+| Montego | 6DB4F0 | 336 | Pirate: sells Katie's freedom for 3000 gold. Helping him out of his cell costs 1 maximum mana. | 332, 419, 451 |
 | Morganna | 6CD050 | 62 | Seer of Minoc: mantra of Sacrifice (374), entrance of the column, Covetous (239, 241). | 239, 241, 374, 458, 464 |
 | Myrea | 6B1E60 | 70 | Keeper of the shrine of Honor: teaches the ritual that calls Dupre (ritual 41); needs 436. | 437 |
 | Nameless | 667200 | 21 | Young gargoyle waiting for execution (382); reacts to 187, 188, 189 and to the cell region 39. | 382 |
@@ -505,8 +481,8 @@ are short summaries **[M]**; flags and things are **[H]**.
 | OldJak | 6A8D90 | 176 | Shop in Valoria and trainer, one-handed level 2. | – |
 | Olsen | 6EDBB0 | 141 | Admirer who chats about fighting styles; sets 252; other text after 269. | 252 |
 | Olwyn | 6EBCB0 | 38 | Smith of Britain, wife of Giovanni; stock list changes after 12. | – |
-| Omar | 6DAAD0 | 350 | Toll of 50 gold with Gabe, or fight (170, 521). | 170 |
-| Ooli | 6ED0F0 | 57 | Goblin prisoner in Despise: free Iolo (17) or fight (88, 518, 520). | 17, 88 |
+| Omar | 6DAAD0 | 350 | Toll of 50 gold with Gabe, or fight (170). | 170 |
+| Ooli | 6ED0F0 | 57 | Goblin prisoner in Despise: free Iolo (17) or fight (88). | 17, 88 |
 | Oracle | 6C0030 | 292 | Lyceum of Moonglow: knows about the book and the next place; asks questions back (279). | 279 |
 | Orson | 6EC4E0 | 132 | Traveler who shows the way to Despise (52). | 52 |
 | Pearli | 6DA5C0 | 338 | Parrot that blabs the guild's secrets; text by 59 and 164. | – |
@@ -516,15 +492,15 @@ are short summaries **[M]**; flags and things are **[H]**.
 | Phineus | 6D9150 | 344 | Trainer, bare hands levels 1 to 3; keeps your goods during the fight. | 370 |
 | Questions | 697470 | 238 | Speaking doors (`QuestionsProcess::Run`): five kinds of word question; a right answer runs script 2, a wrong one script 3. | – |
 | Raliegh | 69B330 | 231 | Bow shop and trainer, ranged level 2; text by Justice and trial. | 208 |
-| Randolas | 6BF100 | 282 | Demon in disguise about Tydus' Heartstone; fights on two paths (740). | – |
+| Randolas | 6BF100 | 282 | Demon in disguise about Tydus' Heartstone; fights on two paths. | – |
 | Raphael | 6B11A0 | 312 | Trainer, staff level 2. | – |
 | Raven | 6760E0 | 9 | Captain, ally and love story. See section 8. Returns your goods and gives the Raven Key. | 12, 15, 16, 89, 90, 91, 146, 199, 200, 280, 291, 292, 303, 304, 305, 306, 308, 309, 311, 315, 317, 320, 321, 344, 345, 346, 351, 475 |
 | RavenDress | 675870 | 114 | Asks the Avatar to join the guild: accepted (201; a map script then sets 338) or refused (339). | 201, 339 |
 | Raxos | 6CBFE0 | 26 | Gypsy of Minoc: gives the Jail Key after Sacrifice (236; 455, 463, 745); fights if insulted. | 455, 463 |
-| Renald | 6EA650 | 171 | Beggar: 10 gold gives +1 maximum mana once (758). | 33 |
-| RestlessSpirit | 674CD0 | 307 | One hint in the journal (532). | – |
+| Renald | 6EA650 | 171 | Beggar: 10 gold gives +1 maximum mana once. | 33 |
+| RestlessSpirit | 674CD0 | 307 | One hint in the journal. | – |
 | Richard | 6EA050 | 285 | Madman in a cell with the old king's memories; text by 12 and 222. | – |
-| Robison | 6E9C20 | 115 | Hermit who throws the Avatar out; second visit fight (732). | – |
+| Robison | 6E9C20 | 115 | Hermit who throws the Avatar out; second visit fight. | – |
 | Roprick | 6E97D0 | 135 | Guard who sends the poor to Paws; friendly after Compassion. | – |
 | Rupert | 6AFDE0 | 308 | Smith of Trinsic; Blackrock Sword for three Blackrock and 7000 gold. | 130, 300, 453, 460 |
 | Salvador | 6AFAC0 | 89 | Fights after the talk. | – |
@@ -545,7 +521,7 @@ are short summaries **[M]**; flags and things are **[H]**.
 | ShrineSacrifice | 6CB0F0 | 58 | Shrine (mantra cah). | 236 |
 | ShrineSpirituality | 670F40 | 59 | Shrine (mantra om). | 222 |
 | ShrineValor | 6A6810 | 68 | Shrine (mantra ra). | 123 |
-| Siona | 6E65A0 | 283 | Singer with harpsichord: gives the Stones Music (281, 282, 404), which opens the box with the Ankh. | 281, 282, 404 |
+| Siona | 6E65A0 | 283 | Singer with harpsichord: gives the Stones Music, which opens the box with the Ankh. | 281, 282, 404 |
 | SirArtos | 6A5BA0 | 180 | Knight; mantra of Valor (376), agrees to fight (107, 108). | 107, 108, 376 |
 | SirEris | 6A4F60 | 63 | Knight; first talk 109; starts the betrayer scene when all are met. | 109 |
 | SirReynald | 6A4BD0 | 64 | Dying knight, brother of Lambert; gives the Heirloom Shield (478). | 478 |
@@ -558,13 +534,13 @@ are short summaries **[M]**; flags and things are **[H]**.
 | Thadious | 6E5840 | 265 | Man in the wall trap: +1 maximum mana when rescued; gives a part of the Kiran Stone. | 181 |
 | TrinsicGenericFemale | 6ACEA0 | 211 | Talk only. | – |
 | TrinsicGenericMale | 6ACA10 | 218 | Talk only. | – |
-| Tristan | 6B8020 | 268 | Leader of the brigands who hold Wilma; fight (739). | – |
-| Tydus | 6BC380 | 273 | Lord of the academy: wants the Heartstone back, tells of the Staff of Wisdom (39, 40, 72, 176). | 39, 40, 72, 176 |
-| Tyson | 6E5000 | 256 | Jailer; talks about his prisoner (250, 251, 756). | 250, 251 |
+| Tristan | 6B8020 | 268 | Leader of the brigands who hold Wilma; fight. | – |
+| Tydus | 6BC380 | 273 | Lord of the academy: wants the Heartstone back, tells of the Staff of Wisdom. | 39, 40, 72, 176 |
+| Tyson | 6E5000 | 256 | Jailer; talks about his prisoner (250, 251). | 250, 251 |
 | Ugh | 6B7850 | 269 | Troll at a bridge: 10 gold or fight. | – |
 | Umberto | 66FAA0 | 324 | Man bullied by Marek; text by Honor cleansed (117). | – |
 | Vaclav | 6CA150 | 23 | Smith of Minoc; prices fall after Sacrifice; sells the Gypsy Breastplate once (477). | 477 |
-| Valkadesh | 666380 | 5 | Leader of the winged gargoyles (182, 204, 394); other text at home (region 22). | 182, 204, 394 |
+| Valkadesh | 666380 | 5 | Leader of the winged gargoyles; other text at home (region 22). | 182, 204, 394 |
 | Vassgralem | 6981C0 | 172 | Gargoyle who lives apart from his people: egg quest, takes the Queen Egg, gives the Red Lens. | 301, 334, 355, 356, 357, 358 |
 | Vidos | 6ABEB0 | 321 | Doubter in Trinsic; convinced when all of 125, 126, 127 are set (120). | 120 |
 | Virgil | 6AB8B0 | 322 | Asks for a paladin to close the portal of the phase spiders (135). | 135 |
@@ -574,7 +550,7 @@ are short summaries **[M]**; flags and things are **[H]**.
 | Wislem | 664700 | 10 | Gargoyle scholar: gives the Sculpture Power Cube and, after 189, Wislem's Crystal (430, 431). | 430, 431 |
 | WyrmguardDamon | 66E1E0 | 175 | Fights after one line. | – |
 | Yastar | 6639C0 | 128 | Makes bone armor from nightshade, silk, ginseng and three special skulls (447, 448). | 447, 448 |
-| Yerffoeg | 66EF80 | 52 | Frightened and boastful man; three moods, may fight (372, 476, 742). | 372, 476 |
+| Yerffoeg | 66EF80 | 52 | Frightened and boastful man; three moods, may fight (372, 476). | 372, 476 |
 | YewGenericFemale | 697E80 | 163 | Talk only. | – |
 | Zhah | 664370 | 217 | Hostile gargoyle; fights. | – |
 
@@ -610,9 +586,40 @@ Found by comparing all conversations, all functions and all map scripts. A flag 
 
 Three more flags block themselves: Kimberly (61), Orson (52) and Tyson (756) set a flag only if it is set already.
 
-**Set, but never asked.** 1 AleenaMetAvatarTest, 14 MAYORDAUGHTER_IN_PAWS, 85 AVATAR_BRANDED, 91 MET_RAVEN, 92 BRITANNIA_QUEST_REFUSED, 128 CHALICE_PLACED, 132 LORENCE_KNOWS_AVATAR, 141 NO_HELP_CIARA, 148 LETTER_QUEST_RECEIVED, 152 ACCEPTED_GUILD, 158 BOUGHT_SECOND_MAP, 172 MAYOR_RETURNED_TO_BRITAIN, 198 BRANDING_COMPLETE, 204 VALKADESH_HOME_CONVO, 214 HAS_ALL_TUTORIAL_ITEMS, 239 KNOWS_OF_GLYPH_COVETUS, 241 KNOWS_OF_COLUMN, 265 HEARS_BABY, 267 SENT_TO_VILLAGE, 291 PROOF_QUEST_REFUSED, 307 BALORIA_AVAILABLE, 317 FIRST_BUCCDEN_CONVO, 325 MOONS_MISSED, 329 KNOWS_RESTORATION_RITUAL, 337 ONE_EUSTUS_QUESTION_WRONG, 360 DID_NOT_FREE_CLEO, 375 KNOWS_HONOR_MANTRA, 376 KNOWS_VALOR_MANTRA, 377 KNOWS_SPIRITUALITY_MANTRA, 378 RAVEN_HAS_THE_AVATARS_STUFF, 392 BJORN_NO_NAME_C, 406 DERMOT_NAME_KNOWN_C.
+**Set, but never asked** (32)
 
-**Named, but used nowhere** (41). 4 COMPASSION_SIGIL_ACQUIRED, 9 FIRST_MAGICSHOP_CUSTOMER_CONVO, 21 HARP_QUEST_RECEIVED, 34 FIRST_SARAH_CONVO, 37 TRAINED_BY_DUNCAN, 50 AVATAR_HAS_HEARTSTONE, 80 ALEENA_GAVE_NOTE, 82 RECEIVED_THIEVES_QUEST, 118 TRAINED_BY_RAPHAEL, 124 BEFORE_CLEAR_GENERATOR, 129 KNOWS_ABOUT_SEANCE_BOOK, 134 TRINSIC_HONOR_LOST, 154 HAS_WORLD_MAP, 159 FIRST_PHINEUS_CONVO, 169 TALKED_TO_SISTER_ABOUT_HARP, 183 FIRST_VALKADESH_CONVO, 184 AGREES_TO_JOIN_WINGED, 185 AGREES_TO_JOIN_DRONES, 186 WINGED_MEDALLION_GIVEN, 190 WISLEM_DEAD, 191 FIRST_WISLEM_CONVO, 192 SPOKE_TO_EXFERLEM, 193 SPOKE_TO_VORESH, 203 NAMELESS_LOCKED_UP, 240 KNOWS_MANTRA_SACRIFICE, 276 FIRST_CLICK_ON_DOOR, 277 UNUSED_FLAG1, 284 TRAINED_LEVEL1_ARCHERY, 285 TRAINED_LEVEL3_ARCHERY, 293 TRAINED_LEVEL1_STAFF, 294 TRAINED_LEVEL2_STAFF, 298 LYSSA_TRAINED_AVATAR, 313 HONOR_VALOR_CLEANSED, 318 KNOWS_JUSTICE_MANTRA, 340 FIRST_AFTER_CONVO, 343 MALCHIR_SUMMON_COMPLETE, 352 READ_JORDAN_JOURNAL, 354 POST_TRIAL_HOUSE_CONVO, 383 JADE_PARTIED_WITH_AVATAR_C, 413 SAPHERA_PISSED_C, 424 LUC_NAME_KNOWN_C. Some of the names hint at plans: a quest with a harp, a quest of the thieves, joining either side of the gargoyles with a medallion as sign.
+|  |  |  |
+|---|---|---|
+| 1 AleenaMetAvatarTest | 14 MAYORDAUGHTER\_IN\_PAWS | 85 AVATAR\_BRANDED |
+| 91 MET\_RAVEN | 92 BRITANNIA\_QUEST\_REFUSED | 128 CHALICE\_PLACED |
+| 132 LORENCE\_KNOWS\_AVATAR | 141 NO\_HELP\_CIARA | 148 LETTER\_QUEST\_RECEIVED |
+| 152 ACCEPTED\_GUILD | 158 BOUGHT\_SECOND\_MAP | 172 MAYOR\_RETURNED\_TO\_BRITAIN |
+| 198 BRANDING\_COMPLETE | 204 VALKADESH\_HOME\_CONVO | 214 HAS\_ALL\_TUTORIAL\_ITEMS |
+| 239 KNOWS\_OF\_GLYPH\_COVETUS | 241 KNOWS\_OF\_COLUMN | 265 HEARS\_BABY |
+| 267 SENT\_TO\_VILLAGE | 291 PROOF\_QUEST\_REFUSED | 307 BALORIA\_AVAILABLE |
+| 317 FIRST\_BUCCDEN\_CONVO | 325 MOONS\_MISSED | 329 KNOWS\_RESTORATION\_RITUAL |
+| 337 ONE\_EUSTUS\_QUESTION\_WRONG | 360 DID\_NOT\_FREE\_CLEO | 375 KNOWS\_HONOR\_MANTRA |
+| 376 KNOWS\_VALOR\_MANTRA | 377 KNOWS\_SPIRITUALITY\_MANTRA | 378 RAVEN\_HAS\_THE\_AVATARS\_STUFF |
+| 392 BJORN\_NO\_NAME\_C | 406 DERMOT\_NAME\_KNOWN\_C |  |
+
+**Named, but used nowhere** (41). What the names hint at is in [UNUSED.md](../UNUSED.md#traces-in-the-data).
+
+|  |  |  |
+|---|---|---|
+| 4 COMPASSION\_SIGIL\_ACQUIRED | 9 FIRST\_MAGICSHOP\_CUSTOMER\_CONVO | 21 HARP\_QUEST\_RECEIVED |
+| 34 FIRST\_SARAH\_CONVO | 37 TRAINED\_BY\_DUNCAN | 50 AVATAR\_HAS\_HEARTSTONE |
+| 80 ALEENA\_GAVE\_NOTE | 82 RECEIVED\_THIEVES\_QUEST | 118 TRAINED\_BY\_RAPHAEL |
+| 124 BEFORE\_CLEAR\_GENERATOR | 129 KNOWS\_ABOUT\_SEANCE\_BOOK | 134 TRINSIC\_HONOR\_LOST |
+| 154 HAS\_WORLD\_MAP | 159 FIRST\_PHINEUS\_CONVO | 169 TALKED\_TO\_SISTER\_ABOUT\_HARP |
+| 183 FIRST\_VALKADESH\_CONVO | 184 AGREES\_TO\_JOIN\_WINGED | 185 AGREES\_TO\_JOIN\_DRONES |
+| 186 WINGED\_MEDALLION\_GIVEN | 190 WISLEM\_DEAD | 191 FIRST\_WISLEM\_CONVO |
+| 192 SPOKE\_TO\_EXFERLEM | 193 SPOKE\_TO\_VORESH | 203 NAMELESS\_LOCKED\_UP |
+| 240 KNOWS\_MANTRA\_SACRIFICE | 276 FIRST\_CLICK\_ON\_DOOR | 277 UNUSED\_FLAG1 |
+| 284 TRAINED\_LEVEL1\_ARCHERY | 285 TRAINED\_LEVEL3\_ARCHERY | 293 TRAINED\_LEVEL1\_STAFF |
+| 294 TRAINED\_LEVEL2\_STAFF | 298 LYSSA\_TRAINED\_AVATAR | 313 HONOR\_VALOR\_CLEANSED |
+| 318 KNOWS\_JUSTICE\_MANTRA | 340 FIRST\_AFTER\_CONVO | 343 MALCHIR\_SUMMON\_COMPLETE |
+| 352 READ\_JORDAN\_JOURNAL | 354 POST\_TRIAL\_HOUSE\_CONVO | 383 JADE\_PARTIED\_WITH\_AVATAR\_C |
+| 413 SAPHERA\_PISSED\_C | 424 LUC\_NAME\_KNOWN\_C |  |
 
 **Only for tests** **[M]**: 307 BALORIA_AVAILABLE is set by one lever on Britannia that opens every harbor at once; 365 to 368 switch off one element of magic, but only by levers on a test map (369, all magic, is really used).
 

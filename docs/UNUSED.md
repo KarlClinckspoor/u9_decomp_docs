@@ -2,7 +2,7 @@
 
 The program file of Ultima IX: Ascension (version 1.19) holds many things a player never meets: cheats, test keys, half-finished features, parts of the editor, and code samples of Microsoft. This document lists them, says what they did, and what can still be reached. How the engine works is in [ENGINE.md](ENGINE.md), the rules of the game in [mechanics](mechanics/README.md).
 
-**How far to trust this.** Everything was read in the decompiled program and the shipped data. Little was tried in the running game. The statements come from one complete reading of the code; about 85 of them were checked a second time, 7 of those were wrong and have been corrected. A statement without a mark was read directly [H]. **[M]** means the meaning is inferred, **[L]** a guess. "No caller" means: no function calls it, and no table of the program contains its address. Processes are a special case: the loader of saved games can make them, but nothing starts them in play. Addresses are hexadecimal, and most names are ours.
+**How far to trust this.** As in [ENGINE.md](ENGINE.md): read in the program, little of it tried in the running game; [M] means inferred, [L] a guess. "No caller" means: no function calls it, and no table of the program contains its address. Processes are a special case: the loader of saved games can make them, but nothing starts them in play. Addresses are hexadecimal, and most names are ours.
 
 **How to read the size of it.** 1,423 of about 10,100 C++ functions are never used: 157 KB. That is less mysterious than it sounds. Half of them are 60 bytes or shorter. Very many are only spare copies: the compiler put a small function directly into its callers and left the original behind. Such copies are not cut content and are not listed here.
 
@@ -253,10 +253,8 @@ Light tables for it, with 64 levels for each of the 256 colors, can also be buil
 
 - **The old ground.** Before the ground was made of meshes, it was drawn tile by tile (`TerrainRenderer::DrawTerrain`, 541E60), with a grid for developers and moving water. The option TerrainGridColor belongs to it and has no effect today.
 - **The mouse pointer** once turned step by step toward a new direction (4E7F50, 4E8050). Now it jumps.
-- **An older model format**: a tree of parts that find their parent by name (5A4660 to 5A5760).
 - **Sound files.** Loaders for `.wav`, `.uxa` and `.umt` (`SoundFile_Create`, 415A50). All sounds are now in archives.
-- **An item animation** with seven modes that resembles Ultima VIII (`ShapeAnimation::NextFrame`, 5E5890) [L for the origin].
-- **Remains of a larger physics engine**: speed and spin of collision bodies (565460 to 565580), and sliding along several planes (56E280).
+- **Smaller remains**: an older model format (5A4660 to 5A5760), an item animation with seven modes (5E5890), speed, spin and sliding of collision bodies (565460 to 565580, 56E280).
 - **Microsoft's sample code.** About 55 unused functions from the Direct3D samples of the DirectX kit: matrices, list of devices, textures from BMP and PPM files (443950 to 447E80). A dialog to choose the driver was taken over as well (5B23D0 to 5B2910), and a test for the version of DirectX (4A68C0). The game has its own code for all of this.
 - **OFC.** The window library of the developers has dialogs, tool bars, status bars, tooltips and windows inside windows (5D5430 to 5DD470). The game needs the main window and one dialog. About half of the library's functions are not used; the rest was for the tools [M].
 - **A window of its own in the Glide file** (5A17B0, 5A18A0): it looks like a small test program for the graphics card [M].
@@ -280,4 +278,4 @@ So four files in the folder `static` appear to be unused.
 
 **Talks that cannot be reached.** Some conversations have steps that nothing leads to, for example with Raven, Duncan, Batista, Samhayne and Markus [M: a map script could still start there]. The general record of the Demon Triumvirate (6AAF20) stands beside the one of the real scene (6AB210).
 
-**Archives with room.** The archive of trigger scripts has 10,000 places, of which 6708 are filled. The daily plans have 352 places and 215 plans. One command of the plans (number 8) is never used, and five others only once each.
+**Commands of the daily plans.** One command of the plans (number 8) is never used, and five others only once each.

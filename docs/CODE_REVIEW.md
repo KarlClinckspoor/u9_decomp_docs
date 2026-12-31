@@ -29,6 +29,8 @@ While the functions were named, notes were written about everything that looked 
 
 **Confidence**: *confirmed* = the code does this and the way to it exists in the shipped game; *likely* = the code is certain, but part of the way or of the effect is reasoned; *possible* = the code is certain, but it may be intended or may never happen.
 
+**Clang build** = the program with its functions compiled anew from this source; see the [Linux port](LINUX_PORT.md).
+
 ## 3. Limits
 
 * No run of the game, except for [UR-001](#ur-001), [UR-002](#ur-002), [UR-003](#ur-003), [UR-004](#ur-004), [UR-005](#ur-005), [UR-006](#ur-006), [UR-007](#ur-007), [UR-008](#ur-008), [UR-009](#ur-009), [UR-012](#ur-012), [UR-015](#ur-015), [UR-017](#ur-017), [UR-157](#ur-157) and [UR-159](#ur-159) to [UR-181](#ur-181). Effects such as "crash" mean: the program reads or writes at an address that is not valid.
@@ -94,7 +96,7 @@ The medium findings are in [5.3](#53-medium), the low ones in [5.4](#54-low); [5
 * **When:** Any save made while the venom is active: for 30 seconds after drinking, or up to 60 after several doses. **Also:** loading any other game while the venom works crashes at once.
 * **Why:** The venom is a process that is saved (`SaveGame::SaveWorld` (51EC10), type 0xD2). When it is built again (`SaveGame::LoadWorld` (51EFA0)), its loading constructor runs the normal start code, `SerpVenomEffect::Init` (638840), although the drinker is not known yet. The start code asks the empty reference for its creature record (`GameObject::GetNpcRecord` (4BF6A0)) and reads near address 0. The second case: a load deletes the health panel first (`WorldGump::ClearPanels` (498170)); then the destructor of the venom, `SerpVenomEffect::~SerpVenomEffect` (6386F0), flashes that panel.
 * **Where:** `SerpVenomEffect::SerpVenomEffect` (638540), `SerpVenomEffect::Init` (638840); started by `DrinkPotionProcess::StartSerpentVenom` (62D0B0).
-* **How sure:** Confirmed in the machine code; both crashes seen in the clang build (the program with functions compiled anew from this source) on 2026-12-24.
+* **How sure:** Confirmed in the machine code; both crashes seen in the clang build on 2026-12-24.
 * **Repair:** The loading constructor must not run the part that needs the drinker. Set the reference first, read the fields, and leave the start code out: the marks are in the saved game themselves. In the destructor, test whether the panel still exists. Tested.
 
 <a id="ur-002"></a>
@@ -116,7 +118,7 @@ The medium findings are in [5.3](#53-medium), the low ones in [5.4](#54-low); [5
 * **When:** Saved while the Avatar is poisoned. The rare case needs the end of a 4096-byte file buffer to fall inside a certain 14 bytes: about 1 in 300 of these saves.
 * **Why:** For the present file version the last five fields are **written** instead of read. The old C library does not refuse this: it puts the 14 bytes into the read buffer and moves on, so the place in the file stays right. Only at the end of the buffer does the write fail; then the rest of the load is skipped.
 * **Where:** `PoisonCamCon::Load` (507DA0), counterpart `PoisonCamCon::Save` (507CD0); process started by `NpcManager::ApplyPoison` (4F9850).
-* **How sure:** Confirmed in the machine code, with the library functions. The rate is calculated. Tried in the clang build: with the repair the green edge goes on where it was; without it, it does not.
+* **How sure:** Confirmed in the machine code, with the library functions. The rate is calculated; among 480 saves made for a test one was of this kind, and the original set its error mark while loading it. Tried in the clang build: with the repair the green edge goes on where it was; without it, it does not.
 * **Repair:** Call the read function (`SaveGame::Read` (5221B0)) five times instead of the write function (`SaveGame::Write` (522160)).
 
 <a id="ur-004"></a>
@@ -136,7 +138,7 @@ The medium findings are in [5.3](#53-medium), the low ones in [5.4](#54-low); [5
 * **When:** Always, unless intelligence happens to rise while it is worn.
 * **Why:** Effect 9 should work out the damage values again. The code compares the **address of a function** with 0 instead of calling the function, so this branch never runs. The Mage Shield (type 0x1348) is the only item with effect 9.
 * **Where:** `NpcRecord::ApplyEquipEffect` (4F42F0) (test at 4F4764) and `NpcRecord::RemoveEquipEffect` (4F4910); the function that never runs from here is `AI_Avatar::UpdateDamageMultipliers` (418060).
-* **How sure:** Confirmed in the machine code and in the item table. Tried in the clang build (the program with functions compiled anew from this source) on 2026-12-24: the factor for these kinds of damage stays 1.0 with the shield on; repaired it is 0.9, and 1.0 again without the shield.
+* **How sure:** Confirmed in the machine code and in the item table. Tried in the clang build on 2026-12-24: the factor for these kinds of damage stays 1.0 with the shield on; repaired it is 0.9, and 1.0 again without the shield.
 * **Repair:** Call the function that the comparison names, or remove the test. Tested.
 
 <a id="ur-006"></a>
@@ -146,7 +148,7 @@ The medium findings are in [5.3](#53-medium), the low ones in [5.4](#54-low); [5
 * **When:** Every load, until intelligence is raised the next time.
 * **Why:** The values are worked out only when intelligence rises (`NpcRecord::IncreaseIntelligence` (4F4120)). They are not saved (`AI_Avatar::Save` (416490), `AI_Avatar::Load` (416660), `AI_Base::Load` (43C760)), and a new AI object starts with 1.0 (`AI_Base::AI_Base` (43BFF0)). Nothing works them out after loading.
 * **Where:** `AI_Avatar::UpdateDamageMultipliers` (418060)
-* **How sure:** Confirmed in the machine code; all callers were searched. Tried in the clang build (the program with functions compiled anew from this source) on 2026-12-24: with intelligence 3 the factor is 0.8 before and 1.0 after a load; repaired it stays 0.8.
+* **How sure:** Confirmed in the machine code; all callers were searched. Tried in the clang build on 2026-12-24: with intelligence 3 the factor is 0.8 before and 1.0 after a load; repaired it stays 0.8.
 * **Repair:** Work the values out once at the end of loading. Tested.
 
 <a id="ur-007"></a>
@@ -156,7 +158,7 @@ The medium findings are in [5.3](#53-medium), the low ones in [5.4](#54-low); [5
 * **When:** When the next enemy in the list is hidden or too far away, or when the present one is the last.
 * **Why:** Only the one enemy after the present target is tested. If it does not fit, the loop runs to the end of the list. The line that should start again with the first enemy can then never be reached.
 * **Where:** `NpcManager::LockNextTarget` (4F9340); called by `KeyCommand_ToggleTargetLock` (4F5830), `KeyCommand_NextTarget` (4F58D0) and `NpcManager::RemoveAI` (4F7010).
-* **How sure:** Confirmed in the machine code. Tried in the clang build (the program with functions compiled anew from this source) on 2026-12-24: with two enemies the lock goes first, second, none; repaired it goes round. The test for sight was switched off for this.
+* **How sure:** Confirmed in the machine code. Tried in the clang build on 2026-12-24: with two enemies the lock goes first, second, none; repaired it goes round. The test for sight was switched off for this.
 * **Repair:** Go on testing after the present target and then from the start of the list, until the present one is reached again. Tested.
 
 <a id="ur-008"></a>
@@ -206,7 +208,7 @@ The medium findings are in [5.3](#53-medium), the low ones in [5.4](#54-low); [5
 * **When:** Whenever two are drunk within the time of the first.
 * **Why:** The second potion adds 5 s to the process that is already running and ends its own process, but the destructor of that one clears the mark "invulnerable". The running process sets the mark again only if **all** marks of the creature are 0, which is seldom so: a negation is in the wrong place.
 * **Where:** `InvulnerabilityProcess::InvulnerabilityProcess` (63AD90), `InvulnerabilityProcess::~InvulnerabilityProcess` (63AFE0), `InvulnerabilityProcess::Run` (63AF60)
-* **How sure:** Confirmed in the machine code. Tried in the clang build (the program with functions compiled anew from this source) on 2026-12-24: with the second potion two seconds after the first the mark is gone at once; repaired it lasts ten seconds.
+* **How sure:** Confirmed in the machine code. Tried in the clang build on 2026-12-24: with the second potion two seconds after the first the mark is gone at once; repaired it lasts ten seconds.
 * **Repair:** Test only the one mark in Run. Better: clear it in the destructor only if this process set it. Testing the one mark in Run is enough. Tested.
 
 <a id="ur-013"></a>
@@ -236,7 +238,7 @@ The medium findings are in [5.3](#53-medium), the low ones in [5.4](#54-low); [5
 * **When:** Always.
 * **Why:** The step runs only if flag 61 is set, and flag 61 is set only in this step. The item number is wrong as well: 0x38A, a type without a name, and not 0xC3A.
 * **Where:** `KimberlyConversationProcess::Run` (6F7890), state 25
-* **How sure:** Confirmed in the machine code: no other conversation touches the flag. That no trigger script sets it is taken from the notes. Tried in the clang build (the program with functions compiled anew from this source) on 2026-12-24: in state 25 neither the flag nor an item arrives; repaired, both do.
+* **How sure:** Confirmed in the machine code: no other conversation touches the flag. That no trigger script sets it is taken from the notes. Tried in the clang build on 2026-12-24: in state 25 neither the flag nor an item arrives; repaired, both do.
 * **Repair:** Invert the test ("not yet given") and correct the item number. The number alone is not enough: `ConversationProcess::GiveItemQuantity` (61A920) only adds to an item that is already carried ([UR-159](#ur-159)); `GiveItemToNpc` (61A5A0), called twice, works. Tested.
 
 <a id="ur-016"></a>
@@ -451,35 +453,199 @@ One line each. ✓ = checked again for this review.
 
 ### 5.5 Added after the review
 
-Found later, mostly in the running game, from 2026-12-24 to 2026-12-30. A tick: checked in the source and the callers. UR-171 to UR-181 come from a second review by reading, made outside, and were then tried in the running original: a test program called the functions, nobody played there. A crash is rated below critical where nothing is lost and the conditions are narrow.
+Found later, mostly in the running game, from 2026-12-24 to 2026-12-30. All were checked in the source and the callers. UR-171 to UR-181 come from a second review by reading, made outside, and were then tried in the running original: a test program called the functions, nobody played there. A crash is rated below critical where nothing is lost and the conditions are narrow.
 
-| Id | Severity | Where | ✓ | What |
-|---|---|---|---|---|
-| <a id="ur-157"></a>UR-157 | high | `Game_RecenterView` (49C990), `ConversationProcess::LeaveConversationMode` (61DBE0) | ✓ | closing the program during a conversation crashes: the interface is deleted before the conversation, which then still uses it. Seen in the running original |
-| UR-158 | low | `Combat_GetHitReactionAnim` (414360), `Combat_GetKnockbackAnim` (414390) | ✓ | only 28 of the 32 rows of each table are searched; the four for a light in the hand are never found |
-| <a id="ur-159"></a>UR-159 | medium | `ConversationProcess::GiveItemQuantity` (61A920) | ✓ | for everything but gold it only adds to an item that the person already carries, else it does nothing and says nothing. Lydia's three apples ("take some food before you go", state 6) reach only an Avatar who has an apple already. The same call hands potions and Serpentwyne to Alara, Flann and Hayley. Seen in the clang build for the Avatar |
-| <a id="ur-160"></a>UR-160 | critical | `RigidBody::MoveTo` (4ECCC0), `RigidBody::Update` (4ED440) | ✓ | a step shorter than 1.41 units counts as rest: the speed is halved, and after 2 s the body is given up. So at a high frame rate nothing starts to fall: from about 40 frames per second in 1.19f, from about 330 in the GOG version, whose physics clock runs ten times as fast. The rune and the relic of a cleansed shrine then hang in the sky (all eight shrines), and without these relics the barrier before Terfin stays. Seen in the running original, 2026-12-26. Repair: add up the time until 33 ms have passed, then take one step |
-| <a id="ur-161"></a>UR-161 | high | `Trigger_ConcealObject` (54F350), called by `FadeItem::Terminate` (54D210) and `ScaleItem::Terminate` (54DA50) | ✓ | leaving the map while an object fades out (2 to 4 s) crashes if it has a sound that lasts longer than the fade: the map change ends the fading, and this starts a `DelayConcealDestroy` to wait for the sound; its `Process::AddObject` needs the current object store (8515E8), which is 0 by then (signal at 4C924C). Without a sound the thing is hidden at once and nothing happens. Seen in the running original, 2026-12-26. **Corrected** by the switch `fade-on-leaving` (protect): do not wait for the sound when the map is being left; the thing is hidden or deleted as meant |
-| <a id="ur-162"></a>UR-162 | critical | `Spell_OnCastAnimEnd` (5EC650) and nine more functions with a copy of the test "is this process a spell" | ✓ | the test takes the types 0x6A to 0x9A for spells, but the last three are helpers of spells: 0x98 `BlowItems` (Gust), 0x99 `FadeArmorProcess` (Infernal Armor), 0x9A `FireRingWatcher` (Ring of Fire). Their tables have 21 functions, those of spells 25. If a helper gets the process number of a spell that has just ended, the end of the casting animation calls slot 058, behind the end of the table: with Gust a jump to a number that is no code, with the other two a destructor of another class (4C3BA6). Seen in the duel of Lord British and Blackthorn in the Abyss, which the story needs: one run of the original, the same in three exact repeats, and once in our build; two runs with other timing went well. Gust and Infernal Armor: shown by a call only. Inferno cast 12 times in a row by calls, 0.6 s apart, also ends the original (4C3BA6), and our build only with this switch off (2026-12-30). **Corrected** by the switch `spell-watcher` (protect): the range ends at 0x97 |
-| <a id="ur-163"></a>UR-163 | critical | `CameraMove::Save` (546940), `CameraMove::Load` (546C40) | ✓ | the last fields of a camera flight, among them the state of the interface to go back to (B0, B4, B8), are saved as zeros and thrown away when loading; the constructor for loading does not set them either. After loading a save made during a flight they hold what was in the memory. If B0 is not 0, the end of the flight sets the interface to a state that does not exist: crash at 5AE756. If it is 0, the interface stays hidden, because its own save says "hidden". Seen in the running original, 2026-12-26. The saves were made by a call; whether the player can save during a flight was not tried. **Corrected** by the switch `camera-save` (protect): the state goes into three spare numbers of the save, which the original reads and ignores; for older saves the normal state is taken |
-| <a id="ur-164"></a>UR-164 | low | `ObjectStore::FindSlot` (4CD220), reached from `Poof_DeleteAllEffects` (50B7A0) | ✓ | closing the window while a summoned demon is there crashes: the things of the map are deleted before their effects, and an effect that is stopped then looks for the thing its sound belongs to. Nothing is lost, because the game is ending anyway. Seen in the running original (signal at 4CD22C) and in our build, 2026-12-26; the way there was read from our build. Not corrected |
-| <a id="ur-165"></a>UR-165 | high | `SaveGame::LoadFromSlot` (51DD50) | ✓ | "New Game" in the journal does not really start over. If the game that is open is on Earth, map 14 is not loaded again: what was taken from the house stays away, so there are no clothes, no journal and no gold key. From any map the records of the people stay as they were: 119 of 352 differ from those of a first start. Seen in the running original, 2026-12-27; from a game in Britannia the things in the house are there. **Corrected** by the switch `new-game` (protect): the program restarts itself |
-| <a id="ur-166"></a>UR-166 | high | `TurnToAngleProcess::Run` (4B5290) | ✓ | when somebody leaves the loaded area while still turning (for example because a conversation stopped them), the turning process stays behind; it knows its creature only by number. If a thing that cannot move gets the number in the same moment, the turn asks for its movement control, gets 0 and reads at E8: crash at 4B5322. `Terminate` tests for 0, `Run` does not. Seen in our build in a conversation with Lucy, 2026-12-27: a ninja came, turned, and a stone circle got the number 508. The original did not crash in 44 runs of that conversation with small changes; ours crashed only on one path of events. With the number given away by hand both crash at the same instruction. **Corrected** by the switch `lost-turn` (protect): the turn ends |
-| <a id="ur-167"></a>UR-167 | high | `NpcManager::HitsWall` (4FA670), called by `NpcManager::WeaponHit` (4F9BE0) | ✓ | somebody who strikes with a weapon while the map around them is being changed crashes the game: outside the loaded map nobody has a collision body, `ObjectSlot::GetOrCreateBody` returns 0, and `HitsWall` calls `CastSphere` with it: read at 4E, in 566880. Seen in our build when going to the football pitch and back several times, 2026-12-28 (2 of 5 longer runs); in normal play it was not seen. With an attacker put outside the map by hand the original crashes too. **Corrected** by the switch `lost-strike` (protect): without a body nothing is in the way |
-| <a id="ur-168"></a>UR-168 | critical | `FadeArmorProcess::PostLoad` (641AE0), `SpellInfernalArmor::PostLoad` (6422B0) | ✓ | a game saved within about 2 seconds of drinking a white potion (Infernal Armor) ends the program at every load. While the armor fades in, the spell leaves its model and light to the fade process. After a load the fade attaches both again, but then its `Init` takes them from the spell once more, which has none, and `Run` sets the color of a light at address 0: crash at 4D5FFD. Seen in the running original with real keys and clicks (journal opened 15, 30 and 60 pictures after the potion), 2026-12-30. Cast from the spellbook the journal opens only after the armor is there, and nothing happens. **Corrected** by the switch `armor-save` (protect): the fade gives model and light to the spell, which needs them again when the potion ends |
-| <a id="ur-169"></a>UR-169 | critical | `SpellArmageddon::Save` (645FB0), `SpellArmageddon::Load` (645FC0), `SpellArmageddon::Run` (645FE0) | ✓ | a game saved while Armageddon is being cast, before its film, ends the program at every load. The spell writes nothing into the save, not even who casts it; after a load `Run` starts again from the beginning and plays the casting animation of nobody: crash at 5F3273. Seen in the running original, 2026-12-30: the spell started by a call, the journal opened and the game saved with real keys and clicks, the save loaded in a fresh program. **Corrected** by the switch `armageddon-save` (protect): without a caster the spell ends, and the game goes on as if it had not been cast |
-| <a id="ur-170"></a>UR-170 | critical | `NpcManager::WeaponHit` (4F9BE0), `NpcManager::NaturalAttackHit` (4FA110), `NpcManager::ArrowHit` (4FA350) | ✓ | a game saved less than one picture before a blow lands ends the program at every load. Each hit adds a mark to the list of strike zones (98F328, only drawn for the programmers). `NpcManager::Shutdown` (4F5D60) sets the list to 0 at a load, and only `NpcManager::Update` (4F72F0) makes it again, after the animations have run once. If the blow lands in that first pass, `StrikeZoneDebug::AddSphere` writes to address 0 + E0: crash at 5E0E98. Found with a save editor, 2026-12-30, in a save the game had written; then made in the running original with real keys and clicks: the journal stops the world, so opening it in the last picture before a blow is enough (2 of 9 neighboring pictures in a fight with goblins). By reading, bites and arrows are the same. **Corrected** by the switch `blow-save` (protect): without the list no mark is made. Saves of this kind made before load again |
-| <a id="ur-171"></a>UR-171 | critical | `AnimateWardrobeProcess::Load` (5E60B0) | ✓ | a game saved while the doors of a wardrobe swing ends the program at every load. Load looks for the two hinges in the model of the wardrobe, but the map that leads to the model is set again only after all processes are read: crash at 4BF7BC. `Run` looks both hinges up in every frame anyway. Made in the running original. **Corrected** by the switch `wardrobe-save` (protect): Load leaves them out. Saves made before load again |
-| <a id="ur-172"></a>UR-172 | critical | `AvatarView_EndTargeting` (436A40), `SpellTimeStop::Save` (648BD0), `ProcessTable_ReAdd` (5DD700) | ✓ | Time Stop writes nothing into a save, because saving is forbidden while it works. But choosing another spell, a scroll or an enchanted item ends "the choice of a target" even if none was open, and that allows saving again. The loaded process has the number -1, so its address is written over the run mask of the scheduler (132E77C). By reading, the world stands still after some loads; in the running original the next Time Stop crashed at 5DD610. **Corrected** by the switch `time-stop` (protect): only an open choice allows saving again, a Time Stop that hands over to a second one gives its own ban back, and a process of this kind in a save is left out, also that of Armageddon ([UR-169](#ur-169)) |
-| <a id="ur-173"></a>UR-173 | critical | `PlayerControl::WalkToSeat` (523EE0), `PlayerControl::WalkToBed` (524B80), `PlayerControl::EndSitting` (5247F0) | ✓ | on the way to a chair or bed the height of a step is lowered from 50 to 15, and later marks for collision and animation are changed. The movement is saved with these values, but `PlayerControl`, which knows how to undo them, is not. The step height stayed 15 after the load, on the next map and in the next save, so the Avatar cannot climb steps. A save made in bed keeps the marks. Loading *during* the walk to a chair crashed at 52487C in one run: the end of the walk reaches for the Avatar, who is no longer at the controls. Made in the running original. **Corrected** by the switch `chair-save` (protect): the Avatar stands up before saving and loading, and older saves are mended while loading |
-| <a id="ur-174"></a>UR-174 | high | `InvulnerabilityProcess::InvulnerabilityProcess` (63AD90) | ✓ | the process of the purple potion is not saved, but its mark on the Avatar is. After the load nothing takes the mark away: still there 13 seconds later in the running original. **Corrected** by the switch `potion-save` (protect): the mark is cleared after loading, also in older saves |
-| <a id="ur-175"></a>UR-175 | high | `SpellInvis::SpellInvis` (63E850), `SpellInvis::Terminate` (63E910) | ✓ | the end of the spell makes the caster visible only if a member is not 0, and the constructor for loading never sets it. The same constructor is used after every map change. In the running original the Avatar stayed invisible with new memory at 0, and became visible with new memory filled with other values. **Corrected** by the switch `invisibility` (protect). A save in which it has already happened is not mended; casting the spell again and letting it end should clear it |
-| <a id="ur-176"></a>UR-176 | high | `NpcManager::RemoveAI` (4F7010), `NpcManager::LockNextTarget` (4F9340), `AI_Base::FaceNpc` (43DD60) | ✓ | a map change removes the Avatar first, and without the Avatar the lock on the target is not taken away. On the new map the Avatar turns to a creature with that number: crash at 43DD73 if there is none. Made in the running original. The switch `next-target` hid this, but is off by default. **Corrected** by the switch `lock-map-change` (protect) |
-| <a id="ur-177"></a>UR-177 | high | `SpellLight::Init` (6513A0), `SpellLight::SaveForMapChange` (651D10) | ✓ | a second Light (one from a scroll, one from the book, in either order) takes over the light of the first, but not the pointer to its effect, and the map change uses that pointer: crash at 5B37D6. Made in the running original. **Corrected** by the switch `two-lights` (protect): the effect is looked up again |
-| <a id="ur-178"></a>UR-178 | high | `SpellInfernalArmor::SpellInfernalArmor` (641E70), `SpellInfernalArmor::Terminate` (6423E0) | ✓ | the second armor skips the step that stores model and light, and never sets these pointers. When it ends, the fading uses them: crash at 4D5FFD in the running original with new memory filled with 205; with new memory at 0 not tried. **Corrected** by the switch `two-armors` (protect): the armor that ends first hands model and light on |
-| <a id="ur-179"></a>UR-179 | high | `Avatar_EquipArmor` (413A50) | ✓ | the chest keeps the address of its healing process (837F08). A load deletes the process, but not the address, and the next change of armor or map ends the deleted process: crash at 413B6E. Made in the running original. **Corrected** by the switch `troll-chest` (protect). Not corrected: every second change of armor or map switches the healing off |
-| <a id="ur-180"></a>UR-180 | high | `PlayerControl::LieDown` (524D80) | ✓ | lying down sets the factor of the clock (7876F8) to 200, and only getting up sets it back. A load clears the state of the bed, but not the factor. The factor was set by hand in the running original and was still 200 after a load. **Corrected** by the switch `bed-speed` (protect) |
-| <a id="ur-181"></a>UR-181 | critical | `SaveGame::SaveToSlot` (51D250) | ✓ | the game writes u9gameN.tmp, removes u9gameN.sav and renames the first to the second. If the first cannot be opened (locked or write-protected), it goes on all the same, and the good save is gone. Made in the running original. **Corrected** by the switch `save-error` ([UR-017](#ur-017), protect): the older save stays and the game tells the player |
+<a id="ur-157"></a>
+**UR-157: Closing the program during a conversation crashes** (high)
+
+* **What happens:** Closing the program during a conversation crashes: the interface is deleted before the conversation, which then still uses it.
+* **Where:** `Game_RecenterView` (49C990), `ConversationProcess::LeaveConversationMode` (61DBE0)
+* **How sure:** Seen in the running original.
+
+<a id="ur-158"></a>
+**UR-158: Four rows of two animation tables are never found** (low)
+
+* **What happens:** Only 28 of the 32 rows of each table are searched; the four for a light in the hand are never found.
+* **Where:** `Combat_GetHitReactionAnim` (414360), `Combat_GetKnockbackAnim` (414390)
+
+<a id="ur-159"></a>
+**UR-159: Gifts reach only somebody who has such a thing already** (medium)
+
+* **What happens:** For everything but gold it only adds to an item that the person already carries, else it does nothing and says nothing. Lydia's three apples ("take some food before you go", state 6) reach only an Avatar who has an apple already. The same call hands potions and Serpentwyne to Alara, Flann and Hayley.
+* **Where:** `ConversationProcess::GiveItemQuantity` (61A920)
+* **How sure:** Seen in the clang build for the Avatar.
+
+<a id="ur-160"></a>
+**UR-160: At a high frame rate things hang in the sky, among them the relics of the shrines, so the story cannot be finished** (critical)
+
+* **What happens:** A step shorter than 1.41 units counts as rest: the speed is halved, and after 2 s the body is given up. So at a high frame rate nothing starts to fall: from about 40 frames per second in 1.19f, from about 330 in the GOG version, whose physics clock runs ten times as fast. The rune and the relic of a cleansed shrine then hang in the sky (all eight shrines), and without these relics the barrier before Terfin stays.
+* **Where:** `RigidBody::MoveTo` (4ECCC0), `RigidBody::Update` (4ED440)
+* **How sure:** Seen in the running original, 2026-12-26.
+* **Repair:** Add up the time until 33 ms have passed, then take one step.
+
+<a id="ur-161"></a>
+**UR-161: Leaving the map while a thing with a sound vanishes crashes** (high)
+
+* **What happens:** Leaving the map while an object fades out (2 to 4 s) crashes if it has a sound that lasts longer than the fade: the map change ends the fading, and this starts a `DelayConcealDestroy` to wait for the sound; its `Process::AddObject` needs the current object store (8515E8), which is 0 by then (signal at 4C924C). Without a sound the thing is hidden at once and nothing happens.
+* **Where:** `Trigger_ConcealObject` (54F350), called by `FadeItem::Terminate` (54D210) and `ScaleItem::Terminate` (54DA50)
+* **How sure:** Seen in the running original, 2026-12-26.
+* **Repair:** **Corrected** by the switch `fade-on-leaving` (protect): do not wait for the sound when the map is being left; the thing is hidden or deleted as meant.
+
+<a id="ur-162"></a>
+**UR-162: The end of a casting animation can crash the game, also in the duel in the Abyss that the story needs** (critical)
+
+* **What happens:** The test takes the types 0x6A to 0x9A for spells, but the last three are helpers of spells: 0x98 `BlowItems` (Gust), 0x99 `FadeArmorProcess` (Infernal Armor), 0x9A `FireRingWatcher` (Ring of Fire). Their tables have 21 functions, those of spells 25. If a helper gets the process number of a spell that has just ended, the end of the casting animation calls slot 058, behind the end of the table: with Gust a jump to a number that is no code, with the other two a destructor of another class (4C3BA6).
+* **Where:** `Spell_OnCastAnimEnd` (5EC650) and nine more functions with a copy of the test "is this process a spell"
+* **How sure:** Seen in the duel of Lord British and Blackthorn in the Abyss, which the story needs: one run of the original, the same in three exact repeats, and once in our build; two runs with other timing went well. Gust and Infernal Armor: shown by a call only. Inferno cast 12 times in a row by calls, 0.6 s apart, also ends the original (4C3BA6), and our build only with this switch off (2026-12-30).
+* **Repair:** **Corrected** by the switch `spell-watcher` (protect): the range ends at 0x97.
+
+<a id="ur-163"></a>
+**UR-163: A game saved during a camera flight can crash after loading** (critical)
+
+* **What happens:** The last fields of a camera flight, among them the state of the interface to go back to (B0, B4, B8), are saved as zeros and thrown away when loading; the constructor for loading does not set them either. After loading a save made during a flight they hold what was in the memory. If B0 is not 0, the end of the flight sets the interface to a state that does not exist: crash at 5AE756. If it is 0, the interface stays hidden, because its own save says "hidden".
+* **Where:** `CameraMove::Save` (546940), `CameraMove::Load` (546C40)
+* **How sure:** Seen in the running original, 2026-12-26. The saves were made by a call; whether the player can save during a flight was not tried.
+* **Repair:** **Corrected** by the switch `camera-save` (protect): the state goes into three spare numbers of the save, which the original reads and ignores; for older saves the normal state is taken.
+
+<a id="ur-164"></a>
+**UR-164: Closing the window while a summoned demon is there crashes** (low)
+
+* **What happens:** Closing the window while a summoned demon is there crashes: the things of the map are deleted before their effects, and an effect that is stopped then looks for the thing its sound belongs to. Nothing is lost, because the game is ending anyway.
+* **Where:** `ObjectStore::FindSlot` (4CD220), reached from `Poof_DeleteAllEffects` (50B7A0)
+* **How sure:** Seen in the running original (signal at 4CD22C) and in our build, 2026-12-26; the way there was read from our build.
+* **Repair:** Not corrected.
+
+<a id="ur-165"></a>
+**UR-165: "New Game" does not begin anew** (high)
+
+* **What happens:** "New Game" in the journal does not really start over. If the game that is open is on Earth, map 14 is not loaded again: what was taken from the house stays away, so there are no clothes, no journal and no gold key. From any map the records of the people stay as they were: 119 of 352 differ from those of a first start.
+* **Where:** `SaveGame::LoadFromSlot` (51DD50)
+* **How sure:** Seen in the running original, 2026-12-27; from a game in Britannia the things in the house are there.
+* **Repair:** **Corrected** by the switch `new-game` (protect): the program restarts itself.
+
+<a id="ur-166"></a>
+**UR-166: Somebody who leaves the loaded area while turning can crash the game** (high)
+
+* **What happens:** When somebody leaves the loaded area while still turning (for example because a conversation stopped them), the turning process stays behind; it knows its creature only by number. If a thing that cannot move gets the number in the same moment, the turn asks for its movement control, gets 0 and reads at E8: crash at 4B5322. `Terminate` tests for 0, `Run` does not.
+* **Where:** `TurnToAngleProcess::Run` (4B5290)
+* **How sure:** Seen in our build in a conversation with Lucy, 2026-12-27: a ninja came, turned, and a stone circle got the number 508. The original did not crash in 44 runs of that conversation with small changes; ours crashed only on one path of events. With the number given away by hand both crash at the same instruction.
+* **Repair:** **Corrected** by the switch `lost-turn` (protect): the turn ends.
+
+<a id="ur-167"></a>
+**UR-167: Somebody who strikes while the map changes crashes the game** (high)
+
+* **What happens:** Somebody who strikes with a weapon while the map around them is being changed crashes the game: outside the loaded map nobody has a collision body, `ObjectSlot::GetOrCreateBody` returns 0, and `HitsWall` calls `CastSphere` with it: read at 4E, in 566880.
+* **Where:** `NpcManager::HitsWall` (4FA670), called by `NpcManager::WeaponHit` (4F9BE0)
+* **How sure:** Seen in our build when going to the football pitch and back several times, 2026-12-28 (2 of 5 longer runs); in normal play it was not seen. With an attacker put outside the map by hand the original crashes too.
+* **Repair:** **Corrected** by the switch `lost-strike` (protect): without a body nothing is in the way.
+
+<a id="ur-168"></a>
+**UR-168: A game saved within 2 seconds of drinking a white potion crashes at every load** (critical)
+
+* **What happens:** A game saved within about 2 seconds of drinking a white potion (Infernal Armor) ends the program at every load. While the armor fades in, the spell leaves its model and light to the fade process. After a load the fade attaches both again, but then its `Init` takes them from the spell once more, which has none, and `Run` sets the color of a light at address 0: crash at 4D5FFD.
+* **Where:** `FadeArmorProcess::PostLoad` (641AE0), `SpellInfernalArmor::PostLoad` (6422B0)
+* **How sure:** Seen in the running original with real keys and clicks (journal opened 15, 30 and 60 pictures after the potion), 2026-12-30. Cast from the spellbook the journal opens only after the armor is there, and nothing happens.
+* **Repair:** **Corrected** by the switch `armor-save` (protect): the fade gives model and light to the spell, which needs them again when the potion ends.
+
+<a id="ur-169"></a>
+**UR-169: A game saved while Armageddon is being cast crashes at every load** (critical)
+
+* **What happens:** A game saved while Armageddon is being cast, before its film, ends the program at every load. The spell writes nothing into the save, not even who casts it; after a load `Run` starts again from the beginning and plays the casting animation of nobody: crash at 5F3273.
+* **Where:** `SpellArmageddon::Save` (645FB0), `SpellArmageddon::Load` (645FC0), `SpellArmageddon::Run` (645FE0)
+* **How sure:** Seen in the running original, 2026-12-30: the spell started by a call, the journal opened and the game saved with real keys and clicks, the save loaded in a fresh program.
+* **Repair:** **Corrected** by the switch `armageddon-save` (protect): without a caster the spell ends, and the game goes on as if it had not been cast.
+
+<a id="ur-170"></a>
+**UR-170: A game saved in the last frame before a blow lands crashes at every load** (critical)
+
+* **What happens:** A game saved less than one picture before a blow lands ends the program at every load. Each hit adds a mark to the list of strike zones (98F328, only drawn for the programmers). `NpcManager::Shutdown` (4F5D60) sets the list to 0 at a load, and only `NpcManager::Update` (4F72F0) makes it again, after the animations have run once. If the blow lands in that first pass, `StrikeZoneDebug::AddSphere` writes to address 0 + E0: crash at 5E0E98.
+* **Where:** `NpcManager::WeaponHit` (4F9BE0), `NpcManager::NaturalAttackHit` (4FA110), `NpcManager::ArrowHit` (4FA350)
+* **How sure:** Found with a save editor, 2026-12-30, in a save the game had written; then made in the running original with real keys and clicks: the journal stops the world, so opening it in the last picture before a blow is enough (2 of 9 neighboring pictures in a fight with goblins). By reading, bites and arrows are the same.
+* **Repair:** **Corrected** by the switch `blow-save` (protect): without the list no mark is made. Saves of this kind made before load again.
+
+<a id="ur-171"></a>
+**UR-171: A game saved while the doors of a wardrobe move crashes at every load** (critical)
+
+* **What happens:** A game saved while the doors of a wardrobe swing ends the program at every load. Load looks for the two hinges in the model of the wardrobe, but the map that leads to the model is set again only after all processes are read: crash at 4BF7BC. `Run` looks both hinges up in every frame anyway.
+* **Where:** `AnimateWardrobeProcess::Load` (5E60B0)
+* **How sure:** Made in the running original.
+* **Repair:** **Corrected** by the switch `wardrobe-save` (protect): Load leaves them out. Saves made before load again.
+
+<a id="ur-172"></a>
+**UR-172: A game can be saved during Time Stop, and loading it damages the scheduler** (critical)
+
+* **What happens:** Time Stop writes nothing into a save, because saving is forbidden while it works. But choosing another spell, a scroll or an enchanted item ends "the choice of a target" even if none was open, and that allows saving again. The loaded process has the number -1, so its address is written over the run mask of the scheduler (132E77C). By reading, the world stands still after some loads; in the running original the next Time Stop crashed at 5DD610.
+* **Where:** `AvatarView_EndTargeting` (436A40), `SpellTimeStop::Save` (648BD0), `ProcessTable_ReAdd` (5DD700)
+* **Repair:** **Corrected** by the switch `time-stop` (protect): only an open choice allows saving again, a Time Stop that hands over to a second one gives its own ban back, and a process of this kind in a save is left out, also that of Armageddon ([UR-169](#ur-169)).
+
+<a id="ur-173"></a>
+**UR-173: A game saved while sitting or lying damages the movement of the Avatar for good** (critical)
+
+* **What happens:** On the way to a chair or bed the height of a step is lowered from 50 to 15, and later marks for collision and animation are changed. The movement is saved with these values, but `PlayerControl`, which knows how to undo them, is not. The step height stayed 15 after the load, on the next map and in the next save, so the Avatar cannot climb steps. A save made in bed keeps the marks. Loading *during* the walk to a chair crashed at 52487C in one run: the end of the walk reaches for the Avatar, who is no longer at the controls.
+* **Where:** `PlayerControl::WalkToSeat` (523EE0), `PlayerControl::WalkToBed` (524B80), `PlayerControl::EndSitting` (5247F0)
+* **How sure:** Made in the running original.
+* **Repair:** **Corrected** by the switch `chair-save` (protect): the Avatar stands up before saving and loading, and older saves are mended while loading.
+
+<a id="ur-174"></a>
+**UR-174: A game saved within 5 seconds of a purple potion leaves the Avatar invulnerable** (high)
+
+* **What happens:** The process of the purple potion is not saved, but its mark on the Avatar is. After the load nothing takes the mark away: still there 13 seconds later in the running original.
+* **Where:** `InvulnerabilityProcess::InvulnerabilityProcess` (63AD90)
+* **Repair:** **Corrected** by the switch `potion-save` (protect): the mark is cleared after loading, also in older saves.
+
+<a id="ur-175"></a>
+**UR-175: Invisibility can stay for good after a map change or a load** (high)
+
+* **What happens:** The end of the spell makes the caster visible only if a member is not 0, and the constructor for loading never sets it. The same constructor is used after every map change. In the running original the Avatar stayed invisible with new memory at 0, and became visible with new memory filled with other values.
+* **Where:** `SpellInvis::SpellInvis` (63E850), `SpellInvis::Terminate` (63E910)
+* **Repair:** **Corrected** by the switch `invisibility` (protect). A save in which it has already happened is not mended; casting the spell again and letting it end should clear it.
+
+<a id="ur-176"></a>
+**UR-176: Changing the map with a locked target can crash** (high)
+
+* **What happens:** A map change removes the Avatar first, and without the Avatar the lock on the target is not taken away. On the new map the Avatar turns to a creature with that number: crash at 43DD73 if there is none.
+* **Where:** `NpcManager::RemoveAI` (4F7010), `NpcManager::LockNextTarget` (4F9340), `AI_Base::FaceNpc` (43DD60)
+* **How sure:** Made in the running original. The switch `next-target` hid this, but is off by default.
+* **Repair:** **Corrected** by the switch `lock-map-change` (protect).
+
+<a id="ur-177"></a>
+**UR-177: Two Light spells and a map change crash** (high)
+
+* **What happens:** A second Light (one from a scroll, one from the book, in either order) takes over the light of the first, but not the pointer to its effect, and the map change uses that pointer: crash at 5B37D6.
+* **Where:** `SpellLight::Init` (6513A0), `SpellLight::SaveForMapChange` (651D10)
+* **How sure:** Made in the running original.
+* **Repair:** **Corrected** by the switch `two-lights` (protect): the effect is looked up again.
+
+<a id="ur-178"></a>
+**UR-178: Infernal Armor cast while a white potion works can crash when it ends** (high)
+
+* **What happens:** The second armor skips the step that stores model and light, and never sets these pointers. When it ends, the fading uses them: crash at 4D5FFD in the running original with new memory filled with 205; with new memory at 0 not tried.
+* **Where:** `SpellInfernalArmor::SpellInfernalArmor` (641E70), `SpellInfernalArmor::Terminate` (6423E0)
+* **Repair:** **Corrected** by the switch `two-armors` (protect): the armor that ends first hands model and light on.
+
+<a id="ur-179"></a>
+**UR-179: Loading after the Chest of the Troll was worn, then changing armor or map, crashes** (high)
+
+* **What happens:** The chest keeps the address of its healing process (837F08). A load deletes the process, but not the address, and the next change of armor or map ends the deleted process: crash at 413B6E.
+* **Where:** `Avatar_EquipArmor` (413A50)
+* **How sure:** Made in the running original.
+* **Repair:** **Corrected** by the switch `troll-chest` (protect). Not corrected: every second change of armor or map switches the healing off.
+
+<a id="ur-180"></a>
+**UR-180: Loading while lying in bed leaves the game 200 times too fast** (high)
+
+* **What happens:** Lying down sets the factor of the clock (7876F8) to 200, and only getting up sets it back. A load clears the state of the bed, but not the factor.
+* **Where:** `PlayerControl::LieDown` (524D80)
+* **How sure:** The factor was set by hand in the running original and was still 200 after a load.
+* **Repair:** **Corrected** by the switch `bed-speed` (protect).
+
+<a id="ur-181"></a>
+**UR-181: If the temporary file cannot be written, saving deletes the older save** (critical)
+
+* **What happens:** The game writes u9gameN.tmp, removes u9gameN.sav and renames the first to the second. If the first cannot be opened (locked or write-protected), it goes on all the same, and the good save is gone.
+* **Where:** `SaveGame::SaveToSlot` (51D250)
+* **How sure:** Made in the running original.
+* **Repair:** **Corrected** by the switch `save-error` ([UR-017](#ur-017), protect): the older save stays and the game tells the player.
 
 ## 6. Systematic causes
 
@@ -516,8 +682,7 @@ These claims did not hold, or not as they were written:
 | The winged gargoyle strikes without damage on the ground (`AI_WingedGargoyle::StartAttack` (4A3BD0)) | Its update always takes it into the air when it fights, so the blow never happens. |
 | Opening a menu below 640 pixels width divides by zero (`Bitmap_ScaleDown16` (563860)) | 640 x 480 is the smallest size the window accepts. |
 | A long script overruns its buffer (`Trigger_RunScript` (54F850)) | The longest shipped script has 318 of 510 bytes. |
-| A game saved while poisoned never loads (`PoisonCamCon::Load` (507DA0)) | Usually it does; see [UR-003](#ur-003) for what really happens. |
-| A game saved while a creeper plant grows loses its place in the file (`CreeperGrowProcess::Load` (442150)) | Same as above; the window is about one second. |
+| A game saved while poisoned, or while a creeper plant grows, never loads (`PoisonCamCon::Load` (507DA0), `CreeperGrowProcess::Load` (442150)) | Usually it does; see [UR-003](#ur-003) for what really happens. The time for the plant is about one second. |
 | Without an options entry the game starts Glide and crashes (`GlideRasterizer::Initialize` (59F4D0)) | The shipped options file names DirectX 7. Kept as low. |
 | A saved creature outside the area shifts the whole file | Saving writes only the creatures of the loaded area. Kept as low. |
 | Faults above 200 or 250 frames per second hit every fast computer | The clock limits the frame rate, see [section 3](#3-limits). |
@@ -581,11 +746,13 @@ This section is about the recovered source, not about the original. It compiles 
 | Clearly not intended | off | UR-005, UR-006, UR-007, UR-012, UR-015, UR-160 |
 | Changes how hard the game is | off | UR-004, UR-008, UR-009 |
 
-The list below was written before that, for anybody who repairs the program.
+For players of the original: do not save while silver serpent venom works, and better not while poisoned.
 
-1. **Protect saved games first**: [UR-001](#ur-001), [UR-003](#ur-003), [UR-002](#ur-002), [UR-017](#ur-017), and [UR-163](#ur-163), [UR-168](#ur-168), [UR-169](#ur-169), [UR-170](#ur-170). All are small changes. For players of the original: do not save while silver serpent venom works, and better not while poisoned.
-2. **Then the one-line repairs with a large effect**: side of a hit ([UR-004](#ur-004)), the Mage Shield and the multipliers after loading ([UR-005](#ur-005), [UR-006](#ur-006)), evening hours ([UR-014](#ur-014)), drowning ([UR-008](#ur-008)), the second Invulnerability potion ([UR-012](#ur-012)).
+For anybody who repairs the program:
+
+1. **Protect saved games first**, then the faults with a large effect; both are in the table above.
+2. **Evening hours** ([UR-014](#ur-014)) have no switch yet.
 3. **Decide about balance on purpose.** Shields that do not block, the ice hound and drowning are part of how hard the game feels. A port should keep the original behaviour as an option.
 4. **Repair by cause**, with the list of [section 6](#6-systematic-causes): one helper for "angle plus random turn", one for "timer has ended", one for "damage from a property", and a debug check when the object of a deleted reference is used.
-5. **Test in the game** what is only *likely* or *possible* here. The quickest tests: save under serpent venom; load with a locked target, twice; put on the Mage Shield and compare fire damage; drink two Invulnerability potions; stand in the second half of a double door; try to put something into a chest.
+5. **Test in the game** what is only *likely* or *possible* here. The quickest tests: stand in the second half of a double door; try to put something into a chest.
 6. **Before any modern build**: work through [8.4](#84-what-a-port-or-a-modern-compiler-must-watch), unite the copied types, then remove padding and false `volatile`.

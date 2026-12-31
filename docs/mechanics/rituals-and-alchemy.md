@@ -1,13 +1,11 @@
 # Ultima IX: rituals, reagents, potions, shrines and moongates
 
 How the slower kind of magic works in Ultima IX: Ascension: binding a spell into the book, the nine rituals, alchemy,
-the shrines and the moongates. Read out of the program; every statement names its function as `Class::Name` and its
-address in hexadecimal. The names are ours. Most of this was not tried in the running game. There is no code in this
-document. [spells.md](spells.md) describes the spells themselves and [items-and-use.md](items-and-use.md) the items and
+the shrines and the moongates. Read out of the program. [spells.md](spells.md) describes the spells themselves and [items-and-use.md](items-and-use.md) the items and
 their properties.
 
-Tags: **[H]** read directly at the address given; **[M]** read, but the meaning is inferred; **[L]** a guess. Distances are
-world units; the body of a person is about 35 units in radius and 128 high. Times are real time.
+Tags, units and other conventions: see [README.md](README.md#conventions).
+Distances are world units; the body of a person is about 35 units in radius and 128 high. Times are real time.
 
 Words used here: a **type** is the number of a kind of object, written in hexadecimal (0x890 is a Black Pearl). A
 **story flag** is one of 1024 small numbers (0 to 255, mostly used as yes or no) kept in the saved game. A **link** is a
@@ -204,10 +202,7 @@ A potion is a one-time item. Drinking it leaves an empty flask (0x31E), serpent 
   (63AF60)), and that is seldom so: a drawn weapon already sets one. So a second potion normally ends the protection at
   once ([UR-012](../CODE_REVIEW.md#ur-012), tried in the clang build). **[H]**
 
-**Poison** is a stock of points. Every 8 s one point is used up and does 1 damage, so poison of strength 10 costs 10
-health in 80 s, unless it is cured. New poison is added to the old, but never above the current health. Armor does not
-help. The timer stops while a window pauses the game (`NpcManager::ApplyPoison` (4F9850), `NpcManager::UpdatePoison`
-(4F9920), `NpcManager::CurePoison` (4F9900)). **[H]**
+**Poison** is a stock of points that costs 1 health every 8 s: see [combat.md](combat.md#12-poison-and-healing).
 
 ---
 
@@ -267,7 +262,7 @@ The Orb of the Moons (0x1595) opens a gate at a circle of stones. The game asks 
 to (`MoongateInputProcessor::Run` (65BB90)). **[H]**
 
 * The gate opens only if the **shrine you name is cleansed**. The table is the one in section 6.
-* It takes 2 s. The orb on the ground is put back into the inventory by itself (it is deleted there and a new one made).
+* It takes 2 s, and the gate stays until somebody steps through. Neither the moons nor the time of day matter. The orb on the ground is put back into the inventory by itself (it is deleted there and a new one made).
 * Only the Avatar can go through (`Usecode_TouchMoongate` (6336A0)). You arrive turned by 180 degrees.
 * If the gate leads to the place where it stands (within 256 units), it just closes.
 * Seven gates lead to map 9, Britannia **[M]**; that of Spirituality leads to map 0x16.
@@ -300,7 +295,6 @@ There is no limit: a good fountain can be used again and again. All but the plai
 * `DrinkPotionProcess` has four drinking animations of its own that are never played; the one you see comes from the
   general use of things in the world (`PlayerControl::StartUseAnimation` (525A40)).
 * Binding compares the typed text only with the words of power of the scroll that lies there. A typed word cannot bind another spell.
-* Of the ritual entries in the spell table, those of 40-44 are mixed up; see the notes in [spells.md](spells.md#the-table).
 * A potion or a meditation fills mana only to the **base** maximum. A temporary bonus, such as that of the Kiran Shield,
   stays empty **[M]**.
 

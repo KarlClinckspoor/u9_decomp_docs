@@ -1,14 +1,10 @@
 # Ultima IX: items and what happens when you use them
 
 What the things in the world of Ultima IX: Ascension do, how you carry them, and the numbered properties with which the
-map makers set them up. Read out of the program; every statement names its function as `Class::Name` and its address in
-hexadecimal. The names are ours, except those of the properties, which the program holds. Most of this was not tried in
-the running game. There is no code in this document. Potions, reagents, shrines and moongates are in
+map makers set them up. Read out of the program. The names of the properties are the program's own. Potions, reagents, shrines and moongates are in
 [rituals-and-alchemy.md](rituals-and-alchemy.md); spells in [spells.md](spells.md).
 
-Tags: **[H]** read directly at the address given; **[M]** read, but the meaning is inferred; **[L]** a guess. A paragraph
-that names its function and has no tag is **[H]**. Distances are world units. Times are real time; one minute of game time is 9000 clock
-units, which is 9 seconds.
+Tags, units and other conventions: see [README.md](README.md#conventions).
 
 Contents
 1. [How a thing works](#1-how-a-thing-works)
@@ -135,15 +131,7 @@ in property 0x5A of the object is used first, once (`InterfacePanel::SignalItemT
 * Arrows go into the quiver if it is empty, else onto the stack there.
 * Gold and arrows inside a bag you pick up move to your stacks by themselves (`Container_TakeGoldAndArrows` (44DB10)).
 
-**Trade** (`BookGump::BuildBuyPage` (42C830), `BookGump::ConfirmTrade` (42E780))
-
-* A shop list is a text with at most 100 lines of type, name and price. There is no haggling, and karma plays no part.
-* Buying needs the gold and as many free places as you buy things (`Inventory_GetFreeSlots` (431F80)); arrows count as well,
-  though they go into the quiver.
-* You can sell what is in the backpack, on the belt and in bags, but not what you wear or hold (property 0x74)
-  (`Inventory_ListItemTypes` (431AA0)). The order is: backpack, belt, bags (`Shop_SellItems` (431000)). So a second sword in the pack goes
-  before the one on the belt.
-* Gold from a sale above 9999 falls to the ground.
+**Trade**: see [economy.md](economy.md#3-how-a-trade-works).
 
 ---
 
@@ -320,12 +308,9 @@ with power 50 (`Cannonball_OnImpact` (5EA320)).
 every thing that is not fixed takes power x (1 - distance / radius) + 1. Things within three quarters of the radius are
 pushed, light ones more, and get a second hit whose number is broken (section 14).
 
-**Monster generator** 0xEDB (`Usecode_StartMonsterGenerator` (5E9C60), `MonsterGeneratorProcess::Run` (5E9A30)). It works once each time the
-area is loaded, not by the clock. Property 0x81 is the chance in percent, 0x80 the kind, 0x82 the most of that kind within 1900 units. So
-walking away and coming back can bring one more.
+**Monster generator** (type 0xEDB): see [loot-and-spawning.md](loot-and-spawning.md#6-monster-generators).
 
-**Things that grow back.** An object with property 0x54 is an invisible template. When its area is loaded and nothing of the same type
-lies exactly there, a new one appears (`ObjectStore::InstantiateChunk` (4C9F60)). Take it, go far away, come back, and it is there again.
+**Things that grow back** (property 0x54): see [loot-and-spawning.md](loot-and-spawning.md#8-things-that-grow-back).
 
 ---
 
@@ -473,18 +458,4 @@ Most puzzles are not in the program but in scripts on the maps. A few commands t
 
 ## 14. Known bugs
 
-All read in the code; how often you meet them depends on the maps.
-
-* **Levers need fewer than 100 frames a second.** The step is cut to whole degrees. From 100 to 200 frames a second a lever sticks in one direction, above 200 it does not move at all (`LeverAnimationProcess::Run` (632940)). The clock of Windows normally keeps the game below that ([UR-048](../CODE_REVIEW.md#3-limits)).
-* **The second half of a double door** does not see you standing in it: the distance to the second half is measured from a value that is never
-  set (`AutomaticDoorTimer::Run` (63CC30)).
-* **Trap damage above 127** turns negative, because property 0x10 is cut to a signed byte. It affects fire traps (from a value of 43 on, as
-  it is tripled), spikes and missiles (659AF0, 5EB470, 633200, 659A30).
-* **The second hit of an explosion** has the same fault: the number is far above 127 and what arrives is practically random
-  (`Explosion_Apply` (6234E0)).
-* **A strong hit does not hurt a thing**, a weak one does (section 9).
-* **Poisoned bread** is never used up, nor is **flour** when you *use* it. Dropped flour is.
-* **Property 0x56 and creatures**: the hours are tested only when the area is loaded, so nobody vanishes before your eyes.
-
-**Open:** where the oven step of baking is; whether chests really refuse everything; which script digs up treasure; what the values of the
-Combat AI and Notice Enemy properties mean in detail.
+They are described in the [code review](../CODE_REVIEW.md): the second half of a double door ([UR-016](../CODE_REVIEW.md#ur-016)), damage of traps above 127 (UR-019), strong blows that do not break a thing (UR-021), levers at more than 100 frames a second (UR-048), poisoned bread and used flour that stay (UR-055). The broken number of an explosion's second hit is in [combat.md](combat.md#17-damage-to-objects).

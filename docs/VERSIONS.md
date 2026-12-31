@@ -6,17 +6,15 @@ This page describes what we found in the program itself. Texts, maps and other d
 
 ## The versions
 
-| Version | Built | Functions and tables checked | Identical |
-|---|---|---:|---:|
-| 1.03, the oldest we have | 2 November 1999 | 9,943 | all |
-| 1.05 | 20 November 1999 | 9,950 | all |
-| 1.07 | 18 December 1999 | 10,016 | all |
-| 1.18 | 24 January 2000 | 10,175 | all |
-| 1.19f, unofficial | 31 January 2000 | 10,147 | all |
+| Version | Built | Functions and tables checked |
+|---|---|---:|
+| 1.03, the oldest we have | 2 November 1999 | 9,943 |
+| 1.05 | 20 November 1999 | 9,950 |
+| 1.07 | 18 December 1999 | 10,016 |
+| 1.18 | 24 January 2000 | 10,175 |
+| 1.19f, unofficial | 31 January 2000 | 10,147 |
 
-The last function to match was the one in 1.18 that looks up a texture for DirectX 7 (1,119 bytes), on 28 December 2026.
-
-The version that GOG sells is 1.19f with about ten later edits made in the finished program. It is not a sixth build.
+All of them are identical to the original.
 
 ## How much changed
 
@@ -121,15 +119,14 @@ All of these are freed in 1.18. A mesh that is no longer used is now kept for so
 
 - **The base was stable.** The only system that was replaced is the Direct3D renderer: rebuilt in 1.07, and written again for DirectX 7 in 1.18.
 - **First the quests, then the crashes.** The early changes repair what players could see: talks, spells, creatures. From 1.18 on it is memory, limits and drivers.
-- **Some problems took several tries.** The full object table was overlooked, then reported, then solved. The wolf's notice range was changed twice.
+- **Some problems took several tries.** The wolf's notice range and the full object table were each worked on in more than one version.
 - **Old ways were kept.** Switches, fallbacks and unused functions of earlier attempts remain in later versions. That is why so much [unused code](UNUSED.md) is left.
 - **Version numbers in saved games helped.** Wolves, torsoids and the underwater camera write a number with their data, so later versions still read older saves.
 
-Many weak spots stayed to the end; the [code review](CODE_REVIEW.md) lists them for 1.19f.
 
 ## How the comparison was made
 
-The programs of 1.03 to 1.18 are copy-protected: the real program is encrypted. 1.19f is not. We worked only on copies for reading. 1.05 was put together from 1.03 and the contents of the official patch, because no other copy was found.
+The programs of 1.03 to 1.18 are copy-protected; how we came to readable copies is in the [story](STORY.md).
 
 The source of 1.19f was finished first. For each older version a script listed the functions that are the same; those needed no work. The others were changed until the original compiler produced the old program's bytes, with both forms in the source. Each version has its own build and its own check against the original. The tools are in `tools/ver*.py`; [TOOLING.md](TOOLING.md) describes them.
 

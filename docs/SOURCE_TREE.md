@@ -1,6 +1,6 @@
 # The source tree
 
-The reconstructed source of `u9.exe` is private, because it is the code of a commercial game. This page shows how it is organised. It is made by [tree.py](../tools/public/tree.py) from the real folders.
+The reconstructed source of `u9.exe` is in a repository of its own, [u9_decomp](https://github.com/KarlClinckspoor/u9_decomp). This page shows how it is organised. It is made by [tree.py](../tools/public/tree.py) from the real folders.
 
 A file is named after its class and, if it holds one function, after that function. A number in a name is the address in the program. The names are ours; the original file names are not known.
 
@@ -11,10 +11,10 @@ u9exe/
 ├── stubs/      placeholders that the linker needs, not part of the program
 ├── asm/        tables between the functions, and unused code as bytes (the hand-written assembly is in src/render/software)
 ├── config/     lists: symbols with address and size, functions, names
-├── tools/      build, comparison, emulator checks (published in this repository)
+├── tools/      build, comparison, emulator checks (most are in this repository too)
 ├── tests/      recorded inputs for the behavior check
 ├── versions/   makes the other versions of the program from 1.19f
-├── port/       the clang build and the Linux port (not published)
+├── port/       the clang build and the Linux port (in u9_decomp)
 ├── docs/       notes
 ├── reference/  reports and the first decompiler export
 ├── Makefile    make build, make check

@@ -4,11 +4,7 @@ What the people of Britannia do when nobody talks to them or fights them: where 
 they walk to another place, and when they exist at all. How they find their way is in
 [npc-movement.md](npc-movement.md); the clock is in [world.md](world.md#1-clock-and-calendar).
 
-**How this was found.** All of it comes from reading the decompiled code of `u9.exe` and from the shipped data files. It
-was not tried in the running game. Tags: **[H]** read directly at the address given, **[M]** read, but the meaning is
-inferred, **[L]** a guess. A statement without a tag that names its function is [H]; counts were made in the data files
-named with them. Addresses are hexadecimal. Distances are world units: 128 units are one terrain tile, 64 are meant as
-one metre. Times are real time unless the text says game time (one game hour is 9 real minutes).
+Tags, units and other conventions: see [README.md](README.md#conventions). One game hour is 9 real minutes.
 
 ## 1. The short version
 
@@ -222,7 +218,7 @@ No shop hours were found. Shopkeepers have no timed schedule and no hours. **[M]
 | Pace | walks in the direction of the parameter (degrees), turns round when blocked | `ActivityPace::Perform` (408160) |
 | Lean on a wall | needs a marker of type 0x1394 within 320 units; 5 tries, 3 to 6 s apart | `ActivityLeanOnWall::Perform` (405650) |
 
-A blocked patrol makes a side step like a traveller. The detour point may lie at most 1.2 times as far from the goal as
+A blocked patrol makes a side step like a traveller ([section 4](#4-travel-between-places)). The detour point may lie at most 1.2 times as far from the goal as
 the NPC is now (measured on the longer axis), or 512 units if that is more: `ActivityPatrol::DetourWhenBlocked`
 (407D00).
 

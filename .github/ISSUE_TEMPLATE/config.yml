@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Problem in the game, with the patch or the source
+    url: https://github.com/KarlClinckspoor/u9_decomp/issues/new/choose
+    about: The program and the downloads are in u9_decomp.

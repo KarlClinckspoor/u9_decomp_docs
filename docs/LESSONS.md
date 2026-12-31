@@ -1,6 +1,6 @@
 # Lessons for other decompilation projects
 
-These come from matching about 3.1 MB of a 1999 game, compiled with Visual C++ 5.0. AI workers did most of it. "Matched" means that our C++, compiled with the same old compiler, gives the same machine code. Addresses are compared through a list of names. We do not rebuild a complete identical .exe. The [story](STORY.md) tells how it went.
+These come from matching about 3.1 MB of a 1999 game, compiled with Visual C++ 5.0. AI workers did most of it. What we count as "matched" is in the [README](../README.md#version-119f-in-detail). The [story](STORY.md) tells how it went.
 
 A **token** is the unit in which AI models measure text. A **near miss** is a function that is almost identical.
 

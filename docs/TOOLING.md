@@ -18,7 +18,7 @@ This page explains how a function gets from the game program to a checked match,
 
 **6. What about addresses?** Our program is not laid out like the original, so the address of a function or a variable is different. This is where a checker can fool itself. Ours uses a list of names, called the *manifest*: each name has its address in the original. When an instruction contains an address, the checker looks up which name our code means and compares that with the address in the original. An address without a known name is not accepted silently.
 
-So "matched" means: all bytes that the compiler decides are the same, and all addresses mean the same thing according to the list. It does **not** mean that we produce a complete identical `.exe`.
+What this makes of the word "matched" is in the [README](../README.md#version-119f-in-detail).
 
 **7. If it does not match.** Two different questions follow:
 
@@ -29,7 +29,7 @@ So "matched" means: all bytes that the compiler decides are the same, and all ad
 
 ## `tools/`: building and checking
 
-Tools that were only needed during the matching work, such as `pool.py`, `nearmiss.py`, `famgen.py`, `class*.py`, `bound*.py`, `uncovered.py`, `perm_parked.py` and `place.py`, are in `tools/campaign/`. They are kept to read; their paths are those of the old layout.
+The paths inside the files of `tools/campaign/` are those of an older layout.
 
 | Tool | What it does |
 |---|---|
@@ -45,51 +45,20 @@ Tools that were only needed during the matching work, such as `pool.py`, `nearmi
 | `gate0.py` | Rejects source that cheats, such as raw bytes or assembly inside C++ |
 | `equiv.py` | Runs original and candidate in the emulator and compares the results |
 | `behave.py` | The same for a single object file, without linking, with a report for each block |
-| `nearmiss.py` | Names the kind of difference that is left |
-| `perm.py`, `perm_parked.py` | Try many small rewrites of a source that keep its meaning |
+| `perm.py` (`perm_parked.py` in `tools/campaign/`) | Try many small rewrites of a source that keep its meaning |
 | `ctx.py` | Collects the context of one function |
-| `pool.py` | Lists open functions, sorted by how promising they are |
 | `progress.py`, `pass_set.py` | Totals, and which functions were gained or lost |
 | `fnindex.py` | Reads the function table |
-| `bound_check.py`, `boundfix.py`, `uncovered.py` | Find wrong boundaries, and code that no entry covers |
-| `classfind.py`, `classsweep.py`, `classify_free.py` | Work out which class a function belongs to, from the way it uses `this` |
-| `classpack.py` | Groups open functions by class, as work packages |
-| `famgen.py` | Takes one matched function and makes its near-identical relatives |
 | `tumap.py`, `oaflags.py` | Guess where the original source files begin and end and their compiler options |
 | `crtnames.py` | Recognises functions of the compiler's own library |
 | `join.py` | Joins the files of a class where that changes no byte |
 | `truncated.py`, `vftsize.py` | Find entries of the list that end too early, and tables of virtual functions that are too long |
-| `asmobj.py` | Assembles the hand-written code of the software renderer for the link, and compares it with every version, also as linked |
+| `asmobj.py` | Assembles the hand-written code of the software renderer for the link, and compares it with every version, also as linked. `test_asmobj.py` spoils one thing at a time and expects the check to notice |
 | `deadgen.py` | Kept unused code as assembly until it was decompiled too |
-| `place.py`, `extract_data.py` | Early helpers: a rough placement test, and a copy of data tables (the second is not published) |
 
 ## `tools/c2trace/`: asking the compiler
 
-`C2.EXE` is the half of the compiler that makes machine code. These tools start the original `C2.EXE` under a small debugger of our own and write down its decisions. They contain addresses inside that program, but none of its code. Start with the question:
-
-| Question | Tool |
-|---|---|
-| How far is this file from the original? | `quick.py`; `mq.py` for all functions of a file |
-| The listings look the same, but are they? Which number, string or branch is wrong? | `operands.py`, `jumps.py` |
-| Which entries are missing in the list of names? | `autorows.py` |
-| Which saved version was the closest? | `bestof.py` |
-| Do our declarations fit the functions we call? | `argcheck.py` |
-| Do we have the same objects with destructors? | `ehread.py` |
-| Which of my variants is best? | `ev.py`, `variants.py`, `batch.py` |
-| Can a known rewrite fix it? | `respell.py` (`test_respell.py` checks the tool itself) |
-| Would unused declarations in front change it? | `pads.py`, `declsweep.py` |
-| Other compiler options, or another function in front? | `flagsweep.py`, `flagtest.py`, `oasweep.py`, `posweep.py` |
-| Is it a real Windows import instead of a pointer? | `impsweep.py` |
-| Why this register? | `ctrace.py` with `tracer.c`; `temps.py` for short-lived values |
-| Why were endings joined, slots ordered or blocks moved like this? | `passes.py` with `passes/passes.c` |
-| Why this order of instructions? | `sched/sched.py` with `sched/sched.c` |
-| Why this order of operands? | `predictor/predict.py` with `predictor/model.py` |
-| Who uses this address? Where else does this sequence occur? | `whocalls.py`, `grepasm.py` |
-| Does a changed header break finished code? | `headcheck.py` |
-| What do all near misses have in common? | `inventory.py`, `sortmiss.py`, `classify.py`, `side.py`, `dd.py`, `tails.py` |
-| Where in `C2.EXE` is something? | `callers.py`, `show.py`, `xr.py`, `map.py` (they need your own disassembly of it) |
-
-Helpers of the others: `rowpick.py` picks the function in an object file and its flags; `tbatch.py`, `declprom.py`, `sched/corpus.py`, `predictor/tc.sh` with `predictor/tr/mytr.c`; and a `build.sh` for each tracer.
+`C2.EXE` is the half of the compiler that makes machine code. These tools start the original `C2.EXE` under a small debugger of our own and write down its decisions. They contain addresses inside that program, but none of its code. Which tool answers which question is in [their README](../tools/c2trace/README.md).
 
 Three of these did more than the rest to replace guessing:
 
@@ -101,16 +70,21 @@ Three of these did more than the rest to replace guessing:
 
 Most functions were written by AI workers. Each worker had its own copy of the project, a list of functions and a limited number of strict checks. These scripts prepared the work and merged the results.
 
-Some are described here but **not published**, because they are tied to our machine, to paid services or to packages that contained the compiler: `cycle.py`, `ci.sh`, `milestone.sh`, `sysmon.sh`, `render_sib.sh`, `render_q.sh`, `score_q.py`, `lean_agent.py`, `kimi_*.py`, `codex_*`, `run_qwen.sh` and `lane_*.sh`.
+Some are **not published**, because they are tied to our machine, to paid services or to packages that contained the compiler: `cycle.py` (merges a finished group, builds everything, stops at any loss, saves), `ci.sh`, `milestone.sh` and `sysmon.sh` (save the state, watch the machine), `render_sib.sh`, `render_q.sh`, `score_q.py`, and the comparison of other AI models (`lean_agent.py`, `kimi_*.py`, `codex_*`, `run_qwen.sh`, `lane_*.sh`).
 
 | Tool | What it does |
 |---|---|
+| `nearmiss.py` | Names the kind of difference that is left |
+| `pool.py` | Lists open functions, sorted by how promising they are |
+| `bound_check.py`, `boundfix.py`, `uncovered.py` | Find wrong boundaries, and code that no entry covers |
+| `classfind.py`, `classsweep.py`, `classify_free.py` | Work out which class a function belongs to, from the way it uses `this` |
+| `classpack.py` | Groups open functions by class, as work packages |
+| `famgen.py` | Takes one matched function and makes its near-identical relatives |
 | `make_snapshot.sh`, `make_run.sh` | Freeze the project, and give each worker a copy |
 | `render*.sh`, `prep_sonnet.sh` | Write the task text for a worker |
 | `cand.py`, `risk.py`, `difficulty.py` | Estimate which functions a worker will probably solve |
 | `area_prep.py`, `classpack_prep.py`, `dead_prep.py`, `retry_prep.py` | Cut work packages: by address, by class, unused code, second attempts |
 | `night.py` | Prepares groups of twelve workers, never two on the same class |
-| `cycle.py` | Takes a finished group: merges it, builds everything, stops at any loss, saves |
 | `promote_class.py`, `promote_one.py`, `linkfix.py`, `restub.py`, `split_stubs.py`, `autostub.py`, `stubtypes.py` | Merge the workers' files: headers, duplicate definitions, placeholders |
 | `families.py`, `families_loose.py`, `twins.py`, `twin_class.py`, `auto_twin.py`, `twin_all.sh`, `sweep*.sh` | Find functions that are copies of each other except for addresses or numbers, and solve them without a worker |
 | `equiv_open.py`, `equiv_nearmiss.py`, `nearmiss_collect.py`, `nearjobs.py` | Test and sort the unfinished functions |
@@ -119,8 +93,7 @@ Some are described here but **not published**, because they are tied to our mach
 | `deadfn.py` | Splits the unused code into functions and, with `apply`, writes the function list |
 | `strcase.py` | Compares the order of `case`s with the order of their texts in the program |
 | `progress_page.py`, `tree.py` (both in `tools/public/`) | Make the progress page and the list of source files |
-| `score*.py`, `lean_agent.py`, `kimi_*.py`, `codex_*`, `run_qwen.sh`, `lane_*.sh` | Compare other AI models on the same tasks |
-| `milestone.sh`, `ci.sh`, `sysmon.sh` | Save the state, watch the machine |
+| `score*.py` | Compare other AI models on the same tasks |
 
 ### Generators
 
@@ -161,12 +134,11 @@ The source has both forms wherever two versions differ, and `ver.py` chooses the
 | `vertry.py`, `verpad.py`, `versweep.py`, `verobj.py` | Try one function or one file without linking |
 | `verpredict.py`, `verregs.py`, `versched.py` | The compiler tracers from `tools/c2trace/`, for an older version |
 | `verstubs.py`, `vermergerows.py` | Placeholders for a program that does not link yet; collecting the results of several workers |
-| `asmobj.py`, `test_asmobj.py` | Link the hand-written assembly and compare it; the test spoils one thing at a time and expects the check to notice |
 | `equiv_gettexture118.py` | The behaviour test for the last function of 1.18, from the time when its bytes still differed |
 
 ## Limits you should know
 
 - The checker is only as good as the list of names. A wrong entry can hide a wrong address. That is why `rowcheck.py` and `test_masking.py` exist. [LESSONS.md](LESSONS.md) lists the checks that fooled us.
 - The emulator tests use made-up inputs. A function can pass and still be different in a case that was never reached.
-- The traces hold for one compiler version. The addresses in the C files fit only `C2.EXE` 11.00.7303.
+- The traces hold for one compiler version. The addresses in the C files fit only that one.
 - Much of the code is short and dense, because it was written to be used once. Paths and file names are those of our project.

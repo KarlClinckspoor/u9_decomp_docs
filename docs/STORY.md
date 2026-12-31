@@ -4,14 +4,7 @@ This is how the main program of *Ultima IX: Ascension* was turned back into C++ 
 
 ## What "matched" means
 
-The game was compiled in the late 1990s with Microsoft Visual C++ 5.0. A compiler turns source code into machine code, and most of what the programmer wrote is lost: names, comments, the shape of the code.
-
-A **matching decompilation** tries to write source code that the same old compiler turns into the same machine code. If our version of a function and the original have the same instructions, the same registers and the same order, the function is **matched**.
-
-Two limits belong to that word here:
-
-- Addresses are compared through a list of names. When the original calls a function at some address, our code must call the function that the list puts at that address. We do not produce a complete, identical .exe.
-- The same machine code can come from different source texts. A match proves that the machine code is the same. It does not prove that the original programmer wrote it that way, and not even that our text means the same: in about 80 places an argument stood in the wrong call, and the old compiler made the same bytes from it (see [Does it run?](#does-it-run)).
+The game was compiled in the late 1990s with Microsoft Visual C++ 5.0. A compiler turns source code into machine code, and most of what the programmer wrote is lost: names, comments, the shape of the code. A **matching decompilation** writes source that the same old compiler turns into the same machine code. What exactly we count as **matched**, and what that does not prove, is in the [README](../README.md#version-119f-in-detail).
 
 A function that is almost right is called a **near miss**. Near misses take up much of this story.
 
@@ -45,11 +38,7 @@ The project gained no real traction with that first setup. It took off when test
 
 One AI session cannot hold thousands of functions in mind. So the work was split: one lead session keeps the tools, the rules and the final check, and **workers** each get a small package, a set of tools and a limit on attempts.
 
-Which model should do it? On 7 December nine functions were given to Claude Sonnet and Claude Opus under equal conditions. Both solved the same eight. Opus needed 9 attempts for them and Sonnet 18, but the token use was nearly the same. Sonnet was the cheaper model per token, so Sonnet became the worker.
-
-That test had a side result. Three of the nine functions were ones that the earlier sessions had filed as impossible. Both models solved all three. In each case our idea of the source had been wrong, not the compiler: a wrong type, a function that returns something, and a small helper the authors had written in assembly.
-
-Two days later other models were tried on fresh functions. Sonnet solved 6 of 9. Kimi K3.1 Pro solved 2 of 3, at about the same estimated cost per solved function but more slowly. DeepSeek V4.1 Flash solved 1 of 3. Two Qwen models and GLM 5.4 solved none, with between one and four tries each. The samples are small, so this is not a ranking. It was enough to stay with Sonnet.
+Which model should do it? A test on nine functions decided for Claude Sonnet as the worker; the numbers are in [LESSONS.md](LESSONS.md#which-model). It had a side result. Three of the nine were functions that the earlier sessions had filed as impossible, and both models solved all three. In each case our idea of the source had been wrong, not the compiler: a wrong type, a function that returns something, and a small helper the authors had written in assembly.
 
 ## Families and generators
 
@@ -77,17 +66,11 @@ By 16 December, after 23 batches grouped by neighbourhood in memory, there were 
 
 ## The numbers were wrong, more than once
 
-Every checker had holes, and we found them one at a time.
+Every checker had holes, and we found them one at a time. Three of them changed the total; [LESSONS.md](LESSONS.md) has the whole list.
 
 **Missing code.** The function list came from Ghidra. An audit on 16 December found 925 stretches of code, 182 KB, that no entry covered. Nearly all of it was code that nothing in the game calls. The goal grew, so the matched share fell from 47.0 % to 43.7 % in one evening without a single match being lost.
 
 **Counting too generously.** Those 182 KB were first filed as assembly and therefore as done. On 23 December this helped the total to 99.26 %. An independent review of all assembly, finished the same day, said that almost all of it was ordinary compiled C++. It was put back as open work, and within the hour the total read 94.4 %.
-
-**Truncated matches.** Some functions in the list ended too early. Three "matches" had only been compared up to the wrong end. One had been checked for 15 of its 343 bytes. They were taken out and solved again later.
-
-**Swapped names.** The entries for two library functions, `acos` and `asin`, were exchanged. Eight finished functions called the wrong one and passed. The checker trusts the list of names, so an error in the list is invisible to it.
-
-**A letter.** One function used the text `"%i"` where we had written `"%d"`. Both print a whole number. The build trusted our list for the contents of this text, so the error stayed hidden until a new tool compared them.
 
 **Tables.** The compiler puts jump tables, lists of addresses for `switch` statements, between the functions. Some were counted as part of a function, some as tables, and many not at all. One "table" of 40 bytes was really the end of a function and was counted twice. In the end all tables went in on their own line, which made the goal about 25 KB larger.
 
@@ -167,7 +150,7 @@ On Christmas Day the maintainer brought an old copy of version 1.03, and the goa
 
 Version 1.19f was the start. For each older program a script found the functions that had not changed, 94 % or more in each step. The rest was compared, changed and compiled until the bytes of the old program came out. The day after, 1.03, 1.05, 1.07 and 1.19f were complete. [What changed between them](VERSIONS.md) is a page of its own.
 
-The older versions also needed old programs that can be read. All of them are copy-protected. The patch to 1.05 carries almost the whole new program, but needs the old one for the rest, and only with 1.03 at hand could 1.05 be put together completely.
+The older versions also needed old programs that can be read. All of them are copy-protected: the real program is encrypted, and we worked only on copies for reading. The patch to 1.05 carries almost the whole new program, but needs the old one for the rest, and only with 1.03 at hand could 1.05 be put together completely.
 
 **The test without notes.** Five functions had resisted. Five fresh Opus workers each got one of them: the bytes, the compiler and a checker, and nothing of our source or our attempts. Three were solved, among them 4F3CE0, the last open function of 1.19f. The cause was at the start of the function, but the difference showed at its end. We had looked at the end. (The test was not strictly blind: two lines of general advice from our notes were visible to the workers.) A fourth function fell to a search with 24 variants in each compile.
 
@@ -185,4 +168,8 @@ A match says that the bytes are right. It does not say that the source can be us
 
 **To the end of the story.** On 26 December a script went from Earth to the good ending in 88 stages, in both programs, with the same result. It jumps between places and does not fight, so it is no replacement for a person who plays. On the way it met three crashes of the original that were not in our list. It also explained a known one: at a high frame rate, the rune and the relic of a cleansed shrine stay up in the sky and never come down. The physics code mistakes a very short step for standing still.
 
-These four and other old faults can now be corrected, each by its own switch in a menu in the game. The matched source keeps them all. More in [the Linux port](LINUX_PORT.md).
+These four and other old faults can now be corrected, each by its own switch in a menu in the game. The matched source keeps them all.
+
+**Why this way.** Three ways to a port were on the table: the clang build in Wine; a native 32-bit program made with our own linker, clang, the data of the player's `u9.exe` and a thin layer in place of Windows; or first a clean source with one header per class. We took the second, because every step could be tested against the original. More in [the Linux port](LINUX_PORT.md).
+
+**In public.** On 1 January 2027 the [source](https://github.com/KarlClinckspoor/u9_decomp) was published, with a patch for players of the GOG version and of the unofficial 1.19f.

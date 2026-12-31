@@ -3,10 +3,7 @@
 What the world of Ultima IX does by itself, and what it does to the Avatar. Movement of people is in
 [npc-movement.md](npc-movement.md), their daily life in [npc-schedules.md](npc-schedules.md).
 
-**How this was found.** All of it comes from reading the decompiled code of `u9.exe`. Most of it was not tried in the
-running game. Tags: **[H]** read directly at the address given, **[M]** read, but the meaning is inferred, **[L]** a
-guess. A statement without a tag that names its function is [H]. Addresses are hexadecimal. Distances are world units:
-128 units are one terrain tile, 64 are meant as one metre. Times are real time unless the text says game time.
+Tags, units and other conventions: see [README.md](README.md#conventions).
 
 ## 1. Clock and calendar
 
@@ -58,25 +55,7 @@ of it the daylight is gone, from there to the full radius it comes back: `Weathe
 
 ## 4. Moongates
 
-Moongates do **not** depend on the moons or the time of day. In the circle of stones the game asks for a mantra. The
-right word, for a gate that the story has opened, opens a gate that can be used after 2 s: `MoongateInputProcessor::Run`
-(65BB90). It stays until somebody steps through. The Orb of the Moons, if it lies there, goes back into the inventory.
-
-`Usecode_TouchMoongate` (6336A0) moves the traveller: always the Avatar, turned by 180 degrees at the arrival. A gate that would lead to a place less than 256
-units away only closes. The table is in `MoongateTable::MoongateTable` (65B840):
-
-| No. | Mantra | Map | Story flag |
-|---|---|---|---|
-| 1 | mu | 9 | 2 |
-| 2 | ahm | 9 | 0x31 |
-| 3 | summ | 9 | 0x75 |
-| 4 | lum | 9 | 0xA4 |
-| 5 | beh | 9 | 0xF9 |
-| 6 | cah | 9 | 0xEC |
-| 7 | om | 22 | 0xDE |
-| 8 | ra | 9 | 0x7B |
-
-A gate without a number runs the script of a marker within 384 units instead.
+Moongates do not depend on the moons or the time of day; see [rituals-and-alchemy.md](rituals-and-alchemy.md#7-moongates).
 
 ## 5. Weather
 
@@ -296,12 +275,9 @@ The clock does not move on. Weather belongs to all maps together; indoor maps ju
 
 ## 14. For editing
 
-- Things counted **per frame** change with the computer: drowning damage, damage of the deep sea, attractors, braking in water. Their values were surely chosen at 20 to 30 frames per second **[L]**.
-- Water needs no terrain work: place a "Water" object with option 0x8000 and property 0x60.
 - Drowning can be switched off only by giving a map the number 14, which also switches off fall damage and the moons.
 - A lift or platform needs a gap: it is blocked by anything solid in its way.
 
 ## 15. Open
 
-- Whether acid rain hurts through a script of the map.
 - What sets the rocking flag of the ship.

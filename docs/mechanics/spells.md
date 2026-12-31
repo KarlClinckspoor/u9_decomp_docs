@@ -1,14 +1,8 @@
 # Ultima IX: the magic system
 
-How magic works in Ultima IX: Ascension (GOG `u9.exe`, SHA-256 `83915175...`), as the decompilation shows it. Every
-statement names the function that implements it, as `Class::Name` followed by its address in hexadecimal. The names are
-ours; the original ones are not known. This file holds descriptions, names, addresses, constants and formulas only, no
-decompiled code. Most of it was not tried in the running game. See [README.md](README.md) for conventions,
+How magic works in Ultima IX: Ascension (GOG `u9.exe`, SHA-256 `83915175...`), as the decompilation shows it. Tags, units and other conventions: see [README.md](README.md#conventions). See
 [rituals-and-alchemy.md](rituals-and-alchemy.md) for rituals, reagents and potions, and
 [items-and-use.md](items-and-use.md) for item properties.
-
-Confidence tags: **[H]** read directly in code or data at the address given; **[M]** read, but the meaning is an
-inference from context; **[L]** a guess. *(unsure)* and *(inference)* mark single statements in the same way.
 
 Contents
 1. [Where the data lives](#1-where-the-data-lives)
@@ -146,29 +140,13 @@ Notes on the table. **[H]** unless marked.
   As rituals have no cost and no damage, this has almost no effect.
 * The numbering is by element and tier: spells 1-36 are four elements (E, A, F, W) by nine tiers in steps of four, but
   the **circle** (`SpellManager::GetSpellCircle` (5F0C20)) does not follow the tier; for example Lightning Bolt (10) is circle 1 and Telekinesis
-  (6) circle 3. The circles are:
-
-  | circle | spells |
-  |---|---|
-  | 0 | 1 Stone, 2 Gust, 3 Ignite, 4 Douse |
-  | 1 | 5 Create Reagents, 7 Light, 8 Light Heal, 10 Lightning Bolt |
-  | 2 | 9 Crystal Barrier, 11 Infernal Armor, 12 Cure, 18 Ethereal Sight |
-  | 3 | 6 Telekinesis, 15 Fireball, 16 Fog, 17 Charm |
-  | 4 | 14 Wizard Eye, 19 Day, 20 Freeze, 29 Time Stop |
-  | 5 | 21 Summon Undead, 22 Levitate, 23 Bolt of Flame, 24 Full Heal |
-  | 6 | 13 Meteorite, 26 Invisibility, 27 Ring of Fire, 28 Mana Breath |
-  | 7 | 25 Death, 30 Teleport, 31 Summon Daemon, 32 Frost Storm |
-  | 8 | 33 Earthquake, 34 Lightning Storm, 35 Inferno, 36 Searing Rain |
-
+  (6) circle 3.
 * Spells 37-45 are the nine **rituals** (misctext 150-158); their table entries carry no costs or damage. Only 38 (Bind)
   and 45 (Armageddon) have classes; the others are done by conversations and by objects in the world, see
   [rituals-and-alchemy.md](rituals-and-alchemy.md).
 * Entry 47 is a second "Stone" (a larger version thrown by Zhah, section 8). It is not in any circle.
-* **Costs are mostly 0 for circle 0 and 5-40 above it**: the cost grows with the entry's position in the table, not with
-  the circle (Lightning Bolt, circle 1, costs 5; Death, circle 7, 35; Earthquake 40).
 * The mana pool is the caster's NPC record (+0x3A current, +0x3C max). The Avatar's record in `NPC.FLX` starts with 10
   (current, max and base all 10); the shipped Generic Mage has 128, the Liche 500, the Slasher Demon 150. **[H]**
-* Spell 22 Levitate, 29 Time Stop and the weather spells are described in section 3.
 
 ---
 
@@ -463,9 +441,7 @@ byte +0x25 is raised, never lowered, when a spell is bound: spell number divided
 (`BindRitual::Run` (65E4E0)). That is not the circle. **[H]** A cheat command teaches everything
 (`KeyCommand_FillSpellbook` (42DDA0)).
 
-**Learning a spell** needs the Bind ritual: a circle with five lit candles, the scroll, the reagents, the words of power and
-enough cleansed shrines. **Learning a ritual** happens in conversations. Both are described in
-[rituals-and-alchemy.md](rituals-and-alchemy.md). `NpcRecord::LearnSpell` (4F3740) sets the bit.
+**Learning.** Spells are learned with the Bind ritual, rituals in conversations: see [rituals-and-alchemy.md](rituals-and-alchemy.md). `NpcRecord::LearnSpell` (4F3740) sets the bit.
 
 **Casting.** `AI_Avatar::Update` (417150) keeps the chosen spell at +0x240 and the flags of the cast at +0x244; the
 target is looked up at the moment of casting. Spells with targeting value 2 start at once; the others ask for a target,
@@ -478,10 +454,7 @@ and for a point on the ground a marker of type 0x6F6 is made. **[H]**
   0x14, if it is 1-45. They are cast like a spell from the book: mana is paid. The low half is a number of charges, but
   the function that reads it (`ObjectHandle::GetEnchantCharges` (4C59A0)) has no callers: the charges are **never
   counted**. **[H]**
-* *Potions*: Invisibility, Mana Breath, Cure, Light Heal and Infernal Armor. See
-  [rituals-and-alchemy.md](rituals-and-alchemy.md#4-potions).
-
-**Reagents** are not used by ordinary casts. Only binding and alchemy need them. **[H]**
+* *Potions* and *reagents*: see [rituals-and-alchemy.md](rituals-and-alchemy.md#4-potions). Ordinary casts use no reagents. **[H]**
 
 ---
 
@@ -529,17 +502,12 @@ and for a point on the ground a marker of type 0x6F6 is made. **[H]**
 
 ## 9. Data or code
 
+Where spell names, words, items and known spells are kept is in [section 1](#1-where-the-data-lives). Of those, the names, the enchantments of items, the spells of creatures and the mana in `NPC.FLX` can be changed without touching the program.
+
 | What | Where | Changeable without patching the exe |
 |---|---|---|
-| Spell number, mantra, category, targeting, damage type, min/max damage, mana cost, drain rate | immediate arguments in `SpellManager::BuildSpellTable` (5ECE90) | No (exe patch; the 47 calls are one block) |
 | Display names, circle headings, ritual text | `static/misctext.flx` (records 100-179) | **Yes** |
-| Mantras, "Spell Fizzle" etc. | literals in the exe | No |
 | Circle of each spell | `SpellManager::GetSpellCircle` (5F0C20) (a switch) | No |
-| Spell for each scroll type | `SpellManager::GetSpellOfScrollType` (5F0220) (a switch) | No (but the scroll item types and names are in `TYPES.DAT` / `TYPENAME.FLX`) |
-| Which spell an enchanted item casts | property 0x14 (high 16 bits) on the placed object or template | **Yes** (map data) |
-| Which spells a creature knows | properties 0x72 and 0x73 on the placed NPC object; bit n = spell n | **Yes** (map data) |
-| A caster's mana pool, Int | `runtime/NPC.FLX` +0x3A/+0x3C, +0x30 | **Yes** (new games only; saved games hold their own copy) |
-| Avatar's known spells | record +0x118 (saved); set by the Bind ritual and by conversations | No (the conversations are code too) |
 | Element blocks (flags 0x16D-0x171) and freed circles (flags 2, 0x31, ...) | global trigger flags, set by scripts | **Yes** (trigger scripts) |
 | Damage resistance per creature kind | multiplier table written by start-up code (`EXE-RESEARCH.md`) | via exe patch |
 | Effect visuals | `Effect_BuildSpell` (5F5CB0), the effect builder at 60CBE0, animation data | not examined |

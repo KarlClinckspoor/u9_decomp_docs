@@ -2,7 +2,7 @@
 
 How a fight works in Ultima IX: Ascension, read out of `u9.exe`. It follows one fight in order: somebody notices you, picks you as target, swings, the blow is tested, the damage is worked out, and the victim reacts.
 
-**Most of this was not tried in the running game**; where something was, the text says so. Tags: **[H]** read directly in the code or data at the address given; **[M]** read, but the meaning is inferred; **[L]** a guess. A paragraph with one tag at its end carries it for all its sentences.
+Tags, units and other conventions: see [README.md](README.md#conventions).
 
 The layout of the tables is in the [research notes](../EXE-RESEARCH.md#1-combat). The numbers of the natural attacks are in [enemy-ai.md](enemy-ai.md), those of the armour in [avatar-progression.md](avatar-progression.md#6-armour); there is no full table of the weapons yet. What single creatures do is in [enemy-ai.md](enemy-ai.md), spells are in [spells.md](spells.md), and the Avatar's growth is in [avatar-progression.md](avatar-progression.md).
 
@@ -25,7 +25,6 @@ The layout of the tables is in the [research notes](../EXE-RESEARCH.md#1-combat)
 15. [Target lock](#15-target-lock)
 16. [Combat music](#16-combat-music)
 17. [Damage to objects](#17-damage-to-objects)
-18. [Corrections to the research notes](#18-corrections-to-the-research-notes)
 
 Words used below:
 
@@ -33,7 +32,7 @@ Words used below:
 * **Kind**: a number in the record (+0x44) that says which behaviour a creature has.
 * **Mode**: which of the four attacks of a weapon is used, 0 to 3.
 * **Special**: a number attached to an attack that adds an effect such as a knock-down.
-* **random(a, b)**: a whole number from a to b, all about equally likely (`Random_Range`, 5E88A0).
+* **random(a, b)**: see the [conventions](README.md#conventions).
 * **Unit**: the length unit of the maps.
 
 ## 1. The short version
@@ -364,28 +363,3 @@ A weapon also strikes objects inside its ball (`Damage_Area`, 623050), with at m
 * **Crates and barrels** have their own handler and break at any damage of the right type, however small. `Usecode_BreakContainer` (658BE0) [H]
 * **Webs** lose one step for each hit. `Usecode_DamageCobweb` (5E9DA0) [H]
 * **Explosions** reach four times their power, at most 480 units, and get weaker with distance. A second part within three quarters of the radius is cut to a signed byte, so large explosions give erratic values there. `Explosion_Apply` (6234E0) [H]
-
-## 18. Corrections to the research notes
-
-These concern section 1 of [EXE-RESEARCH.md](../EXE-RESEARCH.md#1-combat) and its live observations. All were read in the code.
-
-| The notes say | The code says | Where |
-|---|---|---|
-| No damage to the Avatar in a "no-combat mode"; the meaning of the test is unknown | The number compared is the current map, and the constant at 0x7494D8 is 14: the Avatar takes no damage on **map 14**, the start map | `NpcManager::ApplyMeleeDamage` (4F79D0) |
-| Poison adds random(0, damage) "over 8 s" | It takes **1 hit point every 8 seconds** until the points are used up | `NpcManager::ApplyPoison` (4F9850), `NpcManager::UpdatePoison` (4F9920) |
-| Record +0x48, 0x20 = immune to environment damage | It is the **dead** flag, set at death; the dead are skipped | `AI_Base::OnDeath` (43F0F0), `NpcManager::ApplyEnvironmentDamage` (4F89E0) |
-| Record +0xC4, 0x400 = damage × 1.1, which no record has | True for the file, but **serpent venom sets it** while it works | `SerpVenomEffect::Init` (638840), `SerpVenomEffect::~SerpVenomEffect` (6386F0) |
-| Record +0xC4 bit 2 = invulnerable | It is the **short protection after a hit**; the lasting one is +0x48 bit 0 | `AI_Base::OnHit` (43F410), `AI_Base::TickHitProtection` (43FA30) |
-| Specials 5 to 8 and 11 are not read by damage code | They are passed on to the victim: 5, 6 and 11 are read by humanoids, 7 by Crusty, 11 also by the Wyrmguard. Only 8 is unread | `AI_Humanoid::OnHit` (4BA7C0), `AI_Crusty::OnHit` (442830), `AI_Wyrmguard::OnHit` (5B5CF0) |
-| Special 13 adds 10 | Right, but after armour and after the invulnerability test, so it always counts | `NpcManager::ApplyMeleeDamage` (4F79D0) |
-| Order: defence, block, invulnerable | Right; a *block* also pushes the blocker back and starts the protection | `NpcManager::ApplyMeleeDamage` (4F79D0) |
-| 0x4F97B0 runs every frame while a creature fights | It sends an idle character into the fight and does nothing if it already fights | `NpcManager::SendIdleNpcToCombat` (4F97B0) |
-| Table 0x79FE28, purpose unknown | Settings of the weapon trail | `WeaponTrailTable_CopyRecord` (5B61E0) |
-| What 0x5B7220 changes is open (script command 3E) | It puts a **whole armour set** on the Avatar | `Avatar_WearArmorSet` (5B7220) |
-
-Additions the notes do not have:
-
-* Mode 1 of a staff uses natural row 13 and not the numbers of the staff. `AI_Humanoid::OnAnimEvent` (4BAD10)
-* The numbers of a shield are also the damage of its bash. `NpcManager::ApplyMeleeDamage` (4F79D0)
-* The side of a blow is worked out from the attacker's rotation, so blocks almost never work. `NpcManager::GetSideOfNpc` (4F8D10)
-* Arrows are never tested for a block. `NpcManager::ApplyBowDamage` (4F86B0)
