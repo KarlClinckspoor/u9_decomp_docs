@@ -51,13 +51,13 @@ u9exe/
 | `render/glide/` | Glide renderer (3dfx) | 17 | 88 | 18 |
 | `render/software/` | software renderer | 21 | 54 | 21 |
 | `sound/` | sound effects, speech, music | 60 | 348 | 57 |
-| `ui/` | windows, books, text, buttons | 205 | 819 | 163 |
+| `ui/` | windows, books, text, buttons | 207 | 820 | 164 |
 | `usecode/` | items that do something: doors, levers, keys | 70 | 400 | 116 |
 | `util/` | lists and other small helpers | 9 | 26 | 2 |
 | `world/` | maps, objects, ground, rooms, triggers | 123 | 651 | 207 |
-| **all** | | **1,857** | **9,929** | **2,621** |
+| **all** | | **1,859** | **9,930** | **2,621** |
 
-The functions are counted by their description lines; about 200 functions without one are missing here. There are also 1,622 class headers in `include/`, 1,451 placeholder files in `stubs/`, and 1 assembly files.
+The functions are counted by their description lines; about 200 functions without one are missing here. There are also 1,625 class headers in `include/`, 1,451 placeholder files in `stubs/`, and 1 assembly files.
 
 Why so many files, and several headers for one class? The old compiler lets the number and order of declarations influence its choice of registers. Files were matched one by one, each with the declarations that give the right bytes. Files of a class were joined afterwards wherever that changed no byte.
 

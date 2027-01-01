@@ -44,7 +44,7 @@ def run(n):
     else:
         m=txt.index(mark); m=txt.rfind('\n',0,m)+1
     open(f,'w',errors='surrogateescape').write(txt[:m]+ins+txt[m:])
-    fl=vc5.BASE_FLAGS+['/DU9_VER='+ver.V]+vc5._marker_flags(src)
+    fl=vc5.BASE_FLAGS+ver.DEFS+vc5._marker_flags(src)
     q=vc5.run(['wine',vc5.CL,'/c','/nologo']+fl+['/Iinclude',f,'/Fo'+ob])
     if q.returncode: return n,q.stdout[-600:]
     s=syms(ob); r=[]

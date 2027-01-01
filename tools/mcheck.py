@@ -299,7 +299,7 @@ def parse_map(exe):
     mapfile = re.sub(r"\.exe$", ".map", exe)
     syms = {}
     try:
-        with open(mapfile) as f:
+        with open(mapfile, encoding="latin1") as f:
             for line in f:
                 m = re.match(r"\s*\d+:[0-9a-f]+\s+(\S+)\s+([0-9a-f]{8})\b", line)
                 if m:

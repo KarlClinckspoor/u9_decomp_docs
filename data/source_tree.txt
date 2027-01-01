@@ -1542,6 +1542,7 @@ src/
     DraggableGump.cpp
     DraggableGump_OnMouse.cpp
     Font.cpp
+    FontCache.cpp
     Font_5C5940.cpp
     FrameStatsGump.cpp
     FrameStatsGump_Destructor.cpp
@@ -1643,6 +1644,7 @@ src/
     TextLayout_5C5C00.cpp
     TextLayout_Destructor.cpp
     TextLayout_MeasureText.cpp
+    TextLayout_jp.cpp
     TextLine.cpp
     TextLine_Scan.cpp
     TextLine_SetDisplayText.cpp
@@ -3168,6 +3170,8 @@ include/
     DefenseBar_753B60.h
     DraggableGump.h
     Font.h
+    FontCache.h
+    FontJP.h
     FrameStatsGump.h
     GameCursor_4E7D30.h
     GameCursor_4E7EE0.h
@@ -3259,6 +3263,7 @@ include/
     TextLayout_5C5A70.h
     TextLayout_5C5C00.h
     TextLayout_5C5C00_2.h
+    TextLayout_5C5C00_jp.h
     TextLayout_5C6190.h
     TextLayout_5C7840.h
     TextLayout_5C7E50.h

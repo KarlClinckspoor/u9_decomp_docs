@@ -9,8 +9,9 @@ from capstone import Cs, CS_ARCH_X86, CS_MODE_32
 T_ = os.path.dirname(os.path.abspath(__file__)); H = os.path.normpath(T_ + '/../config/versions'); U = os.path.normpath(T_ + '/../../u9_versions'); sys.path.insert(0, T_)
 from pe import PE
 md = Cs(CS_ARCH_X86, CS_MODE_32)
-V = {'103': ('u9_v103_clean.exe', 'u9_v103.icd'), '105': ('u9_v105_clean.exe', 'u9_v105_from103.icd'), '107': ('u9_v107_clean.exe', 'u9_v107.icd'), '118': ('u9_v118_clean.exe', 'u9_v118.icd'), '119': ('u9_v119.exe', 'u9_v119.exe')}
+V = {'103': ('u9_v103_clean.exe', 'u9_v103.icd'), '105': ('u9_v105_clean.exe', 'u9_v105_from103.icd'), '107': ('u9_v107_clean.exe', 'u9_v107.icd'), '118': ('u9_v118_clean.exe', 'u9_v118.icd'), '119': ('u9_v119.exe', 'u9_v119.exe'), '118jp': ('u9_v118jp.exe', None)}
 def functions(v):
+    if not V[v][1]: return sorted((int(r['address'], 16), int(r['size'])) for r in csv.DictReader((l for l in open(f'{H}/{v}/limits.tsv') if l[0] != '#'), delimiter='\t') if r['how'] in ('same', 'split'))      # no debug table: verlimits.py
     p = f'{U}/{V[v][1]}'; d = open(p, 'rb').read(); pe = struct.unpack_from('<I', d, 60)[0]; r = struct.unpack_from('<I', d, pe+24+96+48)[0]
     x = PE(p); o = x.off(x.base + r); sz, _, q = struct.unpack_from('<III', d, o+28+16)   # second debug entry: FPO records
     return sorted({(a+0x400000, n) for a, n in (struct.unpack_from('<II', d, q+16*i) for i in range(sz//16)) if n})
@@ -52,7 +53,7 @@ def names(v):
             c = l.rstrip('\n').split('\t')
             if re.fullmatch('[0-9A-Fa-f]{6,8}', c[0]): t[int(c[0], 16)] = (c[1] + '::' if c[1] not in ('', '-') else '') + c[2]
         return t
-    n = {'103': '105', '105': '107', '107': '118', '118': '119'}[v]; p = f'{H}/{v}-{n}.tsv'
+    n = {'103': '105', '105': '107', '107': '118', '118': '119', '118jp': '118'}[v]; p = f'{H}/{v}-{n}.tsv'
     return {int(r['old'], 16): r['name'] for r in csv.DictReader(open(p), delimiter='\t') if r['old'] and r['name']} if os.path.exists(p) else {}
 if __name__ == '__main__':
     if len(sys.argv) < 3: sys.exit(__doc__)

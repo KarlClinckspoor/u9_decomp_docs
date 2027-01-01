@@ -1,6 +1,6 @@
 # Ultima IX, decompiled
 
-*Ultima IX: Ascension* (Origin Systems, 1999), turned back into C++ source that the original compiler, Microsoft Visual C++ 5, compiles to the same machine code as the shipped `u9.exe`. Since 28 December 2026 this holds for every version of the program we have, from 1.03 to 1.19f, without exception.
+*Ultima IX: Ascension* (Origin Systems, 1999), turned back into C++ source that the original compiler, Microsoft Visual C++ 5, compiles to the same machine code as the shipped `u9.exe`. Since 28 December 2026 this holds for every version of the program we have, from 1.03 to 1.19f, without exception; since 1 January 2027 also for the Japanese one.
 
 **This repository tells how it was done, what we learned and which tools we used. The source code is in a repository of its own, [u9_decomp](https://github.com/KarlClinckspoor/u9_decomp), with the Linux port and the [downloads](https://github.com/KarlClinckspoor/u9_decomp/releases) for players. Neither repository contains any part of the game itself.**
 
@@ -20,6 +20,7 @@ One source tree builds every version; a switch chooses which.
 | 1.18 | 24 January 2000 |
 | 1.19f (unofficial patch) | 31 January 2000 |
 | GOG | 1.19f, edited later |
+| Japanese | made from 1.18, date not kept |
 
 All of them are identical to the original; [the page on the versions](docs/VERSIONS.md) has the numbers. For the GOG version this holds after applying the list of edits.
 
@@ -56,7 +57,7 @@ Our source can also be compiled by a modern compiler, clang. The result, `u9_cla
 | | |
 |---|---|
 | [The story](docs/STORY.md) | from the first matched function to the last ones, with the wrong turns |
-| [The versions](docs/VERSIONS.md) | what changed from 1.03 to 1.19f, read from the code |
+| [The versions](docs/VERSIONS.md) | what changed from 1.03 to 1.19f and in the Japanese version, read from the code |
 | [Lessons](docs/LESSONS.md) | what another decompilation project can use: method, checks, working with AI, cost |
 | [The compiler](docs/COMPILER.md) | how Visual C++ 5 turns C++ into machine code, sorted by what you see when it doesn't match |
 | [The tools](docs/TOOLING.md) | the way from the program to a checked match, and what each script does |

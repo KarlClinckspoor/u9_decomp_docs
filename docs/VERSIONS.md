@@ -1,6 +1,6 @@
 # How the program changed: 1.03 to 1.19f
 
-*Ultima IX* was finished in a hurry and repaired in public. Between 2 November 1999 and 31 January 2000 its program was built at least five times in versions that still exist. All five have now been decompiled into one source tree, where a switch chooses the version. Every difference between them stands side by side in that source, so we can read what the programmers changed, not only what the patch notes say.
+*Ultima IX* was finished in a hurry and repaired in public. Between 2 November 1999 and 31 January 2000 its program was built at least five times in versions that still exist. All five have now been decompiled into one source tree, where a switch chooses the version. Since 1 January 2027 the Japanese version is the sixth. Every difference between them stands side by side in that source, so we can read what the programmers changed, not only what the patch notes say.
 
 This page describes what we found in the program itself. Texts, maps and other data files were not compared, and many quest repairs are probably there. "Fixes" below means what the code does differently; few of these changes were tried in the running game.
 
@@ -13,6 +13,7 @@ This page describes what we found in the program itself. Texts, maps and other d
 | 1.07 | 18 December 1999 | 10,016 |
 | 1.18 | 24 January 2000 | 10,175 |
 | 1.19f, unofficial | 31 January 2000 | 10,147 |
+| Japanese, made from 1.18 | date not kept | 10,197 |
 
 All of them are identical to the original.
 
@@ -115,6 +116,22 @@ All of these are freed in 1.18. A mesh that is no longer used is now kept for so
 
 **Tidied away.** Four windows for the developers were in the program up to 1.18: lists of the active characters, their activities and the travellers on the roads, and a count of the used places in the object table. They are gone in 1.19f.
 
+## The Japanese version
+
+This one is no later step in the series but a branch: it is 1.18 with 78 changed functions and about 20 new ones. The other 10,562 are the same.
+
+**Letters drawn by Windows.** The European versions keep a picture of every letter in a game file. Japanese needs thousands, so this version asks Windows to draw a letter the first time it is needed, with MS Gothic unless a settings file names another font. The result stays in memory and is written to a file at the end, so the next start is faster. Letters have soft edges in a few steps and a shadow.
+
+**Text of two bytes.** In the encoding of that time (Shift-JIS) a letter takes one or two bytes. Measuring, drawing, editing and breaking lines had to learn this. A line may end after almost any letter, except that some signs may not begin a line and others may not end one; the program has a list for each.
+
+**Small translations in the program.** Most texts are in data files. The clock and the sextant build theirs in the code, so these were rewritten.
+
+**Two repairs that 1.19f does not have.** The name shown over an object goes away while an item is dragged. In one step of Randolas's talk, 1.18 and 1.19f go straight to the fight; the Japanese version runs his story trigger first.
+
+**Places that were missed.** Two functions of the text input still treat a letter as one byte or mix up a letter and its address. Clicking into an input field may therefore go wrong. We read this in the code and have not tried it.
+
+The program was not run. Its copy protection had been removed by others; we compared its calls to Windows with 1.18 and found no damage. Neither the program nor its texts are part of this project.
+
 ## What it says about how the game was made
 
 - **The base was stable.** The only system that was replaced is the Direct3D renderer: rebuilt in 1.07, and written again for DirectX 7 in 1.18.
@@ -127,6 +144,8 @@ All of these are freed in 1.18. A mesh that is no longer used is now kept for so
 ## How the comparison was made
 
 The programs of 1.03 to 1.18 are copy-protected; how we came to readable copies is in the [story](STORY.md).
+
+The Japanese program had lost its table of functions, so their limits were found with the help of 1.18.
 
 The source of 1.19f was finished first. For each older version a script listed the functions that are the same; those needed no work. The others were changed until the original compiler produced the old program's bytes, with both forms in the source. Each version has its own build and its own check against the original. The tools are in `tools/ver*.py`; [TOOLING.md](TOOLING.md) describes them.
 
