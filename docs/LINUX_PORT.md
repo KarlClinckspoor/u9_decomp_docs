@@ -7,7 +7,7 @@
 A small Linux program loads the player's own copy of the game and stands in for Windows. A new OpenGL renderer stands in for Glide. No Wine is needed. It runs two programs:
 
 * **the original `u9.exe`**, unchanged;
-* **the clang build**, `u9_clang.exe`: `u9.exe` with 9,566 of its 10,034 functions compiled anew by clang from our source. The rest is original: very short functions, assembly, and what GOG changed. The same file is meant for Windows too, with our `glide2x.dll`. The Windows version is a **beta**: it was tried in Wine only.
+* **the clang build**, `u9_clang.exe`: `u9.exe` with 9,566 of its 10,034 functions compiled anew by clang from our source. The rest is original: very short functions, assembly, and what GOG changed. The same file is meant for Windows too, with our `glide2x.dll`. The Windows version is a **beta**: it was tried in Wine, and briefly on real Windows.
 
 **Download:** the [releases of u9_decomp](https://github.com/KarlClinckspoor/u9_decomp/releases) have a package for Linux and one for Windows. Each contains a patch, not the game: it makes the clang build out of your own `u9.exe`, either the one GOG sells or the unofficial 1.19f. The official versions up to 1.18 are encrypted by their copy protection and can't be patched; owners of the CD install 1.19f first. The source is in the [same repository](https://github.com/KarlClinckspoor/u9_decomp), folder `port/`.
 
@@ -27,7 +27,7 @@ A small Linux program loads the player's own copy of the game and stands in for 
 
 Needed on the computer: 32-bit SDL2 and 32-bit OpenGL drivers. The renderer setting in `Options.ini` does not matter on Linux; the loader always answers with Glide.
 
-**Not tested yet:** real Windows (the Windows version was only tried in Wine), many hours of play by a person. Shorter sessions on a computer with a graphics card and sound went well.
+**Not tested yet:** many hours of play by a person. The Windows version was tested in Wine, and briefly on real Windows 11 (2027-01-02). Shorter sessions on a computer with a graphics card and sound went well.
 
 ### The menu
 
